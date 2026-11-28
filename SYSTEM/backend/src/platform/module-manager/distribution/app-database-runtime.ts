@@ -27,6 +27,21 @@ export async function prepareInstalledAppDatabase(appRoot:string,appId:string,de
  const generated=await h.loadAppClient(appRoot,data);
  const models=new Set(generated.Prisma.dmmf.datamodel.models.map((m:any)=>m.name[0].toLowerCase()+m.name.slice(1)));
  if(!delegates.length||delegates.some(d=>!models.has(d)))throw new Error('APP_DATABASE_DELEGATES_MISSING');
+ if(appId==='KONTORAPP') {
+  if(domain!=='kontor'||manifest.key!=='app.kontorapp')throw new Error('APP_DATABASE_DOMAIN_DENIED');
+  const {appSchemaUpgradeConnection}=await import(pathToFileURL(path.join(backendRoot,'scripts/apps/app-schema-contract.mjs')).href);
+  const route=getActiveDatabaseRole()==='local'
+    ? [{target:'local' as const,base:env.LOCAL_DATABASE_URL||''}]
+    : getDatabaseWriteOrder().map(target=>({target,base:getDatabaseTargetConnectionString(target)}));
+  const urls=new Set(route.map(({target,base})=>appSchemaUpgradeConnection(getDataDomainConnectionString(domain,target,base),base,domain)));
+  if(!urls.size)throw new Error('APP_DATABASE_ROUTING_REQUIRED');
+  const tables=generated.Prisma.dmmf.datamodel.models.map((model:any)=>model.dbName||model.name);
+  for(const url of urls) {
+   const client=new pg.Client({connectionString:normalizePrismaConnectionString(url),connectionTimeoutMillis:15000});
+   try{await client.connect();await h.prepareKontorSchema({client,data,tables});}finally{await client.end();}
+  }
+  return data;
+ }
  for(const url of new Set(connections(domain))) {
   const client=new pg.Client({connectionString:normalizePrismaConnectionString(url),connectionTimeoutMillis:15000});
   try{await client.connect();await h.prepareAppSchema({client,data});}finally{await client.end();}

@@ -16,11 +16,13 @@ Für den direkten Aufruf aus einem AMD64-Release-ZIP gilt die folgende Zeile. Pa
 ( set -e; zip=/mnt/user/appdata/64-Bit-Bonni-Core-v0.1.21-AMD64.zip; teil=${zip##*/}; installer=$(mktemp); trap 'rm -f -- "$installer"' EXIT; unzip -p "$zip" "${teil%.zip}/bonnicore-install.sh" > "$installer"; bash "$installer" --unraid-zip "$zip" )
 ```
 
-Der Installer entpackt das Core-Image, prüft dessen Prüfsumme, lädt es in Docker und startet einen Container namens `Bonni-Core`. Das Image kommt aus dem ZIP. Die WebUI nutzt Port `4000` und der Datenordner liegt unter `/mnt/user/appdata/bonni-core-unraid`. Eine frühere Installation mit abweichender Konfiguration wird erkannt und bleibt bestehen.
+Der Installer entpackt das Core-Image, prüft dessen Prüfsumme, lädt es in Docker und startet einen Container namens `Bonni-Core`. Das Image kommt aus dem ZIP. Bei einer Neuinstallation nutzt die WebUI Port `4000` und der Datenordner liegt unter `/mnt/user/appdata/bonni-core`. Eine frühere Installation mit abweichender Konfiguration wird erkannt und bleibt bestehen.
 
 Unter **Docker → Bonni-Core → WebUI** öffnet sich der Assistent mit **Prüfung**, **Speicherort**, **Admin-Konto** und **Zusammenfassung**. Für den ersten Schritt den Einrichtungscode aus **Protokolle** kopieren.
 
 Bonni zeigt den Startfortschritt an und öffnet anschließend die Anmeldung. Bei einem späteren Neustart erscheint direkt die Anmeldung.
+
+Für Apps ist `UPDATE` im Bonni-Datenordner der Paketordner. Kopiere veröffentlichte, signierte App-ZIPs unverändert dorthin und öffne im Store **Pakete prüfen**. Neu erkannte Pakete können dort installiert werden. Core-Images wechselst du über Unraid.
 
 ## Installation über die Unraid-Vorlage
 

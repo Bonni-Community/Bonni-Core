@@ -55,10 +55,16 @@ export function createAppInstaller({productRoot,systemRoot,backendRoot,stateRoot
     return checked;
   }
   async function list({online=false}={}) {
-    await init();const local=[];let localError=null;
+    await init();const local=[],ignoredLocal=[];let localError=null;
     // Scan the inbox first. A failed network request must never hide local packages.
     try {
-      const files=(await fs.readdir(inbox,{withFileTypes:true})).filter(e=>e.isFile()&&isAppArchiveFilename(e.name));
+      const archives=(await fs.readdir(inbox,{withFileTypes:true})).filter(e=>e.isFile()&&/\.zip$/i.test(e.name));
+      const files=archives.filter(e=>isAppArchiveFilename(e.name));
+      for(const entry of archives.filter(e=>!isAppArchiveFilename(e.name)).slice(0,40)) {
+        const error=/^(?:32-Bit-|64-Bit-|Raspi-)?Bonni-Core-/i.test(entry.name)
+          ? 'APP_INBOX_CORE_PACKAGE' : 'APP_INBOX_FILENAME_UNRECOGNIZED';
+        ignoredLocal.push({filename:entry.name,error});
+      }
       if(files.length>40)fail('APP_INBOX_TOO_MANY_PACKAGES');
       for(const entry of files) {
         const work=await fs.mkdtemp(path.join(home,'scan-'));
@@ -104,7 +110,7 @@ export function createAppInstaller({productRoot,systemRoot,backendRoot,stateRoot
       if(!previous||order>0||(order===0&&item.releaseSequence>previous.releaseSequence))latest.set(item.appId,item);
       // On equal version/sequence keep the local signed package encountered first.
     }
-    return {ok:true,...source,local:localItems,remote:remoteItems,localError,onlineError,onlineState,installedError,
+    return {ok:true,...source,local:localItems,ignoredLocal,remote:remoteItems,localError,onlineError,onlineState,installedError,
       checkedAt:new Date().toISOString(),updateCount:latest.size,availableUpdates:[...latest.values()]};
   }
   async function apply(request) {

@@ -46,7 +46,7 @@ async function preflight(checked:any) {
   if(module.key!==key||module.version!==checked.manifest.version)throw appIdError('APP_MODULE_MANIFEST_MISMATCH');
   const database=module.metadata?.database;
   if(database?.mode==='scoped-v1') {
-    if(key!=='app.stueberlapp'||!Array.isArray(database.delegates)||!database.delegates.length)throw appIdError('APP_DATABASE_DECLARATION_INVALID');
+    if((key!=='app.stueberlapp'&&(key!=='app.kontorapp'||database.domain!=='kontor'))||!Array.isArray(database.delegates)||!database.delegates.length)throw appIdError('APP_DATABASE_DECLARATION_INVALID');
   } else if(database?.mode!=='none')throw appIdError('APP_DATABASE_DECLARATION_INVALID');
   const db:any=getPrismaClient();
   const before=await db.installedModule.findUnique({where:{key}});

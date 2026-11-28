@@ -1,4 +1,4 @@
-# Bonni Core v0.1.21 – AMD64
+# Bonni Core v0.1.22 – AMD64
 # Vor dem ersten Start die drei BITTE-Werte durch eigene Werte ersetzen.
 # DB: mindestens 24 Zeichen; MASTER_KEY: mindestens 43 Zeichen.
 # Admin: mindestens 8 Zeichen, Groß-/Kleinbuchstaben, Zahl und Sonderzeichen.
@@ -16,7 +16,7 @@ services:
     platform: linux/amd64
 
   bonni-core:
-    image: ghcr.io/bonni-community/bonni-core:0.1.21
+    image: ghcr.io/bonni-community/bonni-core:0.1.22
     platform: linux/amd64
     init: true
     restart: unless-stopped
@@ -24,7 +24,7 @@ services:
     network_mode: host
     environment:
       BONNI_HOST_PROJECT_ROOT: *bonni_root
-      BONNI_INITIAL_IMAGE: ghcr.io/bonni-community/bonni-core:0.1.21
+      BONNI_INITIAL_IMAGE: ghcr.io/bonni-community/bonni-core:0.1.22
       BONNI_DATABASE_IMAGE: postgres:16-alpine@sha256:7a396fd264a2067788b6551122b50f162bf6136312c7fc9d74381cb92c648382
       BONNI_PLATFORM: linux/amd64
       BONNI_OFFLINE: "false"

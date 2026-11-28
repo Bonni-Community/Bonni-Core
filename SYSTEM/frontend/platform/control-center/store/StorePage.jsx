@@ -1367,6 +1367,16 @@ export default function StorePage({ token, onNavigate }) {
             </label>
           </div>
 
+          <AppInstallPanel
+            ref={appInstallerRef}
+            token={token}
+            open={storeSettingsOpen}
+            onClose={() => setStoreSettingsOpen(false)}
+            onChecked={setAppCheck}
+            onOperation={setAppOperation}
+            onRefresh={() => loadPackages({ preserveSelection: true })}
+            onInstalled={() => loadPackages({ preserveSelection: true })}
+          />
           {visiblePackages.length ? (
             STORE_SECTIONS.map((section) => (
               <StoreSection
@@ -1382,12 +1392,12 @@ export default function StorePage({ token, onNavigate }) {
                 busy={busy}
               />
             ))
-          ) : (
+          ) : !(appCheck.local?.length || appCheck.ignoredLocal?.length) ? (
             <section className="store-empty">
               <h2>Keine Pakete gefunden</h2>
               <p>Der Store konnte keine passenden Pakete aus Registry und Manifesten anzeigen.</p>
             </section>
-          )}
+          ) : null}
           <StoreDetail
             key={detailOpen ? selectedKey : ""}
             appOperation={appOperation}
@@ -1407,16 +1417,6 @@ export default function StorePage({ token, onNavigate }) {
             onInstall={() => runAction(selectedPackage, "Install", (key) => installControlCenterRuntimeModule(token, key))}
             onActivate={() => runAction(selectedPackage, "Activate", (key) => activateControlCenterRuntimeModule(token, key))}
             onDeactivate={() => runAction(selectedPackage, "Deactivate", (key) => deactivateControlCenterRuntimeModule(token, key))}
-          />
-          <AppInstallPanel
-            ref={appInstallerRef}
-            token={token}
-            open={storeSettingsOpen}
-            onClose={() => setStoreSettingsOpen(false)}
-            onChecked={setAppCheck}
-            onOperation={setAppOperation}
-            onRefresh={() => loadPackages({ preserveSelection: true })}
-            onInstalled={() => loadPackages({ preserveSelection: true })}
           />
         </main>
       </div>

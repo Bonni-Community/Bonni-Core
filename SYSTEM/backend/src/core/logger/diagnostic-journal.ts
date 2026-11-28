@@ -19,6 +19,7 @@ export type DiagnosticEntry = {
   operationId?: string; phase?: string; workflow?: string; requestId?: string;
   statusCode?: number; durationMs?: number; fileSize?: number; appVersion?: string;
   expectedVersion?: string; coreVersion?: string; browser?: string; userGesture?: boolean;
+  repeatCount?: number;
 };
 export function diagnosticModule(value: unknown) {
   if (typeof value !== 'string') return 'core';
@@ -123,8 +124,40 @@ export function createDiagnosticJournal({root,now=Date.now,maxBytes=JOURNAL_MAX_
   };
 }
 const journal=createDiagnosticJournal();
+const routineHttpId = randomUUID();
+let routineHttpCount = 0;
+let routineHttpTimestamp = "";
+
+// Expose one live row instead of persisting a record on every successful poll.
+export function recordRoutineHttpDiagnostic() {
+  routineHttpCount++;
+  routineHttpTimestamp = new Date().toISOString();
+}
+
 export function recordCoreDiagnostic(input:any) { return journal.append(input); }
-export function readCoreDiagnostics(options:JournalFilter={}) { return journal.read(options); }
+export function readCoreDiagnostics(options:JournalFilter={}) {
+  const snapshot = journal.read(options);
+  if (!routineHttpCount || (options.category && !["all", "system"].includes(options.category))
+      || (options.moduleId && options.moduleId !== "http")) {
+    return snapshot;
+  }
+  const entry: DiagnosticEntry = {
+    schema: "bonni.diagnostic-entry/v1",
+    id: routineHttpId,
+    timestamp: routineHttpTimestamp,
+    category: "system",
+    moduleId: "http",
+    level: "info",
+    source: "server",
+    message: "Automatische Statusabfragen",
+    statusCode: 200,
+    repeatCount: routineHttpCount,
+  };
+  const limit = Math.min(2000, Math.max(20, Number(options.limit) || 500));
+  const entries = [...snapshot.entries, entry].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+  const total = snapshot.total + 1;
+  return { ...snapshot, entries: options.all ? entries : entries.slice(-limit), total, truncated: total > limit };
+}
 export function recordLoggerDiagnostic(info:any) {
   const level=String(info.level||'').toLowerCase();if(!LEVELS.has(level))return;
   if(info.module==='http' && ['/logs','/operations'].includes(info.path))return;

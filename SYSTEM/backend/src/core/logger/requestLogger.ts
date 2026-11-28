@@ -1,8 +1,18 @@
 import type { Request, Response, NextFunction } from "express";
 import { logger } from "./logger.js";
 import { safeLogPath, safeRequestId } from "./http-log-context.js";
-import { validDiagnosticId } from "./diagnostic-journal.js";
+import { recordRoutineHttpDiagnostic, validDiagnosticId } from "./diagnostic-journal.js";
 import { withDiagnosticRequest } from "./diagnostic-context.js";
+
+function isRoutineStatusRequest(originalUrl: string) {
+  const [pathname, query] = originalUrl.split("?", 2);
+  const route = pathname.toLowerCase().replace(/\/$/u, "");
+  if (/^\/api\/system(?:\/system)?\/diagnostics\/logs$/u.test(route)) {
+    const download = new URLSearchParams(query).get("download");
+    return download !== "1" && download !== "true";
+  }
+  return /^\/api\/(?:health(?:\/(?:live|ready))?|runtime(?:\/ready)?|system\/runtime\/ready|update\/apps\/check-status|system(?:\/system)?\/(?:update-center|diagnostics\/(?:live|logins)|monitoring\/resources))$/u.test(route);
+}
 
 export function requestLogger(req: Request, res: Response, next: NextFunction) {
   const requestId = safeRequestId();
@@ -18,8 +28,10 @@ export function requestLogger(req: Request, res: Response, next: NextFunction) {
   res.setHeader("x-request-id", requestId);
 
   res.on("finish", () => {
-    const backgroundPoll = /^\/api\/system(?:\/system)?\/(?:diagnostics\/(?:live|logins)|monitoring\/resources)\/?(?:\?|$)/iu.test(req.originalUrl);
-    if (req.method === "GET" && res.statusCode === 200 && backgroundPoll) return;
+    if (req.method === "GET" && res.statusCode === 200 && !context.operationId && isRoutineStatusRequest(req.originalUrl)) {
+      recordRoutineHttpDiagnostic();
+      return;
+    }
 
     logger.info("HTTP request", {
       module: "http",

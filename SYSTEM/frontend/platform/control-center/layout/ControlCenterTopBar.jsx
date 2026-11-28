@@ -175,9 +175,6 @@ export default function ControlCenterTopBar({
       if (!token) return;
       if (!quiet) setUpdateLoading(true);
       try {
-        // Local test packages already reside in UPDATE, so the lightweight
-        // inbox scan remains independent from the production download cycle.
-        await checkLocalSourceUpdate(token).catch(() => null);
         let payload = await fetchCoreUpdateStatus(token);
         if (!automaticCheckHandled && payload?.settings?.automaticChecks) {
           automaticCheckHandled = true;

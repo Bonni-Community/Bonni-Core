@@ -13,7 +13,7 @@ x-backend-environment: &backend_environment
   LOCAL_AUTH_PORT: 4001
   SYSTEM_SLOT_NAME: backend-active
   SYSTEM_SLOT_ROLE: active
-  SYSTEM_VERSION: ${SYSTEM_VERSION:-0.1.21}
+  SYSTEM_VERSION: ${SYSTEM_VERSION:-0.1.22}
   SYSTEM_UPDATE_PROBE_MODE: "false"
   # Exactly one trusted hop: the closed runtime-proxy nginx container. Core
   # defaults to zero outside this topology and validates the configured count.
@@ -368,7 +368,7 @@ services:
       NODE_ENV: production
       SYSTEM_SLOT_NAME: candidate-migrator
       SYSTEM_SLOT_ROLE: installer
-      SYSTEM_VERSION: ${CANDIDATE_SYSTEM_VERSION:-0.1.21}
+      SYSTEM_VERSION: ${CANDIDATE_SYSTEM_VERSION:-0.1.22}
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD muss gesetzt sein}@db-candidate:5432/${POSTGRES_DB:-bonni_core}?schema=public
       BONNI_OPS_MIGRATE_CANONICAL_REDUNDANT_IF_EXISTS: "false"
     networks:
@@ -406,7 +406,7 @@ services:
       BONNI_UPDATE_MANIFEST_URL: ""
       SYSTEM_SLOT_NAME: backend-candidate
       SYSTEM_SLOT_ROLE: candidate
-      SYSTEM_VERSION: ${CANDIDATE_SYSTEM_VERSION:-0.1.21}
+      SYSTEM_VERSION: ${CANDIDATE_SYSTEM_VERSION:-0.1.22}
       SYSTEM_UPDATE_PROBE_MODE: "true"
       LOCAL_AUTH_BIND: 127.0.0.1
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD muss gesetzt sein}@db-candidate:5432/${POSTGRES_DB:-bonni_core}?schema=public
@@ -451,7 +451,7 @@ services:
       NODE_ENV: production
       SYSTEM_SLOT_NAME: database-migrator
       SYSTEM_SLOT_ROLE: installer
-      SYSTEM_VERSION: ${CANDIDATE_SYSTEM_VERSION:-0.1.21}
+      SYSTEM_VERSION: ${CANDIDATE_SYSTEM_VERSION:-0.1.22}
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD muss gesetzt sein}@db:5432/${POSTGRES_DB:-bonni_core}?schema=public
       # Every migration process intentionally uses only DATABASE_URL. This
       # opt-in is set exclusively for the production migrator so it also updates the

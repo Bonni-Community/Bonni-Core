@@ -23,7 +23,7 @@ install_unraid() {
   ((EUID == 0)) || fail 'Bitte das Unraid-Webterminal öffnen.'
   [[ -d "$appdata" && -d "$template_dir" ]] || fail 'Unraid benötigt einen erreichbaren appdata-Share und aktiviertes Docker.'
   timeout 15 "${docker[@]}" info >/dev/null 2>&1 || fail 'Der lokale Docker-Dienst ist nicht erreichbar.'
-  data="$appdata/bonni-core-unraid"
+  data="$appdata/bonni-core"
   template="$template_dir/my-Bonni-Core.xml"
   exec 9>/var/lock/bonni-core-install.lock
   flock -n 9 || fail 'Eine Bonni-Installation läuft bereits.'

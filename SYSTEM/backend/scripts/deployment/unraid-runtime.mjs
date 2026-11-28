@@ -189,7 +189,36 @@ async function prepareDatabase(state, server) {
   }
 }
 
-function applicationEnv(state, runtimeRoot) {
+async function prepareUpdateStateRoot() {
+  const storageSystem = path.join(data, 'storage', 'system');
+  const current = path.join(storageSystem, 'update-center');
+  const legacy = path.join(data, 'update');
+  await directory(storageSystem, 0o750, activeUser);
+  const legacyState = await fs.lstat(legacy).catch(error => {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  });
+  if (legacyState) {
+    if (!legacyState.isDirectory() || legacyState.isSymbolicLink()) throw Error('UNRAID_DATA_PATH_INVALID');
+    const currentState = await fs.lstat(current).catch(error => {
+      if (error.code === 'ENOENT') return null;
+      throw error;
+    });
+    if (!currentState) {
+      await fs.rename(legacy, current);
+    } else {
+      if (!currentState.isDirectory() || currentState.isSymbolicLink()) throw Error('UNRAID_DATA_PATH_INVALID');
+      // Keep the previous location authoritative if both trees already exist.
+      await directory(legacy, 0o700, activeUser);
+      console.warn('[Bonni] Beide Update-Statusordner sind vorhanden. Der bisherige Statusordner bleibt in Verwendung.');
+      return legacy;
+    }
+  }
+  await directory(current, 0o700, activeUser);
+  return current;
+}
+
+function applicationEnv(state, runtimeRoot, updateStateRoot) {
   return {
     NODE_ENV: 'production',
     BONNI_DEPLOYMENT_MODE: 'unraid-single-container',
@@ -204,7 +233,7 @@ function applicationEnv(state, runtimeRoot) {
     BONNI_CORE_LICENSE_SEED_ROOT: '/app/licenses',
     BONNI_CORE_LICENSE_PREDECESSOR_SEED_ROOT: '/app/license-predecessors',
     BONNI_MODULE_PACKAGE_ROOT: path.join(data, 'extensions'),
-    BONNI_UPDATE_STATE_ROOT: path.join(data, 'update'),
+    BONNI_UPDATE_STATE_ROOT: updateStateRoot,
     FRONTEND_DIST_ROOT: '/app/public',
     MEDIA_STORAGE_ROOT: path.join(data, 'storage/media'),
     MASTER_KEY: state.master,
@@ -327,20 +356,21 @@ async function main() {
 
   const runSystem = path.join(data, 'run-system');
   const readOnlySystem = path.join(data, 'emergency');
-  for (const name of ['run-system', 'storage', 'extensions', 'update']) {
+  for (const name of ['run-system', 'storage', 'extensions']) {
     await directory(path.join(data, name), 0o750, activeUser);
   }
   // The Store and the update lifecycle use separate, case-sensitive paths.
   await directory(path.join(data, 'UPDATE'), 0o750, activeUser);
   await directory(path.join(data, 'SYSTEM'), 0o750, activeUser);
   await directory(path.join(data, 'SYSTEM', '.bonni-source-update'), 0o700, activeUser);
+  const updateStateRoot = await prepareUpdateStateRoot();
   await directory(readOnlySystem, 0o750, emergencyUser);
   await directory(path.join(runSystem, 'system'), 0o750, activeUser);
   await directory(path.join(runSystem, 'system/emergency'), 0o750, activeUser);
   const activeUrl = `postgresql://bonni:${state.active}@127.0.0.1:${databasePort}/bonni_core?schema=public`;
   const emergencyUrl = `postgresql://bonni_readonly:${state.emergency}@127.0.0.1:${databasePort}/bonni_core?schema=public`;
   const activeEnv = {
-    ...applicationEnv(state, runSystem),
+    ...applicationEnv(state, runSystem, updateStateRoot),
     DATABASE_URL: activeUrl, PORT: String(activePort), SYSTEM_SLOT_NAME: 'backend-active',
     SYSTEM_SLOT_ROLE: 'active', MODULE_PRIVATE_DATA_SECRET: state.module,
     BONNI_GATEWAY_INTERNAL_SECRET: state.gateway,
@@ -361,7 +391,7 @@ async function main() {
 
   setup?.setPhase('startup');
   const emergencyEnv = {
-    ...applicationEnv(state, readOnlySystem),
+    ...applicationEnv(state, readOnlySystem, updateStateRoot),
     DATABASE_URL: emergencyUrl, PORT: String(emergencyPort), SYSTEM_SLOT_NAME: 'backend-emergency',
     SYSTEM_SLOT_ROLE: 'emergency', SYSTEM_RUNTIME_SOURCE: 'json',
     TIMECAPSULE_EMERGENCY_MODE: 'true', RUNCONTAINER_ROOT: path.join(runSystem, 'system'),

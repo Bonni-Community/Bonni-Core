@@ -74,7 +74,7 @@ RUN curl --fail --show-error --location --proto '=https' --tlsv1.2 \
 
 FROM bonni-node-host AS frontend-build
 
-ARG BONNI_CORE_VERSION=0.1.21
+ARG BONNI_CORE_VERSION=0.1.22
 
 WORKDIR /app/SYSTEM/frontend
 
@@ -96,7 +96,7 @@ RUN node /app/license-scripts/build-core-license-component.mjs \
 FROM bonni-base-${TARGETARCH} AS backend-build
 COPY --from=bonni-engines /opt/bonni-engines /opt/bonni-engines
 
-ARG BONNI_CORE_VERSION=0.1.21
+ARG BONNI_CORE_VERSION=0.1.22
 
 WORKDIR /app/backend
 
@@ -151,7 +151,7 @@ RUN node scripts/setup/prebuilt-frontend.mjs --verify public/system
 FROM bonni-base-${TARGETARCH} AS core-runtime
 COPY --from=bonni-engines /opt/bonni-engines /opt/bonni-engines
 
-ARG BONNI_CORE_VERSION=0.1.21
+ARG BONNI_CORE_VERSION=0.1.22
 ARG BONNI_CORE_REVISION=unknown
 
 LABEL org.opencontainers.image.title="Bonni Core" \

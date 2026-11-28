@@ -55,6 +55,9 @@ assert_healthy() {
   curl -fsS --max-time 15 -X PUT -H "Origin: $1" -H "Authorization: Bearer $access_token" \
     -H 'Content-Type: application/json' --data '{"repository":""}' \
     "$1/api/update/apps/settings" | node -e 'const settings = JSON.parse(require("node:fs").readFileSync(0, "utf8")); if (!settings.ok || settings.inbox !== "/bonni-data/UPDATE") process.exit(1)'
+  curl -fsS --max-time 15 -H "Authorization: Bearer $access_token" \
+    "$1/api/update/apps/packages" | node -e 'const result = JSON.parse(require("node:fs").readFileSync(0, "utf8")); if (!result.ok || !Array.isArray(result.local) || !Array.isArray(result.ignoredLocal)) process.exit(1)'
+  docker exec "$name" test ! -e /bonni-data/update
 }
 
 previous=$(docker ps -aq | sort)

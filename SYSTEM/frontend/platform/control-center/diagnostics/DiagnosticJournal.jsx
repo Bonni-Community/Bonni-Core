@@ -15,8 +15,9 @@ export default function DiagnosticJournal({journal,applications,searchLabel='Pro
   <div className="cc-journal-list">{groups.slice(0,limit).map(group=>{
    const hint=diagnosticHint(group),versions=group.entries.find(e=>e.appVersion),expected=group.entries.find(e=>e.expectedVersion)?.expectedVersion;
    const mismatch=versions?.appVersion&&expected&&versions.appVersion!==expected;
-   const name=applicationNames.get(catalog.applicationAliases[group.moduleId]||group.moduleId)||group.moduleId;
-   const stage=stageLabel(group.selected);
+   const repeatCount=group.selected.repeatCount;
+   const name=repeatCount ? stageLabel(group.selected) : applicationNames.get(catalog.applicationAliases[group.moduleId]||group.moduleId)||group.moduleId;
+   const stage=repeatCount ? `${repeatCount.toLocaleString('de-DE')} ${repeatCount===1?'erfolgreiche Abfrage':'erfolgreiche Abfragen'} seit Core-Start` : stageLabel(group.selected);
    return <details className={`cc-journal-item is-${group.status}`} key={group.key}>
     <summary><span className="cc-journal-time">{time(group.last.timestamp)}</span><span className="cc-journal-main"><strong>{name}{group.workflow?` · ${group.title}`:''}</strong><span>{stage}{group.selected.code&&stage!==group.selected.code?` · ${group.selected.code}`:''}</span></span><span className={`cc-journal-status is-${group.status}`}>{STATUS[group.status]}</span></summary>
     <div className="cc-journal-details">

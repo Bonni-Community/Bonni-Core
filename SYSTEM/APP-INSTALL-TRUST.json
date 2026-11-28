@@ -7,6 +7,34 @@
         "RELEASE"
       ],
       "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAyulAGehQth9XnZxIwsRvwxKpJ388y9Yq16sz6kN4m6Q=\n-----END PUBLIC KEY-----\n"
+    },
+    {
+      "keyId": "bonni-app-hocketapp-01",
+      "scopes": [
+        "APP:HOCKETAPP"
+      ],
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA668Us9FDbJPE/x5rL6+PJVFzIGoU2medEFz/tmf5Zkc=\n-----END PUBLIC KEY-----\n"
+    },
+    {
+      "keyId": "bonni-app-kassenapp-01",
+      "scopes": [
+        "APP:KASSENAPP"
+      ],
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAyNQRatJvxhGgYGCkXkOppkpEqnrl37RUTOHUK6umDAo=\n-----END PUBLIC KEY-----\n"
+    },
+    {
+      "keyId": "bonni-app-kontorapp-01",
+      "scopes": [
+        "APP:KONTORAPP"
+      ],
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAbtVWqQ/tx9VpAgprWx3pA/50ZW7USB5Hi19Z1+gKkSM=\n-----END PUBLIC KEY-----\n"
+    },
+    {
+      "keyId": "bonni-app-stueberlapp-01",
+      "scopes": [
+        "APP:STUEBERLAPP"
+      ],
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEABdxrMIwi3pKYCQO+StwpUbaRtn85dgBUbly7NuToAVk=\n-----END PUBLIC KEY-----\n"
     }
   ]
 }

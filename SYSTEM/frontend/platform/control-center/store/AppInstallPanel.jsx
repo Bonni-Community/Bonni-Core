@@ -1,6 +1,58 @@
 import {forwardRef,useEffect,useImperativeHandle,useState} from 'react';
 import {apiRequest} from '../../../system/api/apiClient.js';
 const base='/api/update/apps';
+
+const packageErrors = {
+  APP_INBOX_CORE_PACKAGE: 'Bonni-Core-Paket. Verwende den Core-Update-Weg deiner Installation.',
+  APP_INBOX_FILENAME_UNRECOGNIZED: 'Hier werden veröffentlichte, signierte App-ZIPs mit ihrem ursprünglichen Dateinamen eingelesen.',
+  APP_MANIFEST_INVALID: 'Im ZIP fehlt ein gültiges Manifest für die App-Installation.',
+  ENOENT: 'Im ZIP fehlt eine erforderliche Paketdatei oder der Core kennt die App-Vertrauensschlüssel noch nicht.',
+  APP_PACKAGE_INVALID: 'Dieses ZIP konnte nicht als App-Paket geprüft werden.',
+  APP_SIGNATURE_INVALID: 'Die App-Signatur konnte nicht bestätigt werden.',
+  APP_TRUST_MISSING: 'In diesem Core fehlen die vertrauenswürdigen App-Schlüssel.',
+  APP_CORE_TOO_OLD: 'Für diese App ist eine neuere Bonni-Core-Version erforderlich.',
+  EACCES: 'Bonni kann die Datei nicht lesen. Prüfe die Leserechte im UPDATE-Ordner.',
+};
+
+function latestPackageList(previous, incoming) {
+  if (previous.checkedAt && incoming.checkedAt && previous.checkedAt > incoming.checkedAt) return previous;
+  return { ...previous, ...incoming, inbox: incoming.inbox ?? previous.inbox };
+}
+
+function LocalAppInbox({data, blocked, message, error, onCheck, onInstall}) {
+  const packages = [...(data.local || []), ...(data.ignoredLocal || [])];
+  return (
+    <section className="store-empty store-local-inbox" aria-labelledby="store-local-inbox-title">
+      <div className="store-local-inbox-row">
+        <h2 id="store-local-inbox-title">Pakete im UPDATE-Ordner</h2>
+        <div className="store-detail-actions"><button type="button" disabled={blocked} onClick={onCheck}>Pakete prüfen</button></div>
+      </div>
+      {error || data.localError ? <p role="alert">{error || `Der UPDATE-Ordner konnte nicht gelesen werden (${data.localError}).`}</p> : null}
+      {message ? <p role="status">{message}</p> : null}
+      {packages.length ? (
+        <ul>
+          {packages.map((item) => {
+            const versionStatus = item.versionStatus;
+            const description = item.error
+              ? (packageErrors[item.error] || `Paketprüfung fehlgeschlagen (${item.error}).`)
+              : versionStatus === 'installed' ? 'Bereits installiert'
+              : versionStatus === 'older' ? 'Eine neuere Ausgabe ist bereits installiert'
+              : versionStatus === 'unknown' ? 'Die installierte Version konnte nicht abgefragt werden.'
+              : 'Signatur geprüft';
+            const canInstall = item.signatureVerified && !item.error && ['new', 'update'].includes(versionStatus);
+            return (
+              <li className="store-local-inbox-row" key={item.filename}>
+                <div><strong>{item.filename}</strong><small>{description}</small></div>
+                {canInstall ? <div className="store-detail-actions"><button type="button" disabled={blocked} onClick={() => onInstall(item, 'offline')}>{versionStatus === 'update' ? 'Aktualisieren' : 'Installieren'}</button></div> : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : data.checkedAt && !data.localError ? <p>Keine ZIP-Dateien im UPDATE-Ordner gefunden.</p> : null}
+    </section>
+  );
+}
+
 export default forwardRef(function AppInstallPanel({open,onClose,token,onInstalled,onChecked,onOperation,onRefresh},ref) {
   const [data,setData] = useState({ availableUpdates: [] });
   const [repo,setRepo] = useState(null);
@@ -15,7 +67,7 @@ export default forwardRef(function AppInstallPanel({open,onClose,token,onInstall
     setBusy(true);setError('');setMessage('UPDATE-Ordner und anschließend GitHub werden geprüft …');
     try {
       const next = await apiRequest(base + '/check', { token, method: 'POST', allowFailover: false });
-      setData(previous => ({ ...next, inbox: next.inbox ?? previous.inbox }));
+      setData(previous => latestPackageList(previous, next));
       await onRefresh?.();
       setMessage('Prüfung abgeschlossen.');
     }
@@ -23,6 +75,7 @@ export default forwardRef(function AppInstallPanel({open,onClose,token,onInstall
     finally {setBusy(false);}
   }
   useEffect(()=>{
+    if (!token) return;
     let alive=true;
     setRepo(null);
     setSourceFeedback(null);
@@ -31,10 +84,16 @@ export default forwardRef(function AppInstallPanel({open,onClose,token,onInstall
         const next=await apiRequest(base+'/check-status',{token});if(!alive)return;
         setChecking(next.checking);
         setRepo(current => current ?? next.repository ?? '');
-        if(next.result)setData({...next.result,inbox:next.inbox??next.result.inbox});
+        if(next.result)setData(previous=>latestPackageList(previous,{...next.result,inbox:next.inbox??next.result.inbox}));
         else setData(previous=>({...previous,inbox:next.inbox??previous.inbox}));
       } catch(e){if(alive)setError(e.message||'Prüfstatus konnte nicht geladen werden.');}
     }
+    setBusy(true);
+    apiRequest(base+'/packages',{token}).then(next=>{
+      if(alive)setData(previous=>latestPackageList(previous,next));
+    }).catch(failure=>{
+      if(alive)setError(failure.message||'App-Pakete konnten nicht geprüft werden.');
+    }).finally(()=>{if(alive)setBusy(false);});
     void status();const timer=setInterval(()=>void status(),15000);
     return ()=>{alive=false;clearInterval(timer);};
   },[token]);
@@ -65,7 +124,6 @@ export default forwardRef(function AppInstallPanel({open,onClose,token,onInstall
     } catch(e){setMessage('');setError(e.message||'Die App konnte nicht installiert werden.');}
     finally {setBusy(false);}
   }
-  if (!open) return null;
   const loadingSource = repo === null;
   const sourceBlocked = loadingSource || savingSource;
   const sourceStatus = savingSource ? 'Paketquelle wird gespeichert …'
@@ -73,6 +131,9 @@ export default forwardRef(function AppInstallPanel({open,onClose,token,onInstall
   const sourceError = sourceFeedback?.error || (loadingSource && !!error);
 
   return (
+    <>
+    <LocalAppInbox data={data} blocked={blocked} message={message} error={error} onCheck={load} onInstall={install} />
+    {open ? (
     <div className="store-settings-backdrop" role="presentation" onMouseDown={onClose}>
       <section className="store-settings-dialog store-app-settings-dialog" role="dialog" aria-modal="true"
         aria-labelledby="store-settings-title" aria-busy={savingSource || (loadingSource && !error)}
@@ -115,5 +176,7 @@ export default forwardRef(function AppInstallPanel({open,onClose,token,onInstall
         </form>
       </section>
     </div>
+    ) : null}
+    </>
   );
 });

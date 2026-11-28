@@ -636,6 +636,39 @@
   color: #64748b;
 }
 
+.store-local-inbox {
+  text-align: left;
+}
+
+.store-local-inbox ul {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.store-local-inbox-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.store-local-inbox li {
+  border-top: 1px solid #e3e7ec;
+  padding-top: 8px;
+}
+
+.store-local-inbox-row small {
+  display: block;
+}
+
+.store-local-inbox-row strong {
+  overflow-wrap: anywhere;
+}
+
 .store-alert {
   padding: 12px 14px;
   font-weight: 750;
