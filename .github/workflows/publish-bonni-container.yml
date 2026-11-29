@@ -163,6 +163,12 @@ jobs:
               return ["-Offline.yml", "-Offline.yml.sha256", ".tar", ".tar.sha256", "-Datenbank.tar", "-Datenbank.tar.sha256"].map(suffix => base + suffix);
             });
           }
+          function containerUpdateArchiveName(versionTag, architecture) {
+            if (!/^\d+\.\d+\.\d+(?:-[a-z])?$/.test(versionTag) || !["AMD64", "ARM64", "ARMv7"].includes(architecture)) {
+              throw new Error("BONNI_UPDATE_ARCHIVE_NAME_INVALID");
+            }
+            return `Bonni-Core-Update-v${versionTag}-${architecture}.oci`;
+          }
           async function readContainerUpdateAssets({env = process.env, verifyManifest, cwd = process.cwd()} = {}) {
             const fs = await import("node:fs/promises"), path = await import("node:path");
             const {pathToFileURL} = await import("node:url");
@@ -195,15 +201,17 @@ jobs:
               const [manifest, offline] = await Promise.all([readVerified(file), readVerified(offlineFile)]);
               const identity = manifest.artifact?.imageIdentity;
               const actualPlatform = identity?.platform?.os + "/" + identity?.platform?.architecture + (identity?.platform?.architecture === "arm" ? "/" + identity.platform.variant : "");
-              const archiveName = `Bonni-Core-Update-v${env.VERSION}-${arch}-${manifest.artifact?.sha256}.oci`;
+              const canonicalName = containerUpdateArchiveName(env.VERSION, arch);
+              const legacyName = canonicalName.slice(0, -4) + "-" + manifest.artifact?.sha256 + ".oci";
+              const archiveName = offline.artifact?.source?.path;
               const url = `https://github.com/Bonni-Community/bonni-core/releases/download/${encodeURIComponent("v" + version)}/${archiveName}`;
               if (manifest.buildAuthorization?.buildCertificate?.sourceSha256 !== env.ASSET_SHA256 || manifest.minimumRunnerVersion !== "0.5.0"
                 || manifest.version !== version || actualPlatform !== platform || !/^[a-f0-9]{64}$/.test(manifest.artifact?.sha256 || "")
                 || manifest.artifact?.source?.kind !== "https" || manifest.artifact.source.url !== url
-                || offline.artifact.source.kind !== "local" || offline.artifact.source.path !== archiveName
+                || offline.artifact.source.kind !== "local" || ![canonicalName, legacyName].includes(archiveName)
                 || !isDeepStrictEqual(binding(manifest), binding(offline))
                 || (await fs.readdir(dir)).sort().join("\n") !== [archiveName, name, offlineName].sort().join("\n")) throw Error("BONNI_UPDATE_ASSET_PAIR_INVALID");
-              archives.push({name: archiveName, file: path.join(dir, archiveName), expectedDigest: "sha256:" + manifest.artifact.sha256, expectedSize: manifest.artifact.sizeBytes, immutable: true});
+              archives.push({name: archiveName, file: path.join(dir, archiveName), expectedDigest: "sha256:" + manifest.artifact.sha256, expectedSize: manifest.artifact.sizeBytes, immutable: archiveName === legacyName});
               manifests.push({name, file}, {name: offlineName, file: offlineFile});
             }
             return [...archives, ...manifests]; // all archives become available before any manifest
@@ -259,14 +267,17 @@ jobs:
               }
               throw Error("BONNI_RELEASE_ASSETS_LIMIT");
             }
-            const expected = containerDownloadNames(coreVersion, platforms);
+            const unraidOnly = env.BONNI_UNRAID_BUNDLE_ONLY === "1";
+            if (unraidOnly && platforms.join(",") !== "linux/amd64") throw Error("BONNI_UNRAID_COMBINED_BUNDLE_INVALID");
+            const bundle = unraidOnly ? containerBundles(coreVersion, platforms)[0].filename : null;
+            const expected = bundle ? [bundle, bundle + ".sha256"] : containerDownloadNames(coreVersion, platforms);
             const phase = env.BONNI_RELEASE_PHASE || "validate";
             const {release, plan} = await validate();
             if (phase === "validate") {
               if (env.GITHUB_OUTPUT) await fs.appendFile(env.GITHUB_OUTPUT, "release_tag=" + release.tag_name + "\n");
               return {releaseTag: release.tag_name, published: release.draft === false};
             }
-            const updates = await readContainerUpdateAssets({env, verifyManifest});
+            const updates = unraidOnly ? [] : await readContainerUpdateAssets({env, verifyManifest});
             const local = [];
             for (const entry of [...expected.map(name => ({name, file: (env.BONNI_ASSET_DIRECTORY || "compose-assets") + "/" + name})), ...updates]) {
               const {name, file} = entry;
@@ -356,11 +367,12 @@ jobs:
             const sourceRun = [runId, runAttempt, assetId].every(value => Number.isSafeInteger(value) && value > 0)
               ? {runId, runAttempt, assetId} : undefined;
             const result = {sourceFingerprint: plan.sourceFingerprint, sourceSha256: sha, sourceCommit: env.SOURCE_COMMIT,
-              imageDigest: env.DIGEST, signedCoreUpdates: true, offlineUpdateManifests: true, downloadLayout: "offline-zip-online-yml/v1",
+              imageDigest: env.DIGEST, signedCoreUpdates: !unraidOnly, offlineUpdateManifests: !unraidOnly,
+              downloadLayout: unraidOnly ? "unraid-install-update/v1" : "offline-zip-online-yml/v1",
               ...(sourceRun ? {sourceRun} : {}),
               ...(unraidBrowserZip ? {unraidBrowserZip} : {}), assets: local.map(({name, size, digest}) => ({name, size, digest}))};
             const latest = await validate();
-            const superseded = new Set(containerSupersededDownloadNames(coreVersion, platforms));
+            const superseded = new Set(unraidOnly ? [] : containerSupersededDownloadNames(coreVersion, platforms));
             const obsolete = current.filter(asset => superseded.has(asset.name));
             if (new Set(obsolete.map(asset => asset.name)).size !== obsolete.length) throw Error("BONNI_RELEASE_DUPLICATE_ASSET");
             if (obsolete.length) {
@@ -386,15 +398,17 @@ jobs:
               .replace(/^Downloads: je Architektur Online\/Offline-Compose-YML, Core-TAR, Datenbank-TAR, Prüfsummen und signierte Core-Updates mit Update-Manifest\.\r?$/gm,
                 "Downloads: je Architektur Offline-ZIP und Online-YML, jeweils mit Prüfsumme; signierte Core-Updates bleiben separat verfügbar.")
               .replace(/Die YML verwendet den Einzelbetrieb \(Core \+ PostgreSQL\)\.(?: Anleitung beachten\.)?/g, "Die YML richtet Core, PostgreSQL und den unabhängigen Update-Dienst automatisch ein.")
-              .split("\n").filter(line => !line.startsWith(resultPrefix) && !line.startsWith("<!-- bonni-container-built:")).join("\n").trim();
+              .split("\n").filter(line => !line.startsWith(resultPrefix) && !line.startsWith("<!-- bonni-container-built:")
+                && (!unraidOnly || !/^(?:Downloads: je Architektur |Die (?:Online-YML|YML richtet))/.test(line))).join("\n").trim();
             const code = "https://github.com/" + repository + "/tree/" + env.SOURCE_COMMIT + "/SYSTEM";
             const link = name => "[" + name + "](https://github.com/" + repository + "/releases/download/" + encodeURIComponent("v" + coreVersion) + "/" + encodeURIComponent(name) + ")";
             const downloads = containerBundles(coreVersion, platforms).map(bundle =>
               "- Offline-ZIP: " + link(bundle.filename)).concat(platforms.map(platform =>
                 "- Online-YML: " + link("Bonni-Core-v" + coreVersion + "-" + containerArchitecture(platform) + ".yml"))).join("\n");
-            const offlineDownloads = platforms.map(platform => {
+            const offlineDownloads = (unraidOnly ? [] : platforms).map(platform => {
               const arch = containerArchitecture(platform);
-              const archive = updates.find(file => file.immutable && file.name.startsWith(`Bonni-Core-Update-v${version}-${arch}-`));
+              const name = containerUpdateArchiveName(version, arch);
+              const archive = updates.find(file => file.name === name || (file.immutable && file.name.startsWith(name.slice(0, -4) + "-")));
               return "- " + arch + ": " + link(`manifest-offline-${arch}.json`) + " und " + link(archive.name);
             }).join("\n");
             const qualification = platforms.includes("linux/arm/v7")
@@ -406,13 +420,25 @@ jobs:
               }))?.isFile();
             const unraidInstall = unraidWebUiIncluded
               ? "\n\nUnraid (AMD64): Die Unraid-Vorlage liegt im Bonni-Core-AMD64-ZIP. Vorlage über das Docker-Menü verwenden und anschließend WebUI öffnen. Bonni Core, Datenbank und Einrichtungsassistent laufen in einem Container." : "";
-            const body = cleaned + "\n\n" + start + "\nGeprüfter Container: `" + env.IMAGE + "@" + env.DIGEST
-              + "`.\n\nNAS-Installation: Das passende Bonni-Core-ZIP entpacken und INSTALLATION.txt öffnen. Die Online-YML und die Prüfsummen stehen ebenfalls zum Download bereit." + unraidInstall + "\n\n" + downloads + qualification
+            let combinedInstructions = "";
+            if (bundle) {
+              const guide = await fs.readFile("release/PAYLOAD/SYSTEM/backend/deploy/bonni-nas-installer/Unraid-WebUI.md", "utf8");
+              const [command] = guide.match(/^[^\r\n]+ --unraid-zip [^\r\n]+$/gm) || [];
+              if (!command) throw Error("BONNI_UNRAID_ZIP_COMMAND_INVALID");
+              const launcher = command.replace(/\/mnt\/user\/appdata\/64-Bit-Bonni-Core-v[^/\s]+-AMD64\.zip/, "/mnt/user/appdata/" + bundle);
+              if (!launcher.includes("/mnt/user/appdata/" + bundle)) throw Error("BONNI_UNRAID_ZIP_COMMAND_INVALID");
+              combinedInstructions = "\n\n**Unraid (AMD64)**\n\n" + link(bundle) + " für Neuinstallation und Update. "
+                + "Das ZIP unentpackt in `appdata` ablegen und im Unraid-Webterminal ausführen.\n\n"
+                + "```bash\n" + launcher + "\n```\n\nUnter **Docker → Bonni-Core → WebUI** den Assistenten öffnen. "
+                + "Bei einer bestehenden Installation im Befehl `--unraid-zip` durch `--unraid-update-zip` ersetzen.";
+            }
+            const instructions = combinedInstructions || ("\n\nNAS-Installation: Das passende Bonni-Core-ZIP entpacken und INSTALLATION.txt öffnen. Die Online-YML und die Prüfsummen stehen ebenfalls zum Download bereit." + unraidInstall + "\n\n" + downloads + qualification
               + "\n\nBonni Core aktualisieren (bestehende Installation):"
               + "\n\nMit Internet: Im Control Center unter Updates prüfen. Bonni lädt `manifest-<Architektur>.json` und das signierte Update direkt von GitHub."
               + "\n\nOhne Internet: Für die passende Architektur das Offline-Manifest und dieselbe `.oci`-Datei am PC herunterladen:"
               + "\n\n" + offlineDownloads
-              + "\n\nBeide Dateien unverändert per USB-Stick oder Freigabe in `UPDATE/core/offline` im Bonni-Datenordner kopieren. Dann im Control Center unter Updates erneut prüfen."
+              + "\n\nBeide Dateien unverändert per USB-Stick oder Freigabe in `UPDATE/core/offline` im Bonni-Datenordner kopieren. Dann im Control Center unter Updates erneut prüfen.");
+            const body = cleaned + "\n\n" + start + "\nGeprüfter Container: `" + env.IMAGE + "@" + env.DIGEST + "`." + instructions
               + "\n\nPassender Quellcode: [SYSTEM](" + code + ").\n" + end
               + "\n\n<!-- bonni-container-built:" + env.DIGEST + " -->\n" + resultPrefix + JSON.stringify(result) + " -->\n";
             await api(releasePath, {method: "PATCH", json: {name: "Bonni Core v" + coreVersion, body, draft: false}});
@@ -495,6 +521,10 @@ jobs:
           test ! -e release/PAYLOAD/SYSTEM/backend/.env
           if [ -f release/PAYLOAD/SYSTEM/backend/bonni-container-build.json ]; then
             node -e 'const fs = require("node:fs"); const plan = JSON.parse(fs.readFileSync("release/PAYLOAD/SYSTEM/backend/bonni-container-build.json", "utf8")); if (plan.schema !== "bonni.container-build/v1" || !Array.isArray(plan.platforms) || plan.platforms.join(",") !== process.env.PLATFORMS) throw new Error("Container architecture selection differs from the signed package");'
+          fi
+          installer=release/PAYLOAD/SYSTEM/backend/deploy/bonni-nas-installer/bonnicore-install.sh
+          if [[ "${PLATFORMS}" == linux/amd64 ]] && grep -Fq -- '--unraid-update-zip' "$installer"; then
+            echo 'BONNI_UNRAID_BUNDLE_ONLY=1' >> "$GITHUB_ENV"
           fi
 
       - name: Check version-scoped build authorization before building
@@ -583,6 +613,12 @@ jobs:
               const base = `Bonni-Core-v${version}-${containerArchitecture(platform)}`;
               return ["-Offline.yml", "-Offline.yml.sha256", ".tar", ".tar.sha256", "-Datenbank.tar", "-Datenbank.tar.sha256"].map(suffix => base + suffix);
             });
+          }
+          function containerUpdateArchiveName(versionTag, architecture) {
+            if (!/^\d+\.\d+\.\d+(?:-[a-z])?$/.test(versionTag) || !["AMD64", "ARM64", "ARMv7"].includes(architecture)) {
+              throw new Error("BONNI_UPDATE_ARCHIVE_NAME_INVALID");
+            }
+            return `Bonni-Core-Update-v${versionTag}-${architecture}.oci`;
           }
           import fs from "node:fs/promises";
           import path from "node:path";
@@ -1233,6 +1269,12 @@ jobs:
               return ["-Offline.yml", "-Offline.yml.sha256", ".tar", ".tar.sha256", "-Datenbank.tar", "-Datenbank.tar.sha256"].map(suffix => base + suffix);
             });
           }
+          function containerUpdateArchiveName(versionTag, architecture) {
+            if (!/^\d+\.\d+\.\d+(?:-[a-z])?$/.test(versionTag) || !["AMD64", "ARM64", "ARMv7"].includes(architecture)) {
+              throw new Error("BONNI_UPDATE_ARCHIVE_NAME_INVALID");
+            }
+            return `Bonni-Core-Update-v${versionTag}-${architecture}.oci`;
+          }
           function buildContainerCompose({ version, platform, image, databaseImage }) {
             // Verified children of the existing, unchanged PostgreSQL 16 image index.
             databaseImage ??= {
@@ -1804,12 +1846,16 @@ jobs:
           plans = json.loads(pathlib.Path('bundle-plan.json').read_text())
           if not isinstance(plans, list) or not 1 <= len(plans) <= 4:
               raise ValueError('BONNI_BUNDLE_PLAN_INVALID')
+          unraid_only = os.environ.get('BONNI_UNRAID_BUNDLE_ONLY') == '1'
           unraid_template = None
           webui_source = installer_dir / 'my-Bonni-Core.xml'
           webui_entry = deployment.parent / 'scripts/deployment/container-entrypoint.sh'
           has_unraid_webui = any(plan.get('platform') == 'linux/amd64' for plan in plans) and (
               webui_source.exists() or webui_source.is_symlink() or webui_entry.exists() or webui_entry.is_symlink()
           )
+          if unraid_only and (len(plans) != 1 or plans[0].get('platform') != 'linux/amd64'
+                             or not has_unraid_webui or b'--unraid-update-zip' not in installer_bytes):
+              raise ValueError('BONNI_UNRAID_COMBINED_BUNDLE_INVALID')
           if has_unraid_webui:
               if webui_entry.is_symlink() or not webui_entry.is_file():
                   raise ValueError('BONNI_UNRAID_ENTRYPOINT_MISSING')
@@ -1900,7 +1946,8 @@ jobs:
               extra_members = {}
               for variant in variants:
                   stem = 'Bonni-Core-v' + version + '-' + variant['architecture']
-                  names = [stem + suffix for suffix in ('.yml', '.yml.sha256', '-Offline.yml', '-Offline.yml.sha256', '.tar', '.tar.sha256', '-Datenbank.tar', '-Datenbank.tar.sha256')]
+                  extensions = ('.tar',) if unraid_only else ('.yml', '-Offline.yml', '.tar', '-Datenbank.tar')
+                  names = [stem + ext + checksum for ext in extensions for checksum in ('', '.sha256')]
                   directory = folder + '/' + (variant['subfolder'] + '/' if variant['subfolder'] else '')
                   extra_members[directory + installer_filename] = (installer_bytes, 0o100755)
                   for setup_name, setup_content in browser_setup.items():
@@ -1915,7 +1962,7 @@ jobs:
                       if path.is_symlink() or not path.is_file() or path.stat().st_size == 0:
                           raise ValueError('BONNI_BUNDLE_INPUT_INVALID: ' + name)
                       members.append((name, directory + name))
-                  for ext in ('.yml', '-Offline.yml', '.tar', '-Datenbank.tar'):
+                  for ext in extensions:
                       name = stem + ext
                       expected = digest(root / name) + '  ' + name + '\n'
                       if (root / (name + '.sha256')).read_text() != expected:
@@ -1940,6 +1987,20 @@ jobs:
                                             '/mnt/user/appdata/' + filename, launchers[0])
                   if count != 1:
                       raise ValueError('BONNI_UNRAID_ZIP_COMMAND_INVALID')
+                  if unraid_only:
+                      # The combined ZIP is all the user downloads. Drop the optional
+                      # wrapper instructions because this layout does not ship it.
+                      fence = chr(96) * 3
+                      guide_prefix, separator, guide_body = guide.partition(launchers[0] + '\n' + fence + '\n')
+                      if not separator:
+                          raise ValueError('BONNI_UNRAID_ZIP_COMMAND_INVALID')
+                      guide_title = guide_prefix.splitlines()[0]
+                      guide = (guide_title + '\n\n## Installation mit einem Befehl\n\n'
+                               'Lege dieses ZIP unentpackt im Ordner appdata ab und öffne das Unraid-Webterminal.\n\n'
+                               + fence + 'bash\n' + launcher + '\n' + fence + '\n' + guide_body)
+                  else:
+                      guide = guide.replace(launchers[0], launcher, 1)
+                  extra_members[folder + '/Unraid-WebUI.md'] = (guide.encode('utf-8'), 0o100644)
                   unraid_intro = (
                       'Unraid neu einrichten (AMD64)\n'
                       'Dieses ZIP unentpackt in appdata ablegen und im Unraid-Webterminal ausführen:\n\n'
@@ -1974,13 +2035,24 @@ jobs:
                   'Nur Bonni Core, die zugehörige Datenbank und der Core-Update-Dienst werden eingerichtet. Apps werden nicht installiert.\n'
                   'Nur ZIPs aus offiziellen Bonni-Core-Releases verwenden, bevorzugt vor dem Entpacken die veröffentlichte ZIP-Prüfsumme vergleichen.\n'
                   'Start erfolgt erst nach Bestätigung im gewählten Assistenten; Container und Zugangsdaten bleiben auf dem eigenen NAS.\n').encode('utf-8'), 0o100644)
+              if unraid_only:
+                  update_launcher = launcher.replace(' --unraid-zip ', ' --unraid-update-zip ')
+                  extra_members[folder + '/INSTALLATION.txt'] = ((
+                      'Bonni Core auf Unraid (AMD64)\n\n'
+                      + unraid_intro +
+                      'Bonni Core aktualisieren\n'
+                      'Dasselbe ZIP mit der neueren Version unentpackt in appdata ablegen. Im Unraid-Webterminal ausführen:\n\n'
+                      + update_launcher + '\n\n'
+                      'Bonni prüft die neue Version mit einer Kopie der Daten. Beim Wechsel bleibt der bisherige Datenordner als Sicherung erhalten.\n'
+                  ).encode('utf-8'), 0o100644)
               # Only explicit, documented placeholders are expanded, once. No code evaluation.
               paths = lambda suffix: '\n'.join((v['subfolder'] + '/' if v['subfolder'] else '') + 'Bonni-Core-v' + version + '-' + v['architecture'] + suffix for v in variants)
               tokens = {
                   'VERSION': version, 'PAKETNAME': filename,
                   'ARCHITEKTUR': 'ARMv7 (32 Bit) und ARM64 (64 Bit)' if raspi else arch,
-                  'YAML_DATEI': paths('.yml'), 'OFFLINE_YAML_DATEI': paths('-Offline.yml'),
-                  'TAR_DATEI': paths('.tar'), 'DATENBANK_TAR_DATEI': paths('-Datenbank.tar'),
+                  'YAML_DATEI': '' if unraid_only else paths('.yml'),
+                  'OFFLINE_YAML_DATEI': '' if unraid_only else paths('-Offline.yml'),
+                  'TAR_DATEI': paths('.tar'), 'DATENBANK_TAR_DATEI': '' if unraid_only else paths('-Datenbank.tar'),
                   'DATEIEN': '\n'.join(member[len(folder)+1:] for member in [*(member for _, member in members), *extra_members]),
               }
               instruction_text = re.sub(r'\{\{([A-Z_]+)\}\}', lambda m: tokens.get(m.group(1), m.group(0)), instruction_text)
@@ -2069,11 +2141,13 @@ jobs:
           BONNI_BUNDLES
 
       - name: Set up Node for the existing Core update signer
+        if: env.BONNI_UNRAID_BUNDLE_ONLY != '1'
         uses: actions/setup-node@v6
         with:
           node-version: '22'
 
       - name: Compile the release verifier from the matching source
+        if: env.BONNI_UNRAID_BUNDLE_ONLY != '1'
         working-directory: release/PAYLOAD/SYSTEM/backend
         run: |
           set -euo pipefail
@@ -2081,6 +2155,7 @@ jobs:
           npm run build
 
       - name: Prepare signed Core updates from the tested images
+        if: env.BONNI_UNRAID_BUNDLE_ONLY != '1'
         env:
           BUILD_SIGNING_BUNDLE: ${{ secrets[inputs.build_secret] }}
           SOURCE_COMMIT: ${{ steps.bonni_source.outputs.source_commit }}
@@ -2136,6 +2211,12 @@ jobs:
               return ["-Offline.yml", "-Offline.yml.sha256", ".tar", ".tar.sha256", "-Datenbank.tar", "-Datenbank.tar.sha256"].map(suffix => base + suffix);
             });
           }
+          function containerUpdateArchiveName(versionTag, architecture) {
+            if (!/^\d+\.\d+\.\d+(?:-[a-z])?$/.test(versionTag) || !["AMD64", "ARM64", "ARMv7"].includes(architecture)) {
+              throw new Error("BONNI_UPDATE_ARCHIVE_NAME_INVALID");
+            }
+            return `Bonni-Core-Update-v${versionTag}-${architecture}.oci`;
+          }
           function localContainerImageTag(reference, version, platform, database = false) {
             if (!/^[a-z0-9][a-z0-9._:/-]*@sha256:[a-f0-9]{64}$/.test(reference)
               || !/^\d+\.\d+\.\d+(?:[+-][a-z])?$/.test(version)
@@ -2161,19 +2242,27 @@ jobs:
             if(!key.equals(crypto.createPublicKey(privateKey)))throw Error('BONNI_CORE_BUILD_SIGNING_KEY_MISMATCH');
             return bundle;
           }
-          function createContainerOfflineManifest({online, archiveName, privateKey, keyId, verifyManifest, signManifest, trustedKeys}) {
+          function createContainerUpdateManifests({online, versionTag, architecture, privateKey, keyId, verifyManifest, signManifest, trustedKeys}) {
             const policy = {trustedKeys, runnerVersion: "0.5.0", nodeEnv: "production", expectedChannel: "stable"};
             const checked = verifyManifest(online, policy);
             if (checked.verified !== true || checked.keyId !== keyId) throw Error("BONNI_UPDATE_OFFLINE_SIGNER_MISMATCH");
             const {signature, ...payload} = checked.manifest;
             const artifact = payload.artifact;
-            const expectedUrl = "https://github.com/Bonni-Community/bonni-core/releases/download/" + encodeURIComponent("v" + payload.version) + "/" + archiveName;
-            if (!/^Bonni-Core-Update-v[0-9]+\.[0-9]+\.[0-9]+(?:-[a-z])?-(?:AMD64|ARM64|ARMv7)-[a-f0-9]{64}\.oci$/.test(archiveName)
-              || !archiveName.endsWith("-" + artifact.sha256 + ".oci") || artifact.source.kind !== "https"
-              || artifact.source.url !== expectedUrl) throw Error("BONNI_UPDATE_OFFLINE_SOURCE_INVALID");
-            const offline = signManifest({...payload, artifact: {...artifact, source: {kind: "local", path: archiveName}}}, keyId, privateKey);
-            if (verifyManifest(offline, policy).verified !== true) throw Error("BONNI_UPDATE_OFFLINE_SIGNATURE_INVALID");
-            return offline;
+            const archiveName = containerUpdateArchiveName(versionTag, architecture);
+            const legacyName = archiveName.slice(0, -4) + "-" + artifact.sha256 + ".oci";
+            const baseUrl = "https://github.com/Bonni-Community/bonni-core/releases/download/" + encodeURIComponent("v" + payload.version) + "/";
+            if (payload.version.replace(/\+([a-z])$/, "-$1") !== versionTag
+              || !/^[a-f0-9]{64}$/.test(artifact.sha256) || artifact.source.kind !== "https"
+              || ![baseUrl + legacyName, baseUrl + archiveName].includes(artifact.source.url)) throw Error("BONNI_UPDATE_OFFLINE_SOURCE_INVALID");
+            function bind(source) {
+              const manifest = signManifest({...payload, artifact: {...artifact, source}}, keyId, privateKey);
+              const result = verifyManifest(manifest, policy);
+              if (result.verified !== true || result.keyId !== keyId) throw Error("BONNI_UPDATE_OFFLINE_SIGNATURE_INVALID");
+              return manifest;
+            }
+            return {archiveName, previousName: artifact.source.url.slice(baseUrl.length),
+              online: bind({kind: "https", url: baseUrl + archiveName}),
+              offline: bind({kind: "local", path: archiveName})};
           }
           async function prepareContainerUpdateAssets({env = process.env, dockerImpl, prepareRelease} = {}) {
             const fs = await import("node:fs/promises"), path = await import("node:path");
@@ -2240,13 +2329,17 @@ jobs:
                   const directory = path.join(output, arch);
                   const result = await prepare({archive, version, privateKey: key, keyId: signing.keyId, buildAuthorization: signing.authorization, trust, outputDir: directory});
                   if (result.architecture !== arch) throw Error("BONNI_UPDATE_SIGNED_PLATFORM_MISMATCH");
-                  const online = JSON.parse(await fs.readFile(path.join(directory, `manifest-${arch}.json`), "utf8"));
-                  const archiveName = `Bonni-Core-Update-v${env.VERSION}-${arch}-${online.artifact?.sha256}.oci`;
+                  const manifestFile = path.join(directory, `manifest-${arch}.json`);
+                  const online = JSON.parse(await fs.readFile(manifestFile, "utf8"));
                   const imageTrust = JSON.parse(await fs.readFile(trust, "utf8"));
                   const trustedKeys = Object.fromEntries(imageTrust.keys.filter(entry => entry.scopes?.includes("RELEASE")).map(entry => [entry.keyId, entry.publicKey]));
-                  const offline = createContainerOfflineManifest({online, archiveName, privateKey: signing.privateKey, keyId: signing.keyId,
+                  const manifests = createContainerUpdateManifests({online, versionTag: env.VERSION, architecture: arch, privateKey: signing.privateKey, keyId: signing.keyId,
                     verifyManifest: verifyReleaseManifest, signManifest: signReleaseManifest, trustedKeys});
-                  await fs.writeFile(path.join(directory, `manifest-offline-${arch}.json`), JSON.stringify(offline, null, 2) + "\n", {mode: 0o600, flag: "wx"});
+                  if (manifests.archiveName !== manifests.previousName) {
+                    await fs.rename(path.join(directory, manifests.previousName), path.join(directory, manifests.archiveName));
+                  }
+                  await fs.writeFile(manifestFile, JSON.stringify(manifests.online, null, 2) + "\n", {mode: 0o600});
+                  await fs.writeFile(path.join(directory, `manifest-offline-${arch}.json`), JSON.stringify(manifests.offline, null, 2) + "\n", {mode: 0o600, flag: "wx"});
                 } finally {
                   if (container && /^[a-f0-9]{12,64}$/.test(container)) await docker("rm", container);
                   if (tagged) await docker("image", "rm", updateTag);
