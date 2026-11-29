@@ -2,7 +2,7 @@
   "schema": "bonni.container-source/v1",
   "version": "0.1.22",
   "image": "ghcr.io/bonni-community/bonni-core:0.1.22",
-  "sourcePackageSha256": "fbdea3f3780fe91debd13a29ada1ab882b8f2eb41ac1ad562246212a8cdb2fad",
+  "sourcePackageSha256": "18117c1aae20a9d8bfd56c8e3f867e34629fc5761e0665cd564389a88cd779f7",
   "platforms": [
     "linux/amd64"
   ]

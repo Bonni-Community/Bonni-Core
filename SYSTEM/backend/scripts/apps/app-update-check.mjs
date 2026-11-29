@@ -1,10 +1,14 @@
 // Read-only app discovery. There is deliberately no install adapter here.
 export function createAppUpdateChecker({list,settings,now=Date.now,intervalMs=6*60*60*1000}) {
-  let pending=null,last=null,lastAttempt=0,attempted=false,timer=null,first=null;
-  function check() {
-    if(pending)return pending;
+  let pending=null,last=null,lastAttempt=0,attempted=false,timer=null,first=null,pendingScansLocal=false;
+  function check({scanLocal=true}={}) {
+    if(pending) {
+      if(scanLocal&&!pendingScansLocal)return pending.catch(()=>null).then(()=>check({scanLocal}));
+      return pending;
+    }
     attempted=true;lastAttempt=now();
-    pending=Promise.resolve().then(()=>list({online:true})).then(result=>{
+    pendingScansLocal=scanLocal;
+    pending=Promise.resolve().then(()=>list({online:true,scanLocal})).then(result=>{
       last={...result,checkError:null};return last;
     }).catch(error=>{
       last={...(last||{local:[],remote:[]}),ok:false,checkError:error.code||'APP_CHECK_FAILED',
@@ -15,7 +19,7 @@ export function createAppUpdateChecker({list,settings,now=Date.now,intervalMs=6*
   }
   async function tick() {
     if((await settings()).checkAutomatically===false)return;
-    if(!attempted||now()-lastAttempt>=intervalMs)await check();
+    if(!attempted||now()-lastAttempt>=intervalMs)await check({scanLocal:false});
   }
   function start() {
     if(timer)return;

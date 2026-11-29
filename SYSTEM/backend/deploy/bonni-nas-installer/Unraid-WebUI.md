@@ -22,7 +22,11 @@ Unter **Docker → Bonni-Core → WebUI** öffnet sich der Assistent mit **Prüf
 
 Bonni zeigt den Startfortschritt an und öffnet anschließend die Anmeldung. Bei einem späteren Neustart erscheint direkt die Anmeldung.
 
-Für Apps ist `UPDATE` im Bonni-Datenordner der Paketordner. Kopiere veröffentlichte, signierte App-ZIPs unverändert dorthin und öffne im Store **Pakete prüfen**. Neu erkannte Pakete können dort installiert werden. Core-Images wechselst du über Unraid.
+## Bonni Core aktualisieren
+
+Lege das AMD64-Release-ZIP der neueren Version unentpackt in *appdata*. Nimm die Zeile für das Update aus der beiliegenden **INSTALLATION.txt**. Bonni prüft das neue Image mit einer Kopie des bisherigen Datenordners. Nach dem Wechsel zeigt das Terminal den Pfad zur Sicherung an.
+
+Für Apps ist **UPDATE** im Bonni-Datenordner der Paketordner. Kopiere veröffentlichte, signierte App-ZIPs unverändert dorthin und öffne im Store **Pakete prüfen**.
 
 ## Installation über die Unraid-Vorlage
 

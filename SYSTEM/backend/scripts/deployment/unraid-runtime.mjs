@@ -24,6 +24,7 @@ const activeUser = {uid: 1000, gid: 1000};
 const postgresUser = {uid: 1001, gid: 1001};
 const emergencyUser = {uid: 1002, gid: 1000};
 const dataVersion = 1;
+const upgradingFrom = process.env.BONNI_UNRAID_UPGRADE_FROM;
 const hexSecret = /^[0-9a-f]{64}$/;
 const uuid = /^[0-9a-f-]{36}$/;
 const secret = () => randomBytes(32).toString('hex');
@@ -79,7 +80,9 @@ async function loadState() {
       throw Error('UNRAID_STATE_FILE_INVALID');
     }
     const state = JSON.parse(await handle.readFile('utf8'));
-    if (!state || state.format !== dataVersion || state.version !== version
+    const authorizedUpgrade = state?.phase === 'ready' && state.version === upgradingFrom
+      && /^\d+\.\d+\.\d+(?:\+[a-z])?$/.test(upgradingFrom ?? '');
+    if (!state || state.format !== dataVersion || (state.version !== version && !authorizedUpgrade)
       || !['initializing', 'ready'].includes(state.phase)
       || !['postgres', 'active', 'emergency', 'master', 'jwt', 'module', 'gateway'].every(key => hexSecret.test(state[key]))
       || !['serial', 'organization', 'site', 'node'].every(key => uuid.test(state[key]))
@@ -375,6 +378,16 @@ async function main() {
     SYSTEM_SLOT_ROLE: 'active', MODULE_PRIVATE_DATA_SECRET: state.module,
     BONNI_GATEWAY_INTERNAL_SECRET: state.gateway,
   };
+  const upgrading = state.phase === 'ready' && state.version !== version;
+  if (upgrading) {
+    // The host installer binds an isolated copy. Prisma refuses destructive
+    // schema changes unless explicitly forced, which this path never does.
+    const schemaUrl = new URL(activeUrl);
+    schemaUrl.searchParams.set('schema', 'core');
+    await run('node', ['node_modules/prisma/build/index.js', 'db', 'push', '--skip-generate'], {
+      user: activeUser, env: {...activeEnv, DATABASE_URL: schemaUrl.toString()},
+    });
+  }
   if (state.phase === 'initializing') {
     setup?.setPhase('account');
     await run('node', ['scripts/runtime/bootstrap-production-database.mjs'], {
@@ -414,6 +427,10 @@ async function main() {
   });
   await waitUntil(async () => await isReady(activePort) && await isReady(emergencyPort),
     Date.now() + 180_000, 'UNRAID_BACKENDS_NOT_READY');
+  if (upgrading) {
+    state = {...state, version};
+    await saveState(state);
+  }
   proxy = createRuntimeProxy({
     active: {hostname: '127.0.0.1', port: activePort},
     emergency: {hostname: '127.0.0.1', port: emergencyPort},

@@ -1,6 +1,6 @@
 import ModuleMaintenance from './ModuleMaintenance.jsx';
 import CaptureLearningModule from './CaptureLearningModule.jsx';
-import AppInstallPanel from "./AppInstallPanel.jsx";
+import AppInstallPanel, { canInstallLocalApp, packageErrorMessage } from "./AppInstallPanel.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -221,6 +221,10 @@ function isCompatible(module) {
 }
 
 function statusText(module) {
+  if (module.localPackage) {
+    if (!isCompatible(module)) return "Nicht kompatibel";
+    return module.localPackage.error ? "Installation gesperrt" : "Signatur geprüft";
+  }
   if (!isCompatible(module)) return "Nicht kompatibel";
   if (isActive(module)) return labels.status.active;
   if (isInstalled(module)) return labels.status.installed;
@@ -229,7 +233,7 @@ function statusText(module) {
 }
 
 function statusClass(module) {
-  if (!isCompatible(module)) return "is-error";
+  if (!isCompatible(module) || module.localPackage?.error) return "is-error";
   if (module?.installStatus === "failed" || module?.status === "failed") return "is-error";
   if (hasUpdate(module)) return "is-update";
   if (isActive(module)) return "is-active";
@@ -286,6 +290,7 @@ function matchesSearch(module, search, language = "en") {
     shortDescriptionOf(module, language),
     descriptionOf(module, language),
     kindOf(module),
+    module?.localPackage?.filename,
     module?.owner,
     module?.sourceRoot,
     ...(module?.provides || []),
@@ -324,13 +329,15 @@ function sortPackages(modules, sortMode, language = "en") {
 }
 
 function getSectionPackages(modules, sectionKey, language = "en") {
-  if (sectionKey === "installed") return modules.filter(isInstalled).slice(0, 8);
+  if (sectionKey === "local") return modules.filter((module) => module.localPackage);
+  const runtimePackages = modules.filter((module) => !module.localPackage);
+  if (sectionKey === "installed") return runtimePackages.filter(isInstalled).slice(0, 8);
   if (sectionKey === "spotlight") {
     const wanted = ["pos", "oidc", "dsgvo", "timecapsule", "datev", "module-loader", "security", "permissions"];
-    const spotlight = modules.filter((module) => wanted.some((term) => keyOf(module).toLowerCase().includes(term) || titleOf(module, language).toLowerCase().includes(term)));
-    return (spotlight.length ? spotlight : modules).slice(0, 8);
+    const spotlight = runtimePackages.filter((module) => wanted.some((term) => keyOf(module).toLowerCase().includes(term) || titleOf(module, language).toLowerCase().includes(term)));
+    return (spotlight.length ? spotlight : runtimePackages).slice(0, 8);
   }
-  return modules.slice(0, 8);
+  return runtimePackages.slice(0, 8);
 }
 
 function SummaryBar({ counts }) {
@@ -407,6 +414,7 @@ function StorePackageCard({ module, language, selected, onSelect, onInstall, onA
   const key = keyOf(module);
   const disabled = Boolean(busy);
   const support = storeSupportInfo(module);
+  const local = module.localPackage;
   const compatible = isCompatible(module);
 
   function handleAction(event, action) {
@@ -433,17 +441,17 @@ function StorePackageCard({ module, language, selected, onSelect, onInstall, onA
             {support?.independentlySupported ? <i>Eigener Support</i> : null}
           </span>
           <span className="store-package-card__description" lang={language} dir={storeLanguageDirection(language)}>
-            {shortDescriptionOf(module, language)}
+            {local ? packageErrorMessage(local) || "Paket im UPDATE-Ordner" : shortDescriptionOf(module, language)}
           </span>
           <small>{key}</small>
         </span>
       </button>
 
       <div className="store-package-card__actions">
-        <button type="button" onClick={(event) => handleAction(event, () => onSelect(module))}>Info</button>
+        <button type="button" onClick={(event) => handleAction(event, () => onSelect(module))}>{local ? "Akte öffnen" : "Info"}</button>
         {!installed ? (
-          <button type="button" className="is-primary" disabled={disabled || !compatible} onClick={(event) => handleAction(event, onInstall)}>
-            {compatible ? "Installieren" : "Nicht kompatibel"}
+          <button type="button" className="is-primary" disabled={disabled || (local ? !canInstallLocalApp(local) : !compatible)} onClick={(event) => handleAction(event, onInstall)}>
+            {local ? "Installieren" : compatible ? "Installieren" : "Nicht kompatibel"}
           </button>
         ) : active ? (
           <button type="button" disabled={disabled} onClick={(event) => handleAction(event, onDeactivate)}>
@@ -465,13 +473,13 @@ function StoreSection({ section, modules, language, selectedKey, onSelect, onIns
 
   return (
     <section className="store-section">
-      <div className="store-section__head">
+      {section.title ? <div className="store-section__head">
         <div>
-          <span>{section.badge}</span>
+          {section.badge ? <span>{section.badge}</span> : null}
           <h2>{section.title}</h2>
         </div>
         <small>{items.length} Pakete</small>
-      </div>
+      </div> : null}
       <div className="store-card-grid">
         {items.map((module) => (
           <StorePackageCard
@@ -954,7 +962,7 @@ function StoreAppUpdate({ module, busy, appOperation, onCheck, onInstall }) {
           <h4>Das hat sich geändert</h4>
           <p className="store-app-release-notes">{update.releaseNotes?.trim() || "Für diese Version wurde keine Änderungsbeschreibung veröffentlicht."}</p>
           <small>{update.source === "offline" ? "Paket im UPDATE-Ordner" : "Veröffentlichung auf GitHub"}</small>
-          {update.error === "APP_CORE_TOO_OLD" ? <p>Benötigt Bonni Core {update.minimumCoreVersion} oder neuer.</p> : null}
+          {update.error ? <p>{packageErrorMessage(update)}</p> : null}
         </>
       ) : null}
     </section>
@@ -999,12 +1007,12 @@ function CaptureRecordTabs({ activeTab, onSelect, toolsAvailable }) {
   );
 }
 
-function StoreRecordDialog({ module, language, onClose, headerTabs, training, children }) {
+function StoreRecordDialog({ module, language, onClose, headerTabs, training, compact, children }) {
   return (
     <div className={`store-settings-backdrop store-detail-backdrop${training ? " store-detail-backdrop--training" : ""}`}
       role="presentation" onMouseDown={onClose}>
       <section
-        className={`store-settings-dialog store-package-dialog store-detail${headerTabs ? " store-package-dialog--capture" : ""}${training ? " store-package-dialog--training" : ""}`}
+        className={`store-settings-dialog store-package-dialog store-detail${compact ? " store-package-dialog--compact" : ""}${headerTabs ? " store-package-dialog--capture" : ""}${training ? " store-package-dialog--training" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="store-package-detail-title"
@@ -1042,6 +1050,29 @@ function StoreDetail({
   }, [open, moduleKey]);
 
   if (!open || !module) return null;
+
+  if (module.localPackage) {
+    const item = module.localPackage;
+    const error = packageErrorMessage(item);
+    const versionStatus = item.versionStatus === "unknown" ? "Die installierte Version konnte nicht abgefragt werden." : "";
+    return (
+      <StoreRecordDialog module={module} language={language} onClose={onClose} compact>
+        <dl className="store-detail-meta">
+          <div><dt>App-Version</dt><dd>{item.version}</dd></div>
+          <div><dt>Signatur</dt><dd>Geprüft</dd></div>
+          <div><dt>Paket im UPDATE-Ordner</dt><dd>{item.filename}</dd></div>
+          <div><dt>Bonni Core</dt><dd>{formatBonniCoreVersion(item.compatibility?.coreVersion || BONNI_CORE_VERSION)}</dd></div>
+        </dl>
+        {error || versionStatus ? <p role="status">{error || versionStatus}</p> : null}
+        {item.releaseNotes ? <section className="store-detail-block"><h3>Versionshinweise</h3><p className="store-app-release-notes">{item.releaseNotes}</p></section> : null}
+        <div className="store-detail-actions">
+          <button type="button" className="is-primary" disabled={Boolean(busy) || appOperation?.busy || !canInstallLocalApp(item)} onClick={onInstall}>Installieren</button>
+        </div>
+        {appOperation?.message ? <p role="status">{appOperation.message}</p> : null}
+        {appOperation?.error ? <p role="alert">{appOperation.error}</p> : null}
+      </StoreRecordDialog>
+    );
+  }
 
   if (module.recordType) {
     const core = module.recordType === "core";
@@ -1208,10 +1239,34 @@ export default function StorePage({ token, onNavigate }) {
   const [appCheck,setAppCheck]=useState({availableUpdates:[]});
   const [appOperation,setAppOperation]=useState({busy:false,message:'',error:''});
   const appInstallerRef=useRef(null);
-  const storePackages=useMemo(()=>packages.map(module=>{
-    const appUpdate=(appCheck.availableUpdates||[]).find(item=>keyOf(module)==='app.'+item.appId.toLowerCase());
-    return appUpdate?{...module,appUpdate,updateAvailable:true}:module;
-  }),[packages,appCheck]);
+  const storePackages = useMemo(() => {
+    const updates = new Map((appCheck.availableUpdates || []).map(item => [`app.${item.appId.toLowerCase()}`, item]));
+    const byKey = new Map(packages.map(module => {
+      const key = keyOf(module);
+      const appUpdate = updates.get(key);
+      return [key, appUpdate ? { ...module, appUpdate, updateAvailable: true } : module];
+    }));
+    for (const item of appCheck.local || []) {
+      if (!item.signatureVerified || !item.appId || item.installedVersion || !["new", "unknown"].includes(item.versionStatus)) continue;
+      const key = `app.${item.appId.toLowerCase()}`;
+      const current = byKey.get(key);
+      if (isInstalled(current) || current?.localPackage?.releaseSequence >= item.releaseSequence) continue;
+      byKey.set(key, {
+        key,
+        name: item.displayName || current?.name || item.appId,
+        kind: "app",
+        version: item.version,
+        recordType: "local-app",
+        localPackage: item,
+        compatibility: item.compatibility,
+        compatible: item.error !== "APP_CORE_TOO_OLD",
+      });
+    }
+    return [...byKey.values()];
+  }, [packages, appCheck]);
+  const cardFilenames = useMemo(() => new Set(storePackages.flatMap(module => (
+    module.localPackage ? [module.localPackage.filename] : []
+  ))), [storePackages]);
   const [selection, setSelection] = useState(null);
   const currentSelection = useRef(null);
   const [detailOpen, setDetailOpen] = useState(false);
@@ -1250,7 +1305,7 @@ export default function StorePage({ token, onNavigate }) {
       setPayload(nextPayload);
       setPackages(items);
       const activeSelection = currentSelection.current;
-      if (!preserveSelection || (activeSelection && !activeSelection.record
+      if (!preserveSelection || (activeSelection && !activeSelection.record && !activeSelection.fromInbox
         && !items.some((item) => keyOf(item) === activeSelection.key))) {
         currentSelection.current = null;
         setSelection(null);
@@ -1303,12 +1358,22 @@ export default function StorePage({ token, onNavigate }) {
   }
 
   function selectPackage(module) {
-    const nextSelection = { key: keyOf(module), record: module.recordType ? module : null };
+    const fromInbox = Boolean(module.localPackage);
+    const nextSelection = { key: keyOf(module), record: module.recordType && !fromInbox ? module : null, fromInbox };
     currentSelection.current = nextSelection;
     setSelection(nextSelection);
     setDetailOpen(true);
     setDetails(null);
     setResult(null);
+  }
+
+  function installPackage(module) {
+    const local = module?.localPackage;
+    if (local) {
+      if (canInstallLocalApp(local)) return appInstallerRef.current?.install(local, "offline");
+      return;
+    }
+    return runAction(module, "Install", (key) => installControlCenterRuntimeModule(token, key));
   }
 
   function changeStoreLanguage(nextMode) {
@@ -1322,6 +1387,21 @@ export default function StorePage({ token, onNavigate }) {
   useEffect(() => {
     if (detailOpen && detailKey) loadDetails(detailKey);
   }, [detailOpen, detailKey, selection]);
+
+  useEffect(() => {
+    if (detailOpen && !selectedPackage) setDetailOpen(false);
+  }, [detailOpen, selectedPackage]);
+
+  const sectionProps = {
+    modules: visiblePackages,
+    language: storeLanguage,
+    selectedKey: detailOpen ? keyOf(selectedPackage || {}) : "",
+    onSelect: selectPackage,
+    onInstall: installPackage,
+    onActivate: (module) => runAction(module, "Activate", (key) => activateControlCenterRuntimeModule(token, key)),
+    onDeactivate: (module) => runAction(module, "Deactivate", (key) => deactivateControlCenterRuntimeModule(token, key)),
+    busy: busy || appOperation.busy,
+  };
 
   return (
     <section className="control-center-page store-page" aria-labelledby="store-page-title">
@@ -1374,23 +1454,15 @@ export default function StorePage({ token, onNavigate }) {
             onClose={() => setStoreSettingsOpen(false)}
             onChecked={setAppCheck}
             onOperation={setAppOperation}
+            cardFilenames={cardFilenames}
             onRefresh={() => loadPackages({ preserveSelection: true })}
             onInstalled={() => loadPackages({ preserveSelection: true })}
-          />
+          >
+            <StoreSection section={{ key: "local" }} {...sectionProps} />
+          </AppInstallPanel>
           {visiblePackages.length ? (
             STORE_SECTIONS.map((section) => (
-              <StoreSection
-                key={section.key}
-                section={section}
-                modules={visiblePackages}
-                language={storeLanguage}
-                selectedKey={detailOpen ? keyOf(selectedPackage || {}) : ""}
-                onSelect={selectPackage}
-                onInstall={(module) => runAction(module, "Install", (key) => installControlCenterRuntimeModule(token, key))}
-                onActivate={(module) => runAction(module, "Activate", (key) => activateControlCenterRuntimeModule(token, key))}
-                onDeactivate={(module) => runAction(module, "Deactivate", (key) => deactivateControlCenterRuntimeModule(token, key))}
-                busy={busy}
-              />
+              <StoreSection key={section.key} section={section} {...sectionProps} />
             ))
           ) : !(appCheck.local?.length || appCheck.ignoredLocal?.length) ? (
             <section className="store-empty">
@@ -1414,7 +1486,7 @@ export default function StorePage({ token, onNavigate }) {
             onClose={() => setDetailOpen(false)}
             onOpenRecord={selectPackage}
             onOpenCoreUpdate={onNavigate ? () => onNavigate("update") : undefined}
-            onInstall={() => runAction(selectedPackage, "Install", (key) => installControlCenterRuntimeModule(token, key))}
+            onInstall={() => installPackage(selectedPackage)}
             onActivate={() => runAction(selectedPackage, "Activate", (key) => activateControlCenterRuntimeModule(token, key))}
             onDeactivate={() => runAction(selectedPackage, "Deactivate", (key) => deactivateControlCenterRuntimeModule(token, key))}
           />

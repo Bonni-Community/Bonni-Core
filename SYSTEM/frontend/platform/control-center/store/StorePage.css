@@ -900,6 +900,15 @@
   grid-template-columns: 56px minmax(0, 1fr) auto;
 }
 
+.store-package-dialog.store-detail.store-package-dialog--compact {
+  width: min(680px, calc(100vw - 56px));
+  box-sizing: border-box;
+}
+
+.store-package-dialog--compact .store-detail-meta dd {
+  overflow-wrap: anywhere;
+}
+
 .store-package-dialog.store-detail.store-package-dialog--capture {
   --store-capture-tab-edge: #d8d8d8;
   --store-capture-panel-surface: #fff;

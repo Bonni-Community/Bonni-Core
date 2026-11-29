@@ -5,10 +5,12 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {compareModuleVersions} from '../compatibility/module-version.js';
+import {evaluateModuleCompatibility} from '../compatibility/index.js';
 import {getProductRoot,getRuntimeStateRoot} from '../../../system/boot/run-system/run-system.paths.js';
 import {resolveBonniProjectRoot} from '../project-root.js';
 import {parseStaticTypeScriptManifest} from '../manifests/static-manifest-parser.js';
-import {findModuleManifest} from '../manifests/index.js';
+import {findModuleManifest,listModuleManifests} from '../manifests/index.js';
+import {listInstalledModulesStrict} from '../registry/index.js';
 import {moduleDatabaseDomain} from '../loader/module-database-runtime.js';
 import {getDataDomainPrismaClient,getPrismaClient} from '../../../core/database/database.js';
 import {installModulePackage,activateModulePackage,deactivateModulePackage} from '../install/index.js';
@@ -25,6 +27,7 @@ const messages:Record<string,string>={
   APP_DATABASE_SCHEMA_NOT_READY:'Die App-Datenbank ist noch nicht vorbereitet. Es wurde nichts installiert.',
   APP_TRUST_MISSING:'Dieser Core enthält noch keine geprüften App-Schlüssel. Bitte zuerst den aktualisierten, signierten Core bauen und installieren.',
   APP_CORE_TOO_OLD:'Für dieses App-Paket ist eine neuere Bonni-Core-Version erforderlich.',
+  MODULE_INCOMPATIBLE:'Dieses App-Paket ist mit dem laufenden Bonni Core oder seinen installierten Erweiterungen nicht kompatibel.',
   APP_SIGNATURE_INVALID:'Die App-Signatur ist ungültig oder der App-Schlüssel ist diesem Core nicht bekannt.',
   APP_SELECTION_CHANGED:'Das Paket hat sich seit der Auswahl geändert. Bitte die Liste neu laden.',
   APP_RELEASE_REPLAY:'Diese oder eine neuere Ausgabe wurde bereits installiert.',
@@ -40,10 +43,30 @@ async function readModule(root:string) {
   }
   throw appIdError('APP_MODULE_MANIFEST_MISSING');
 }
-async function preflight(checked:any) {
+async function readCheckedModule(checked:any) {
   const module=await readModule(checked.appRoot);
   const key='app.'+checked.manifest.directory;
   if(module.key!==key||module.version!==checked.manifest.version)throw appIdError('APP_MODULE_MANIFEST_MISMATCH');
+  return module;
+}
+async function readCompatibilityContext() {
+  const [installedModules,manifests]=await Promise.all([listInstalledModulesStrict(),listModuleManifests()]);
+  return {installedModules, manifests, requireDependenciesEnabled:true};
+}
+function createLocalAppDescriber() {
+  let context:ReturnType<typeof readCompatibilityContext>|undefined;
+  return async (checked:any) => {
+    const module=await readCheckedModule(checked);
+    const displayName=typeof module.name==='string' ? module.name.trim().slice(0,120) : undefined;
+    const compatibility=evaluateModuleCompatibility(module,await (context ??= readCompatibilityContext()));
+    return {displayName,compatibility};
+  };
+}
+async function preflight(checked:any) {
+  const module=await readCheckedModule(checked);
+  const key=module.key;
+  const compatibility=evaluateModuleCompatibility(module,await readCompatibilityContext());
+  if(!compatibility.ok)throw Object.assign(appIdError('MODULE_INCOMPATIBLE'),{compatibility});
   const database=module.metadata?.database;
   if(database?.mode==='scoped-v1') {
     if((key!=='app.stueberlapp'&&(key!=='app.kontorapp'||database.domain!=='kontor'))||!Array.isArray(database.delegates)||!database.delegates.length)throw appIdError('APP_DATABASE_DECLARATION_INVALID');
@@ -77,7 +100,7 @@ let servicePromise:Promise<any>|null=null;
 function service() {
   if(!servicePromise)servicePromise=(async()=>{
     const module=await import(pathToFileURL(path.join(backendRoot,'scripts/apps/app-installer.mjs')).href);
-    return module.createAppInstaller({productRoot:getProductRoot(),systemRoot:resolveBonniProjectRoot(),backendRoot,trustRoot:path.dirname(backendRoot),stateRoot:getRuntimeStateRoot(),preflight,rollback,
+    return module.createAppInstaller({productRoot:getProductRoot(),systemRoot:resolveBonniProjectRoot(),backendRoot,trustRoot:path.dirname(backendRoot),stateRoot:getRuntimeStateRoot(),preflight,rollback,createLocalAppDescriber,
       getInstalled:async()=>{const db:any=getPrismaClient();return db.installedModule.findMany({where:{key:{startsWith:'app.'}},select:{key:true,version:true}});},
       beforeReplace:async(_checked:any,context:any)=>{if(context.before?.status==='ENABLED') {
         const result=await deactivateModulePackage(context.key);if(!result.ok)throw appIdError('APP_DEACTIVATION_FAILED');
@@ -115,16 +138,20 @@ function route(action:(req:any,service:any)=>Promise<any>) {
     catch(error:any) {
       const code=error.code==='ENOENT'?'APP_REQUIRED_FILE_MISSING':String(error.code||(/^APP_[A-Z_]+$/.test(error.message||'')?error.message:'APP_INSTALL_FAILED')); 
       const permissionError = code === 'EACCES' || code === 'EPERM';
+      const reasons = code === 'MODULE_INCOMPATIBLE' && Array.isArray(error.compatibility?.reasons)
+        ? error.compatibility.reasons : [];
       const message = permissionError
         ? 'Bonni konnte auf einen Store-Ordner nicht zugreifen. Prüfe die Rechte für den UPDATE-Ordner und die gespeicherten Store-Einstellungen.'
-        : messages[code] || 'Das App-Paket konnte nicht verarbeitet werden ('+code+').';
+        : reasons.join(' ') || messages[code] || 'Das App-Paket konnte nicht verarbeitet werden ('+code+').';
       res.status(permissionError ? 500 : code==='APP_INSTALL_BUSY_OR_RECOVERY_REQUIRED'?409:400).json({ok:false,error:code,message});
     }
   };
 }
 appDistributionRouter.get('/settings',route(async(_req,s)=>({ok:true,...await s.settings()})));
 appDistributionRouter.put('/settings',route(async(req,s)=>({ok:true,...await s.saveSource(req.body?.repository,req.body?.checkAutomatically)})));
-appDistributionRouter.get('/packages',route(async(req,s)=>s.list({online:req.query.online==='true'})));
+appDistributionRouter.get('/packages',route(async(req,s)=>s.list({
+  online:req.query.online==='true',cachedOnline:(await checker()).status().result,
+})));
 appDistributionRouter.post('/install',route(async(req,s)=>s.apply(req.body)));
 
 appDistributionRouter.get('/check-status',route(async(_req,s)=>({...await s.settings(),...(await checker()).status()})));

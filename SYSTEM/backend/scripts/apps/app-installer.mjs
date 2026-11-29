@@ -7,7 +7,7 @@ import {verifyApp,loadAppTrust,readFile,plainDirectory,sha256,fail,compareVersio
 import {repository,listGitHubApps,downloadApp} from './github-download.mjs';
 
 // No shell command or package-manager download belongs to target installation.
-export function createAppInstaller({productRoot,systemRoot,backendRoot,stateRoot,trustRoot=systemRoot,preflight,beforeReplace,install,rollback,getInstalled=async()=>[],fetchImpl=fetch}) {
+export function createAppInstaller({productRoot,systemRoot,backendRoot,stateRoot,trustRoot=systemRoot,preflight,beforeReplace,install,rollback,getInstalled=async()=>[],createLocalAppDescriber,fetchImpl=fetch}) {
   const inbox=path.join(productRoot,'UPDATE');
   const home=path.join(stateRoot,'app-install');
   async function init() {
@@ -54,10 +54,11 @@ export function createAppInstaller({productRoot,systemRoot,backendRoot,stateRoot
     if(previous?.version&&compareVersions(m.version,previous.version)<0)fail('APP_VERSION_DOWNGRADE');
     return checked;
   }
-  async function list({online=false}={}) {
+  async function list({online=false,scanLocal=true,cachedOnline=null}={}) {
     await init();const local=[],ignoredLocal=[];let localError=null;
+    const describeLocalApp = createLocalAppDescriber?.();
     // Scan the inbox first. A failed network request must never hide local packages.
-    try {
+    if(scanLocal)try {
       const archives=(await fs.readdir(inbox,{withFileTypes:true})).filter(e=>e.isFile()&&/\.zip$/i.test(e.name));
       const files=archives.filter(e=>isAppArchiveFilename(e.name));
       for(const entry of archives.filter(e=>!isAppArchiveFilename(e.name)).slice(0,40)) {
@@ -71,7 +72,18 @@ export function createAppInstaller({productRoot,systemRoot,backendRoot,stateRoot
         try {
           const bytes=await readFile(path.join(inbox,entry.name),512*1024*1024);
           const info=await inspect(bytes,work,{},true);
-          local.push({source:'offline',filename:entry.name,sha256:sha256(bytes),...info.manifest,files:undefined,alreadyInstalled:info.alreadyInstalled===true,signatureVerified:true});
+          const item = {source:'offline',filename:entry.name,sha256:sha256(bytes),...info.manifest,files:undefined,alreadyInstalled:info.alreadyInstalled===true,signatureVerified:true};
+          if (describeLocalApp) {
+            try {
+              const details = await describeLocalApp(info);
+              Object.assign(item, details);
+              if (!details.compatibility.ok) item.error = 'MODULE_INCOMPATIBLE';
+            } catch (error) {
+              item.error = ['APP_MODULE_MANIFEST_MISSING', 'APP_MODULE_MANIFEST_MISMATCH'].includes(error?.code)
+                ? error.code : 'APP_COMPATIBILITY_UNAVAILABLE';
+            }
+          }
+          local.push(item);
         } catch(e) {local.push({source:'offline',filename:entry.name,error:e.code||'APP_PACKAGE_INVALID'});}
         finally {await fs.rm(work,{recursive:true,force:true});}
       }
@@ -83,11 +95,16 @@ export function createAppInstaller({productRoot,systemRoot,backendRoot,stateRoot
       remote=await listGitHubApps(source.repository,{fetchImpl,signal:AbortSignal.timeout(15000),timeoutMs:15000});
       onlineState='reachable';
     } catch(e) {onlineError=e.code||'APP_ONLINE_UNAVAILABLE';onlineState='unavailable';}
+    if(!online && source.repository && cachedOnline?.repository===source.repository) {
+      remote=(cachedOnline.remote || []).map(item=>({...item,error:undefined}));
+      onlineState=cachedOnline.onlineState;
+      onlineError=cachedOnline.onlineError;
+    }
     let installed=[],installedError=null,coreVersion;
     try {installed=await getInstalled();coreVersion=JSON.parse(await readFile(path.join(backendRoot,'package.json'))).version;}
     catch(e) {installedError='APP_INSTALLED_VERSIONS_UNAVAILABLE';}
     function describe(item) {
-      if(item.error)return item;
+      if(item.error && !item.signatureVerified)return item;
       const current=installed.find(row=>row.key==='app.'+item.appId.toLowerCase());
       let versionStatus=item.alreadyInstalled?'installed':'new',error=item.error;
       if(installedError)versionStatus='unknown';
@@ -96,13 +113,13 @@ export function createAppInstaller({productRoot,systemRoot,backendRoot,stateRoot
           const order=compareVersions(item.version,current.version);
           versionStatus=order>0?'update':order===0?'installed':'older';
         }
-        if(coreVersion&&compareVersions(coreVersion,item.minimumCoreVersion)<0)error='APP_CORE_TOO_OLD';
+        if(!error&&coreVersion&&compareVersions(coreVersion,item.minimumCoreVersion)<0)error='APP_CORE_TOO_OLD';
       } catch {versionStatus='unknown';}
       return {...item,installedVersion:current?.version||null,versionStatus,alreadyInstalled:versionStatus==='installed',
         updateAvailable:versionStatus==='update',error};
     }
     const localItems=local.map(describe),remoteItems=remote.map(item=>describe({...item,source:'online',signatureVerified:false}));
-    const updates=[...localItems,...remoteItems].filter(item=>item.updateAvailable&&(!item.error||item.error==='APP_CORE_TOO_OLD'));
+    const updates=[...localItems,...remoteItems].filter(item=>item.updateAvailable&&(!item.error||item.signatureVerified||item.error==='APP_CORE_TOO_OLD'));
     const latest=new Map();
     for(const item of updates) {
       const previous=latest.get(item.appId);
@@ -158,6 +175,8 @@ export function createAppInstaller({productRoot,systemRoot,backendRoot,stateRoot
       if(old){await fs.rename(destination,previous);hadPrevious=true;}
       await fs.rename(next,destination);moved=true;
       const result=await install({...checked,appRoot:destination},context);
+      if(result?.error==='MODULE_INCOMPATIBLE'&&result.ok===false)
+        throw Object.assign(new Error(result.error),{code:result.error,compatibility:result.compatibility});
       if(result?.ok!==true)fail(result?.error||'APP_INSTALL_NOT_CONFIRMED');
       const state={status:'installed',appId:request.appId,version:checked.manifest.version,releaseSequence:checked.manifest.releaseSequence,sha256:request.sha256,installedAt:new Date().toISOString()};
       const pending=path.join(lock,'state.json');await fs.writeFile(pending,JSON.stringify(state)+'\n',{flag:'wx',mode:0o600});

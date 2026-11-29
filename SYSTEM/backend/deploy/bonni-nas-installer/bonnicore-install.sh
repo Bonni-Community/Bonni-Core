@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Geführte Neuinstallation aus einem offiziellen Bonni-Core-Container-ZIP.
+# Geführte Neuinstallation oder Aktualisierung aus einem offiziellen Bonni-Core-Container-ZIP.
 set +x
 set -euo pipefail
 umask 077
@@ -14,8 +14,89 @@ fail_with() {
 }
 say() { printf '[Bonni] %s\n' "$*"; }
 
+upgrade_unraid() (
+  local previous=Bonni-Core-vor-Update candidate=Bonni-Core-Update-Pruefung
+  local work staged backup was_running candidate_started=false committed=false
+  local attempt
+  for reserved in "$previous" "$candidate"; do
+    if "${docker[@]}" container inspect "$reserved" >/dev/null 2>&1; then
+      fail 'Ein früherer Update-Vorgang muss zuerst in Unraid geprüft werden.'
+    fi
+  done
+  was_running=$("${docker[@]}" inspect --format '{{.State.Running}}' "$name")
+  work=$(mktemp -d "$appdata/bonni-core-sicherung.XXXXXXXX")
+  staged="$work/neu"
+  backup="$work/vorher"
+  cleanup_upgrade() {
+    local status=$?
+    if [[ "$candidate_started" == true ]]; then
+      "${docker[@]}" stop --time 75 "$candidate" >/dev/null 2>&1 || true
+      "${docker[@]}" rm "$candidate" >/dev/null 2>&1 || true
+    fi
+    if [[ "$committed" == false && -d "$backup" ]] \
+      && [[ $("${docker[@]}" container inspect --format '{{.State.Running}}' "$name" 2>/dev/null) == true ]]; then
+      say "Der neue Container läuft bereits. Die bisherigen Daten liegen unter $backup."
+      return "$status"
+    fi
+    if [[ "$committed" == false ]]; then
+      if [[ -d "$backup" && -e "$data" && ! -e "$staged" ]]; then
+        mv -T -- "$data" "$work/fehlgeschlagen" || return
+      fi
+      if [[ -d "$backup" ]]; then mv -T -- "$backup" "$data" || return; fi
+      if "${docker[@]}" container inspect "$previous" >/dev/null 2>&1; then
+        "${docker[@]}" rename "$previous" "$name" || return
+      fi
+      "${docker[@]}" update --restart unless-stopped "$name" >/dev/null || return
+      if [[ "$was_running" == true ]]; then "${docker[@]}" start "$name" >/dev/null || return; fi
+      say "Update abgebrochen. Arbeitsordner zur Prüfung: $work"
+    fi
+    return "$status"
+  }
+  trap cleanup_upgrade EXIT
+  trap 'exit 130' INT TERM
+  "${docker[@]}" update --restart no "$name" >/dev/null
+  if [[ "$was_running" == true ]]; then "${docker[@]}" stop --time 75 "$name" >/dev/null; fi
+  mkdir -- "$staged"
+  say 'Kopiere die Bonni-Daten für die isolierte Update-Prüfung …'
+  cp -a --reflink=auto -- "$data/." "$staged/"
+  candidate_started=true
+  "${docker[@]}" run --detach --name "$candidate" --pull never --network none \
+    --env "BONNI_DEPLOYMENT_MODE=$mode" --env "BONNI_UNRAID_UPGRADE_FROM=$previous_version" \
+    --mount "type=bind,source=$staged,target=/bonni-data" --init --stop-timeout 75 \
+    --security-opt no-new-privileges "$local_image" >/dev/null
+  for ((attempt=0; attempt<120; attempt++)); do
+    if "${docker[@]}" exec "$candidate" node /app/backend/scripts/deployment/unraid-runtime.mjs --health >/dev/null 2>&1; then break; fi
+    [[ $("${docker[@]}" inspect --format '{{.State.Running}}' "$candidate") == true ]] || break
+    sleep 2
+  done
+  if ! "${docker[@]}" exec "$candidate" node /app/backend/scripts/deployment/unraid-runtime.mjs --health >/dev/null 2>&1; then
+    "${docker[@]}" logs --tail 30 "$candidate" >&2 || true
+    fail 'Die isolierte Update-Prüfung ist fehlgeschlagen.'
+  fi
+  "${docker[@]}" stop --time 75 "$candidate" >/dev/null
+  "${docker[@]}" rm "$candidate" >/dev/null
+  candidate_started=false
+  "${docker[@]}" rename "$name" "$previous"
+  mv -T -- "$data" "$backup"
+  mv -T -- "$staged" "$data"
+  # After starting the public service, keep its data even if template or
+  # WebUI verification subsequently fails. Clients may have already written.
+  if ! spawn_unraid; then
+    if [[ $("${docker[@]}" container inspect --format '{{.State.Running}}' "$name" 2>/dev/null) == true ]]; then
+      committed=true
+      fail "Der neue Container läuft bereits. Die bisherigen Daten liegen unter $backup."
+    fi
+    "${docker[@]}" rm "$name" >/dev/null 2>&1 || true
+    fail 'Docker konnte die geprüfte Version nicht starten.'
+  fi
+  committed=true
+  "${docker[@]}" rm "$previous" >/dev/null || say "Gestoppter bisheriger Container: $previous"
+  say "Sicherung der bisherigen Daten: $backup"
+)
+
 install_unraid() {
-  local zip=$1 members spec stem version registry local_image image_id identity running attempt contents
+  local zip=$1 action=${2:-install} members spec stem version registry local_image image_id identity running attempt contents
+  local previous_image='' previous_version=''
   local appdata=/mnt/user/appdata data template_dir=/boot/config/plugins/dockerMan/templates-user
   local template name=Bonni-Core webui='http://[IP]:[PORT:4000]/' mode=unraid-single-container
   local -a docker=(docker --host unix:///var/run/docker.sock)
@@ -50,8 +131,38 @@ install_unraid() {
   [[ "$registry" =~ ^[a-z0-9][a-z0-9._:/-]*@sha256:([a-f0-9]{64})$ ]] || fail 'Die Unraid-Vorlage enthält keine eindeutige Image-Referenz.'
   local_image="bonni-core:${version//+/-}-amd64-${BASH_REMATCH[1]}"
 
-  if identity=$("${docker[@]}" container inspect --format '{{index .Config.Labels "org.bonni.install.unraid"}}|{{.Config.Image}}' "$name" 2>/dev/null); then
-    [[ "$identity" == "$mode|$local_image" ]] || fail 'Bonni-Core existiert bereits. Nutze für diese Installation die WebUI und den Update-Weg des bestehenden Containers.'
+  if identity=$("${docker[@]}" container inspect --format '{{index .Config.Labels "org.bonni.install.unraid"}}|{{.Config.Image}}|{{range .Mounts}}{{if eq .Destination "/bonni-data"}}{{.Source}}{{end}}{{end}}' "$name" 2>/dev/null); then
+    [[ "$identity" == "$mode|"*"|$data" ]] || fail 'Ein Bonni-Core-Container mit anderem Datenpfad oder anderer Betriebsart ist bereits vorhanden.'
+    previous_image=${identity#*|}
+    previous_image=${previous_image%|*}
+    if [[ "$previous_image" != "$local_image" ]]; then
+      [[ "$action" == update ]] || fail 'Bonni Core ist bereits installiert. Für dasselbe ZIP den Update-Befehl aus INSTALLATION.txt verwenden.'
+      local config
+      config=$("${docker[@]}" container inspect --format '{{.HostConfig.NetworkMode}}|{{.HostConfig.RestartPolicy.Name}}|{{len .Mounts}}|{{len .HostConfig.PortBindings}}|{{range index .HostConfig.PortBindings "4000/tcp"}}{{.HostIp}}:{{.HostPort}}{{end}}' "$name")
+      [[ "$config" == 'bridge|unless-stopped|1|1|:4000' ]] || fail 'Die Docker-Einstellungen weichen von der Standardinstallation ab.'
+      previous_version=$("${docker[@]}" container inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' "$name")
+      [[ "$previous_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(\+[a-z])?$ && "$previous_version" != "$version" ]] ||
+        fail 'Die installierte Version ist gleich oder nicht eindeutig.'
+      [[ $(printf '%s\n' "$previous_version" "$version" | sort -V | tail -n1) == "$version" ]] ||
+        fail 'Die Zielversion ist älter als die installierte Version.'
+    fi
+  elif [[ "$action" == update ]]; then
+    fail 'Für das Update muss ein Bonni-Core-Container vorhanden sein. Für die erste Einrichtung den Installationsbefehl verwenden.'
+  fi
+
+  spawn_unraid() {
+    "${docker[@]}" run --detach --name "$name" --pull never --network bridge --publish 4000:4000/tcp \
+      --env "BONNI_DEPLOYMENT_MODE=$mode" --env "TZ=${TZ:-Europe/Berlin}" \
+      --env "BONNI_UNRAID_HOST_DATA_PATH=$data" \
+      --label "org.bonni.install.unraid=$mode" --label net.unraid.docker.managed=dockerman \
+      --label "net.unraid.docker.webui=$webui" \
+      --mount "type=bind,source=$data,target=/bonni-data" \
+      --init --restart unless-stopped --stop-timeout 75 --security-opt no-new-privileges \
+      --health-cmd 'node /app/backend/scripts/deployment/unraid-runtime.mjs --health' --health-start-period 5m \
+      "$local_image" >/dev/null
+  }
+
+  if [[ "$previous_image" == "$local_image" ]]; then
     running=$("${docker[@]}" container inspect --format '{{.State.Running}}' "$name")
     if [[ "$running" == false ]]; then "${docker[@]}" start "$name" >/dev/null; fi
   else
@@ -59,7 +170,7 @@ install_unraid() {
     if [[ -e "$data" ]]; then
       [[ -d "$data" && -r "$data" && -x "$data" ]] || fail 'Der Bonni-Datenordner ist nicht zugänglich.'
       contents=$(find "$data" -mindepth 1 -maxdepth 1 -print -quit) || fail 'Der Bonni-Datenordner ließ sich nicht prüfen.'
-      [[ -z "$contents" ]] || fail 'Im Bonni-Datenordner befinden sich bereits Daten.'
+      [[ -z "$contents" || "$action" == update ]] || fail 'Im Bonni-Datenordner befinden sich bereits Daten.'
     fi
     [[ ! -L "$template" && ( ! -e "$template" || -f "$template" ) ]] || fail 'Der Pfad der Unraid-Vorlage ist ungültig.'
     if [[ -f "$template" ]]; then
@@ -88,7 +199,13 @@ install_unraid() {
     image_id=${identity##*|}
     [[ "$identity" == "linux/amd64|bonni-core|$image_id" && "$image_id" =~ ^sha256:[a-f0-9]{64}$ ]] || fail 'Das Docker-Image passt nicht zum Unraid-Paket.'
 
-    mkdir -p -- "$data"
+    if [[ "$action" == update ]]; then
+      upgrade_unraid
+    else
+      mkdir -p -- "$data"
+      say 'Lege Bonni-Core in Docker an und starte den Container …'
+      spawn_unraid || fail 'Docker konnte Bonni-Core nicht starten. Prüfe die Meldung direkt darüber.'
+    fi
     local rendered=${spec/"$registry"/"$local_image"} staged backup
     if [[ ! -f "$template" || $(<"$template") != "$rendered" ]]; then
       if [[ -f "$template" ]]; then
@@ -99,21 +216,16 @@ install_unraid() {
       printf '%s\n' "$rendered" >"$staged"
       mv -f -- "$staged" "$template"
     fi
-    say 'Lege Bonni-Core in Docker an und starte den Container …'
-    "${docker[@]}" run --detach --name "$name" --pull never --network bridge --publish 4000:4000/tcp \
-      --env "BONNI_DEPLOYMENT_MODE=$mode" --env "TZ=${TZ:-Europe/Berlin}" \
-      --env "BONNI_UNRAID_HOST_DATA_PATH=$data" \
-      --label "org.bonni.install.unraid=$mode" --label net.unraid.docker.managed=dockerman \
-      --label "net.unraid.docker.webui=$webui" \
-      --mount "type=bind,source=$data,target=/bonni-data" \
-      --init --restart unless-stopped --stop-timeout 75 --security-opt no-new-privileges \
-      --health-cmd 'node /app/backend/scripts/deployment/unraid-runtime.mjs --health' --health-start-period 5m \
-      "$local_image" >/dev/null || fail 'Docker konnte Bonni-Core nicht starten. Prüfe die Meldung direkt darüber.'
   fi
 
-  for ((attempt=0; attempt<30; attempt++)); do
-    if curl -fsS --max-time 1 http://127.0.0.1:4000/api/setup/status >/dev/null 2>&1 \
-        || curl -fsS --max-time 1 http://127.0.0.1:4000/runtime-proxy/active-health >/dev/null 2>&1; then
+  local attempts=30
+  if [[ "$action" == update ]]; then attempts=120; fi
+  for ((attempt=0; attempt<attempts; attempt++)); do
+    if curl -fsS --max-time 1 http://127.0.0.1:4000/runtime-proxy/active-health >/dev/null 2>&1; then
+      say 'Bonni Core ist bereit. In Unraid unter Docker → Bonni-Core → WebUI öffnen.'
+      return
+    fi
+    if [[ "$action" == install ]] && curl -fsS --max-time 1 http://127.0.0.1:4000/api/setup/status >/dev/null 2>&1; then
       say 'Jetzt in Unraid: Docker → Bonni-Core → WebUI. Den Einrichtungscode findest du im Menü Protokolle.'
       return
     fi
@@ -122,9 +234,9 @@ install_unraid() {
   fail 'Bonni-Core wurde angelegt. Die WebUI antwortet noch nicht. Öffne Docker → Bonni-Core → Protokolle.'
 }
 
-if [[ "${1-}" == --unraid-zip ]]; then
-  (($# == 2)) || fail 'Aufruf: bash bonnicore-install.sh --unraid-zip /pfad/zum/AMD64-Release.zip'
-  install_unraid "$2"
+if [[ "${1-}" == --unraid-zip || "${1-}" == --unraid-update-zip ]]; then
+  (($# == 2)) || fail 'Aufruf: bash bonnicore-install.sh --unraid-zip oder --unraid-update-zip /pfad/zum/AMD64-Release.zip'
+  if [[ "$1" == --unraid-update-zip ]]; then install_unraid "$2" update; else install_unraid "$2"; fi
   exit
 fi
 if { (($# == 0)) || [[ $# == 1 && $1 == --browser ]]; } \
