@@ -1,0 +1,26 @@
+{
+  "version": "0.1.22-x-DEV54",
+  "revision": "compact-tree-file-icons",
+  "frontendTests": 295,
+  "failures": 0,
+  "skipped": 0,
+  "chromiumChecks": 7,
+  "frontendBuild": true,
+  "frontendTypes": true,
+  "contractsBuild": true,
+  "backendRebuilt": false,
+  "coreIntegrationRerun": false,
+  "referenceFilesUnchanged": 1727,
+  "productionDeployed": false,
+  "productionSigned": false,
+  "viewMenu": [
+    "Kacheln",
+    "Liste",
+    "Details"
+  ],
+  "reloadMenuRemoved": true,
+  "folderOverviewMenuRemoved": true,
+  "loadedPermissionStatusRemoved": true,
+  "compactFolderTree": true,
+  "fileIconCategories": 16
+}

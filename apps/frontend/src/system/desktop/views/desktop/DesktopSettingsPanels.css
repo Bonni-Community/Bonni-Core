@@ -1,0 +1,47 @@
+.desktop-preferences-panel, .desktop-preferences-panel *, .desktop-settings-hub, .desktop-settings-hub * { box-sizing: border-box; }
+.desktop-classic-icon { display: block; width: 36px; height: 36px; flex: 0 0 auto; filter: drop-shadow(0 2px 2px #0006); }
+.desktop-settings-hub { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; align-content: safe center; gap: 12px 20px; width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 18px; overflow: auto; }
+.desktop-settings-hub > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-width: 0; min-height: 82px; padding: 9px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: #f7f3ed; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.desktop-settings-hub > button:hover { border-color: #eab77442; background: #d7a15612; }
+.desktop-settings-hub > button:focus-visible { outline: 2px solid #eab774; outline-offset: -2px; }
+.desktop-settings-hub .desktop-classic-icon { width: 36px; height: 36px; }
+.desktop-settings-hub[data-icon-size="medium"] .desktop-classic-icon { width: 44px; height: 44px; }
+.desktop-settings-hub > button > span { max-width: 100%; overflow-wrap: anywhere; }
+
+.desktop-preferences-panel { display: flex; flex-direction: column; width: 100%; height: 100%; min-width: 0; min-height: 0; margin: 0; padding: 10px 11px 9px; background: #0c0c0b; color: #eee9e1; font-size: 13px; }
+.desktop-preferences-tabs { display: flex; gap: 3px; flex-shrink: 0; padding-left: 4px; }
+.desktop-preferences-tabs > button { min-height: 30px; padding: 4px 11px; border: 1px solid #c9955340; border-bottom: 0; border-radius: 7px 7px 0 0; background: #171612; color: #ded8ce; font: inherit; cursor: pointer; }
+.desktop-preferences-tabs > button[aria-selected="true"] { background: linear-gradient(#665019, #352c0f); color: #ffe295; border-color: #e2b363b0; }
+.desktop-preferences-body { display: flex; flex: 1; flex-direction: column; gap: 13px; min-width: 0; min-height: 0; padding: 13px 10px; overflow: auto; overscroll-behavior: contain; border: 1px solid #c9955345; border-radius: 7px; }
+.desktop-preferences-tabs + .desktop-preferences-body { border-top-left-radius: 0; }
+.desktop-preferences-group { min-width: 0; margin: 0; padding: 8px 10px 11px; border: 1px solid #c9955365; border-radius: 7px; }
+.desktop-preferences-group > legend { max-width: 100%; padding: 0 5px; color: #f4ede2; font-size: 13px; font-weight: 600; }
+.desktop-preferences-group__body { display: grid; grid-template-columns: 39px minmax(0, 1fr); align-items: center; gap: 12px; min-width: 0; }
+.desktop-preferences-group__choices { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.desktop-preferences-choice { display: flex; align-items: flex-start; gap: 8px; min-width: 0; line-height: 1.4; cursor: pointer; }
+.desktop-preferences-choice input { flex: 0 0 auto; width: 15px; height: 15px; margin: 1px 0 0; accent-color: #eab54d; }
+.desktop-preferences-choice span { min-width: 0; overflow-wrap: anywhere; }
+.desktop-preferences-field { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.desktop-preferences-field select { max-width: 100%; min-height: 30px; padding: 4px 9px; border: 1px solid #c9955360; border-radius: 5px; color: #f0eadf; background: #191714; font: inherit; }
+.desktop-preferences-panel :is(button, input, select):focus-visible { outline: 2px solid #ffd583; outline-offset: 2px; }
+.desktop-preferences-footer { display: flex; justify-content: flex-end; flex-wrap: wrap; flex-shrink: 0; gap: 7px; padding-top: 10px; }
+.desktop-preferences-footer > button { min-width: 78px; min-height: 30px; padding: 4px 12px; border: 1px solid #bc9251; border-radius: 6px; color: #eee8dd; background: linear-gradient(#312a1c, #14120e); font: inherit; cursor: pointer; }
+.desktop-preferences-footer > button.is-primary { border-color: #e6be65; color: #ffedba; background: linear-gradient(#665019, #2d250e); }
+.desktop-preferences-footer > button:disabled { opacity: .43; cursor: default; }
+.desktop-preferences-error { flex-shrink: 0; margin: 7px 0 0; color: #f1b3a5; font-size: 12px; line-height: 1.4; }
+.desktop-preferences-format { padding: 3px 4px; }
+.desktop-preferences-format h3 { margin: 0 0 7px; color: #f1e8da; font-size: 13px; }
+.desktop-preferences-format p { margin: 0 0 11px; color: #bdb5a8; font-size: 12px; line-height: 1.5; }
+.desktop-preferences-format dl { margin: 0; }
+.desktop-preferences-format dl > div { display: grid; grid-template-columns: minmax(50px, .35fr) minmax(0, 1fr); gap: 10px; padding: 6px 0; }
+.desktop-preferences-format dt { color: #c4b8a5; }
+.desktop-preferences-format dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .desktop-preferences-panel { padding: 7px; }
+  .desktop-preferences-body { padding: 10px 7px; gap: 10px; }
+  .desktop-preferences-group { padding: 6px 7px 9px; }
+  .desktop-preferences-group__body { grid-template-columns: 30px minmax(0, 1fr); gap: 7px; }
+  .desktop-preferences-group__icon { width: 29px; height: 29px; }
+  .desktop-preferences-footer { gap: 5px; }
+  .desktop-preferences-footer > button { min-width: 68px; padding-inline: 8px; }
+}

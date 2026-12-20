@@ -1,0 +1,42 @@
+.member-network-drive-dialog { width: min(660px, 100%); }
+.member-network-drive-dialog .member-connections-header h2 { font-size: 22px; }
+.member-network-drive-content { display: flex; flex-direction: column; gap: 14px; color: #c4bcb0; }
+.member-network-viewer { margin: 0; color: #a89c8a; font-size: 11px; overflow-wrap: anywhere; }
+.member-network-viewer strong { color: #d3bd9e; font-weight: 500; }
+.member-network-create-form { display: flex; flex-direction: column; gap: 15px; }
+.member-network-create-form p { margin: 0 0 2px; color: #c9c0b3; font-size: 13px; line-height: 1.6; }
+.member-network-create-form label { display: flex; flex-direction: column; gap: 7px; color: #c9bfb1; font-size: 12px; }
+.member-network-create-form :is(input, select) { box-sizing: border-box; width: 100%; min-width: 0; min-height: 42px; padding: 9px 11px; border: 1px solid #ffffff23; border-radius: 8px; background: #090a0b; color: #f0e9df; font: inherit; font-size: 13px; }
+.member-network-create-form .member-connection-primary { align-self: flex-start; }
+.member-network-drive-dialog .member-connection-primary:not(:disabled) { cursor: pointer; }
+.member-network-drive-dialog .member-network-shared-note { color: #aa9b85; font-size: 11px; }
+.member-network-message { padding: 12px 13px; border: 1px solid #dbb26e30; border-radius: 9px; background: #c7984b0a; color: #c6b79f; font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+.member-network-message.is-error { border-color: #e27e7255; background: #e27e720b; color: #efaaa0; }
+.member-network-message.is-success { border-color: #80c39144; background: #80c39109; color: #afd2b6; }
+.member-network-invitations { display: flex; flex-direction: column; gap: 12px; }
+.member-network-invitation { padding: 16px; border: 1px solid #ffffff1a; border-radius: 11px; background: #ffffff03; }
+.member-network-invitation-heading { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.member-network-invitation-heading > svg { width: 32px; height: 32px; flex-shrink: 0; color: #d6ad70; }
+.member-network-invitation-heading h3 { margin: 0; min-width: 0; overflow-wrap: anywhere; flex: 1; color: #f0e7d9; font-size: 16px; }
+.member-network-invitation-status { flex-shrink: 0; padding: 4px 7px; border: 1px solid #d5b57b35; border-radius: 20px; color: #d0b183; font-size: 10px; }
+.member-network-invitation-status.is-accepted { border-color: #80c39144; color: #9dc9aa; }
+.member-network-invitation-status.is-declined { border-color: #ffffff22; color: #99938b; }
+.member-network-invitation p { margin: 12px 0; color: #c2b9ab; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.member-network-invitation p strong { font-weight: 550; color: #ded0bc; }
+.member-network-invitation dl { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 15px; font-size: 11px; }
+.member-network-invitation dl > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.member-network-invitation dt { min-width: 83px; color: #9d9386; }
+.member-network-invitation dd { margin: 0; color: #d0c3b0; overflow-wrap: anywhere; }
+.member-network-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.member-network-secondary { min-height: 40px; padding: 8px 16px; border: 1px solid #ffffff25; border-radius: 8px; background: transparent; color: #beb5a7; font: inherit; font-size: 13px; cursor: pointer; }
+.member-network-secondary:disabled { opacity: .6; cursor: default; }
+.member-network-created, .member-network-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 18px 12px; text-align: center; }
+.member-network-created > svg, .member-network-empty > svg { width: 58px; height: 58px; color: #d3ad73; }
+.member-network-created h3, .member-network-empty strong { margin: 0; font-size: 18px; color: #eee2d0; overflow-wrap: anywhere; }
+.member-network-created p, .member-network-empty p { max-width: 420px; margin: 0; color: #b8ad9e; font-size: 13px; line-height: 1.6; }
+@media (max-width: 480px) {
+  .member-network-drive-dialog .member-connections-header h2 { font-size: 20px; }
+  .member-network-invitation { padding: 12px; }
+  .member-network-invitation-heading { flex-wrap: wrap; }
+  .member-network-invitation-status { margin-left: 42px; }
+}

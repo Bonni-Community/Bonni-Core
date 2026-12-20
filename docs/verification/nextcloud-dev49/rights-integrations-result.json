@@ -1,0 +1,72 @@
+{
+  "checks": [
+    "smb-real-pg-encrypted-storage-and-http-owner-isolation",
+    "smb-real-pg-json-revision-cas-rejects-concurrent-and-stale-writes",
+    "smb-real-pg-erasure-rollback-commit-and-other-owner-retention",
+    "nextcloud-real-pg-encrypted-storage-and-http-owner-isolation",
+    "nextcloud-real-pg-json-revision-cas-rejects-concurrent-and-stale-writes",
+    "nextcloud-real-pg-erasure-rollback-commit-and-other-owner-retention",
+    "works-full-field-five-personal-match",
+    "works-registration-replacement-duplicates-removal",
+    "user-manager-can-create-unprivileged-member",
+    "permission-spelling-consistent-between-route-and-service",
+    "user-manager-cannot-create-admin-or-leave-partial-account",
+    "administrator-can-assign-admin-profile",
+    "service-boundary-rejects-account-management-without-admin",
+    "user-manager-cannot-change-access-profile-or-delete-accounts",
+    "admin-surfaces-and-integration-configs-reject-members-and-managers",
+    "module-catalog-readable-to-members-lifecycle-restricted-to-admin",
+    "contact-read-permission-does-not-grant-write",
+    "parallel-requests-keep-identities-and-permissions-isolated",
+    "permission-revocation-effective-with-existing-token",
+    "disabled-account-and-credential-revision-revoke-existing-access",
+    "service-account-cannot-use-interactive-login",
+    "terminal-does-not-inherit-admin-or-wildcard-without-declared-technical-profile",
+    "integration-configuration-mutations-require-admin-elevation",
+    "jitsi-secret-encrypted-and-never-returned-by-configuration-api",
+    "jitsi-jwt-signature-validated-and-rooms-separated-by-module",
+    "web-bridge-configuration-persists-with-encrypted-secret",
+    "integration-config-and-audit-write-rollback-atomically-on-failure",
+    "jitsi-connection-probe-accepts-script-and-rejects-redirect",
+    "app-domain-message-delivery-rejection-and-retry-state-persist-atomically",
+    "app-domain-messages-enforce-direction-and-idempotent-delivery",
+    "actual-stueberl-dev2-client-accepts-core-protocol-without-claiming-app-readiness",
+    "real-prisma-callback-runs-once-and-replicates-related-records-atomically",
+    "real-prisma-rollback-keeps-both-databases-unchanged",
+    "private-domain-cannot-read-core-replication-journal",
+    "primary-outage-does-not-run-callback-on-backup-or-silently-fall-back"
+  ],
+  "stueberlHandshake": {
+    "reachable": true,
+    "protocolCompatible": true,
+    "versionTested": false,
+    "operationalReady": false,
+    "coreVersion": "0.1.22-x-DEV49",
+    "missingCapabilities": [],
+    "code": "CORE_VERSION_UNTESTED"
+  },
+  "redundancyDiagnostic": {
+    "mode": "both",
+    "operation": "member-created-in-transaction",
+    "primaryPresent": true,
+    "redundantPresent": true,
+    "consistent": true
+  },
+  "mirror": {
+    "strategy": "transactional-row-journal",
+    "automaticFailover": false,
+    "domains": {
+      "core": {
+        "applied": 0,
+        "pending": 0,
+        "error": null
+      },
+      "privacy": {
+        "applied": 0,
+        "pending": 0,
+        "error": null
+      }
+    }
+  },
+  "externalSystemsContacted": false
+}

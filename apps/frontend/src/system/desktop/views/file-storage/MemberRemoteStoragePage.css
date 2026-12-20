@@ -1,0 +1,15 @@
+.member-remote-storage__content { min-width: 0; }
+.member-remote-storage__status { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; color: var(--member-text, #f1ede5); }
+.member-remote-storage__status span { font-size: 12px; color: var(--member-muted, #a4a19a); }
+.member-remote-storage__error, .member-remote-storage__form { padding: 14px; margin: 0 0 14px; border: 1px solid #dca35a55; border-radius: 12px; background: #171613; }
+.member-remote-storage__error { border-color: #ba645a88; }
+.member-remote-storage__error p { margin: 0 0 8px; }
+.member-remote-storage__error button, .member-remote-storage__form button { padding: 7px 12px; border: 1px solid #dca35a66; border-radius: 7px; color: inherit; background: #24211a; cursor: pointer; }
+.member-remote-storage__form h3 { margin: 0 0 12px; }
+.member-remote-storage__form label { display: grid; gap: 7px; }
+.member-remote-storage__form input { min-width: 0; padding: 9px; color: inherit; background: #080909; border: 1px solid #ffffff30; border-radius: 7px; font: inherit; }
+.member-remote-storage__form > div { display: flex; gap: 10px; margin-top: 12px; }
+.member-remote-storage__form button:disabled, .member-remote-storage__error button:disabled { opacity: .5; cursor: default; }
+.member-remote-storage__notice, .member-remote-storage__empty { padding: 10px 0; color: var(--member-muted, #a4a19a); }
+.member-remote-storage .member-file-storage-tree-group svg { width: 20px; height: 20px; flex: 0 0 20px; }
+.member-remote-storage .member-desktop-icon small { overflow-wrap: anywhere; }

@@ -1,0 +1,99 @@
+// Owned by addon.capture. Core provisions the isolated capture schema and role.
+model CaptureJob {
+  key            String         @id
+  id             String
+  sourceModule   String
+  ownerAccountId String
+  revision       Int            @default(1)
+  createdAt      DateTime       @default(now())
+  cancelled      Boolean        @default(false)
+  inputs         CaptureInput[]
+
+  @@unique([sourceModule, ownerAccountId, id])
+  @@index([sourceModule, ownerAccountId, createdAt])
+}
+
+model CaptureInput {
+  key          String     @id
+  id           String
+  jobKey       String
+  job          CaptureJob @relation(fields: [jobKey], references: [key], onDelete: Cascade)
+  seriesId     String
+  captureKind  String
+  sourceKind   String
+  name         String     @default("")
+  mimeType     String
+  sha256       String
+  requestHash  String
+  bytes        Int
+  filePath     String
+  status       String     @default("queued")
+  phase        Int        @default(0)
+  phaseState   String     @default("pending")
+  text         String     @default("")
+  confidence   Float?
+  analysis     Json       @default("{}")
+  extracted    Json       @default("{}")
+  error        String?
+  lease        String?
+  leaseUntil   DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([jobKey, id])
+  @@index([status, leaseUntil, createdAt])
+}
+
+// Confirmed user examples are separate from unconfirmed recognition results.
+model CaptureLearningProfile {
+  key            String @id
+  sourceModule   String
+  ownerAccountId String
+  enabled        Boolean @default(true)
+  revision       Int @default(0)
+  model          Json @default("{}")
+  dirty          Boolean @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  examples       CaptureLearningExample[]
+  @@index([ownerAccountId, sourceModule])
+}
+
+model CaptureLearningExample {
+  key            String @id
+  profileKey     String
+  profile        CaptureLearningProfile @relation(fields: [profileKey], references: [key], onDelete: Cascade)
+  requestHash    String
+  sourceKey      String
+  sourceHash     String
+  filePath       String
+  region         Json
+  label          String
+  labelKey       String
+  originalLabel  String @default("")
+  confirmedBy    String
+  origin         String @default("user-confirmed")
+  sequence       Int
+  status         String @default("queued")
+  embedding      Json @default("{}")
+  selected       Boolean @default(false)
+  reason         String @default("")
+  lease          String?
+  leaseUntil     DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  @@unique([profileKey, sequence])
+  @@index([profileKey, sourceKey, sequence])
+  @@index([status, leaseUntil])
+}
+
+// Revisions are comparable only within this Bonni + extension lineage.
+model CaptureKnowledgeOrigin {
+  key         String @id
+  bonniId     String
+  addonId     String
+  revision    Int
+  contentHash String
+  updatedAt   DateTime @updatedAt
+  @@unique([bonniId, addonId])
+}

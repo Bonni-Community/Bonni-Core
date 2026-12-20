@@ -1,0 +1,84 @@
+[bonni-core] Datendomäne hocket: zugehöriges optionales Paket nicht installiert.
+[bonni-core] Datendomäne kontor: zugehöriges optionales Paket nicht installiert.
+[bonni-core] Datendomäne meet: zugehöriges optionales Paket nicht installiert.
+[bonni-core] Datendomäne stueberl: zugehöriges optionales Paket nicht installiert.
+[bonni-core] Datendomäne pos: zugehöriges optionales Paket nicht installiert.
+[bonni-core] Datendomäne hub: zugehöriges optionales Paket nicht installiert.
+[bonni-core] Datendomäne gourmet: zugehöriges optionales Paket nicht installiert.
+[bonni-core] Datendomäne capture: zugehöriges optionales Paket nicht installiert.
+[bonni-core] Datendomäne paypal: zugehöriges optionales Paket nicht installiert.
+[bonni-core] Datendomäne works: zugehöriges optionales Paket nicht installiert.
+[bonni-core] Datendomäne ressort: zugehöriges optionales Paket nicht installiert.
+[bonni-core] Schema core -> core_x_test.core
+Loaded Prisma config from prisma.config.ts.
+
+Prisma config detected, skipping environment variable loading.
+Prisma schema loaded from ../../../../bonni-isolated-prisma-Wu9ZiR/core.prisma
+Datasource "db": PostgreSQL database "core_x_test", schema "core" at "127.0.0.1:35377"
+
+🚀  Your database is now in sync with your Prisma schema. Done in 373ms
+
+[bonni-core] Schema core -> core_x_test_redundant.core
+Loaded Prisma config from prisma.config.ts.
+
+Prisma config detected, skipping environment variable loading.
+Prisma schema loaded from ../../../../bonni-isolated-prisma-Wu9ZiR/core.prisma
+Datasource "db": PostgreSQL database "core_x_test_redundant", schema "core" at "127.0.0.1:35377"
+
+🚀  Your database is now in sync with your Prisma schema. Done in 245ms
+
+[bonni-core] Schema people -> core_x_test.people
+Loaded Prisma config from prisma.config.ts.
+
+Prisma config detected, skipping environment variable loading.
+Prisma schema loaded from ../../../../bonni-isolated-prisma-Wu9ZiR/people.prisma
+Datasource "db": PostgreSQL database "core_x_test", schema "people" at "127.0.0.1:35377"
+
+🚀  Your database is now in sync with your Prisma schema. Done in 74ms
+
+[bonni-core] Schema people -> core_x_test_redundant.people
+Loaded Prisma config from prisma.config.ts.
+
+Prisma config detected, skipping environment variable loading.
+Prisma schema loaded from ../../../../bonni-isolated-prisma-Wu9ZiR/people.prisma
+Datasource "db": PostgreSQL database "core_x_test_redundant", schema "people" at "127.0.0.1:35377"
+
+🚀  Your database is now in sync with your Prisma schema. Done in 81ms
+
+[bonni-core] Schema organization -> core_x_test.organization
+Loaded Prisma config from prisma.config.ts.
+
+Prisma config detected, skipping environment variable loading.
+Prisma schema loaded from ../../../../bonni-isolated-prisma-Wu9ZiR/organization.prisma
+Datasource "db": PostgreSQL database "core_x_test", schema "organization" at "127.0.0.1:35377"
+
+🚀  Your database is now in sync with your Prisma schema. Done in 68ms
+
+[bonni-core] Schema organization -> core_x_test_redundant.organization
+Loaded Prisma config from prisma.config.ts.
+
+Prisma config detected, skipping environment variable loading.
+Prisma schema loaded from ../../../../bonni-isolated-prisma-Wu9ZiR/organization.prisma
+Datasource "db": PostgreSQL database "core_x_test_redundant", schema "organization" at "127.0.0.1:35377"
+
+🚀  Your database is now in sync with your Prisma schema. Done in 68ms
+
+[bonni-core] Schema privacy -> core_x_test.privacy
+Loaded Prisma config from prisma.config.ts.
+
+Prisma config detected, skipping environment variable loading.
+Prisma schema loaded from ../../../../bonni-isolated-prisma-Wu9ZiR/privacy.prisma
+Datasource "db": PostgreSQL database "core_x_test", schema "privacy" at "127.0.0.1:35377"
+
+🚀  Your database is now in sync with your Prisma schema. Done in 75ms
+
+[bonni-core] Schema privacy -> core_x_test_redundant.privacy
+Loaded Prisma config from prisma.config.ts.
+
+Prisma config detected, skipping environment variable loading.
+Prisma schema loaded from ../../../../bonni-isolated-prisma-Wu9ZiR/privacy.prisma
+Datasource "db": PostgreSQL database "core_x_test_redundant", schema "privacy" at "127.0.0.1:35377"
+
+🚀  Your database is now in sync with your Prisma schema. Done in 85ms
+
+[bonni-core] Isolierte Datenbanken, Schemas, Rollen und Berechtigungen sind bereit.

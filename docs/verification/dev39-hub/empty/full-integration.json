@@ -1,0 +1,153 @@
+{
+  "requests": [
+    {
+      "path": "/api/auth/login",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/system/modules/packages/app.stueberlapp/install-plan",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/system/modules/packages/app.stueberlapp/install",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/system/modules/packages/app.stueberlapp/activate",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/system/modules/packages/addon.hub/install-plan",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/system/user",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/auth/login",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/system/user/cmxlxv73f0011pb6inby7v2j5",
+      "method": "PATCH",
+      "status": 200
+    },
+    {
+      "path": "/api/system/user/cmxlxv73f0011pb6inby7v2j5/access",
+      "method": "PATCH",
+      "status": 200
+    },
+    {
+      "path": "/api/auth/login",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/stueberlapp/application-docks/bar/analysis",
+      "method": "GET",
+      "status": 403
+    },
+    {
+      "path": "/api/system/modules/runtime",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/stueberlapp/health",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/stueberlapp/application-docks/bar/analysis",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/stueberlapp/application-docks/manager/",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/feature-modules/stueberlapp/index-0.2.2-x-DEV6+a.html",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/stueberlapp/application-docks/manager/",
+      "method": "GET",
+      "status": 403
+    },
+    {
+      "path": "/api/apps/stueberlapp/stock/shared-status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/stueberlapp/hub/inventory/mode",
+      "method": "POST",
+      "status": 409
+    },
+    {
+      "path": "/api/apps/stueberlapp/application-docks/manager/products",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/apps/stueberlapp/application-docks/warehouse/goods-receipts",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/apps/stueberlapp/application-docks/manager/members/mem_2101dcdb8bf7aadaabc90cce18c163176bba/credit-policy",
+      "method": "PUT",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/stueberlapp/application-docks/bar/orders",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/stueberlapp/application-docks/bar/orders",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/stueberlapp/hub/inventory/plan",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/stueberlapp/application-docks/bar/analysis",
+      "method": "GET",
+      "status": 401
+    }
+  ],
+  "hub": {
+    "automatic": true,
+    "required": true,
+    "protected": true,
+    "legacyReview": false
+  },
+  "booking": {
+    "stockBefore": 10,
+    "stockAfter": 8,
+    "idempotentReplay": true,
+    "redundantStock": 8
+  },
+  "browserFailures": [],
+  "mirroredTables": {
+    "core": 88,
+    "stueberl": 249
+  },
+  "rpcContractValidated": true,
+  "productionDataAccessed": false
+}

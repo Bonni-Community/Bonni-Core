@@ -1,0 +1,19 @@
+✔ real local SSH/SFTP verifies the pinned host and performs rooted file and empty-directory operations (97.492072ms)
+✔ missing or changed SFTP fingerprints reject before any authentication or subsystem request (6.602983ms)
+✔ SFTP authentication errors are sanitized and do not open a file session (4.615159ms)
+✔ SFTP rejects traversal, symbolic links and unsafe mutation roots without following them (18.045092ms)
+✔ SFTP read-only blocks every write before DNS and existing targets are never overwritten (9.590141ms)
+✔ SFTP refuses nonempty directory deletion and a failed upload cannot delete or replace the final target (9.408908ms)
+✔ SFTP bounds listings, downloads, uploads and detects a file shortened while reading (11.797774ms)
+✔ SFTP no-replace publish and nonrecursive RMDIR preserve concurrent target data (9.840988ms)
+✔ SFTP malformed returned names are rejected and a stalled request consumes only the configured bounded slot (306.754637ms)
+✔ SFTP production host policy denies loopback and mixed metadata DNS before any SSH connection (6.006003ms)
+✔ a late SFTP DNS result cannot start a connection after the operation has timed out (71.860996ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 822.585649

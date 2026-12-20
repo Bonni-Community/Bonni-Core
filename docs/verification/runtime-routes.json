@@ -1,0 +1,1742 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/privacy/erasure/status"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/password-recovery/requests"
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/password-recovery/status"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/password-recovery/resume"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/password-recovery/complete"
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/status"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/login"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/login/2fa"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/logout"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/heartbeat"
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/auth/me/profile"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/me/password"
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me/history"
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me/member-area/:app/:section"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/me/member-area/:app/:section"
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/shell"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/shell"
+  },
+  {
+    "method": "GET",
+    "path": "/api/identity/auth/status"
+  },
+  {
+    "method": "POST",
+    "path": "/api/identity/auth/login"
+  },
+  {
+    "method": "POST",
+    "path": "/api/identity/auth/login/2fa"
+  },
+  {
+    "method": "POST",
+    "path": "/api/identity/auth/logout"
+  },
+  {
+    "method": "POST",
+    "path": "/api/identity/auth/heartbeat"
+  },
+  {
+    "method": "GET",
+    "path": "/api/identity/auth/me"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/identity/auth/me/profile"
+  },
+  {
+    "method": "POST",
+    "path": "/api/identity/auth/me/password"
+  },
+  {
+    "method": "GET",
+    "path": "/api/identity/auth/me/history"
+  },
+  {
+    "method": "GET",
+    "path": "/api/identity/auth/me/member-area/:app/:section"
+  },
+  {
+    "method": "POST",
+    "path": "/api/identity/auth/me/member-area/:app/:section"
+  },
+  {
+    "method": "GET",
+    "path": "/api/identity/auth/shell"
+  },
+  {
+    "method": "POST",
+    "path": "/api/identity/auth/shell"
+  },
+  {
+    "method": "GET",
+    "path": "/api/core"
+  },
+  {
+    "method": "GET",
+    "path": "/api/core/capabilities"
+  },
+  {
+    "method": "GET",
+    "path": "/api/health"
+  },
+  {
+    "method": "GET",
+    "path": "/api/health/live"
+  },
+  {
+    "method": "GET",
+    "path": "/api/health/ready"
+  },
+  {
+    "method": "GET",
+    "path": "/api/health/local-update-ready"
+  },
+  {
+    "method": "GET",
+    "path": "/api/health/update-probe"
+  },
+  {
+    "method": "GET",
+    "path": "/api/contacts/groups"
+  },
+  {
+    "method": "POST",
+    "path": "/api/contacts/csv/preview"
+  },
+  {
+    "method": "POST",
+    "path": "/api/contacts/csv/import"
+  },
+  {
+    "method": "POST",
+    "path": "/api/contacts/groups"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/contacts/groups/:id/template"
+  },
+  {
+    "method": "POST",
+    "path": "/api/contacts/import-people"
+  },
+  {
+    "method": "GET",
+    "path": "/api/contacts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/contacts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/contacts/:id"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/contacts/:id"
+  },
+  {
+    "method": "GET",
+    "path": "/api/contacts/:id/deletion"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/contacts/:id"
+  },
+  {
+    "method": "GET",
+    "path": "/api/bridge/presence"
+  },
+  {
+    "method": "GET",
+    "path": "/api/bridge/presence/members/:memberId"
+  },
+  {
+    "method": "GET",
+    "path": "/api/branding"
+  },
+  {
+    "method": "GET",
+    "path": "/api/branding/logo/:mediaId"
+  },
+  {
+    "method": "GET",
+    "path": "/api/media/files/:mediaId"
+  },
+  {
+    "method": "GET",
+    "path": "/api/terminals/shell/status"
+  },
+  {
+    "method": "GET",
+    "path": "/api/terminals"
+  },
+  {
+    "method": "GET",
+    "path": "/api/terminals/:id"
+  },
+  {
+    "method": "POST",
+    "path": "/api/terminals"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/terminals/:id"
+  },
+  {
+    "method": "GET",
+    "path": "/api/terminals/:id/status"
+  },
+  {
+    "method": "POST",
+    "path": "/api/terminals/:id/session/start"
+  },
+  {
+    "method": "POST",
+    "path": "/api/terminals/session/:sessionId/end"
+  },
+  {
+    "method": "GET",
+    "path": "/api/terminals/:id/capabilities"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/terminals/:id/capabilities"
+  },
+  {
+    "method": "GET",
+    "path": "/api/notifications"
+  },
+  {
+    "method": "POST",
+    "path": "/api/notifications"
+  },
+  {
+    "method": "POST",
+    "path": "/api/notifications/:id/read"
+  },
+  {
+    "method": "POST",
+    "path": "/api/notifications/:id/archive"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/2fa/status"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/2fa/totp/setup"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/2fa/totp/confirm"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/2fa/challenge"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/2fa/challenge/:id/verify"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/2fa/recovery-codes/regenerate"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/2fa/disable"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/2fa/admin/enrollment-requests/:accountId"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/2fa/admin/enrollment-requests"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/2fa/admin/enrollment-requests/:requestId/rotate"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/account-recovery/overview"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/account-recovery/requests"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/account-recovery/requests/:id/challenge"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/account-recovery/requests/:id/decisions"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/account-recovery/requests/:id/support-code/challenge"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/account-recovery/requests/:id/support-code"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/account-recovery/policy/challenge"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/security/account-recovery/policy"
+  },
+  {
+    "method": "GET",
+    "path": "/api/timecapsule/logs"
+  },
+  {
+    "method": "GET",
+    "path": "/api/timecapsule/timeline/:entityType/:entityId"
+  },
+  {
+    "method": "POST",
+    "path": "/api/timecapsule/export"
+  },
+  {
+    "method": "GET",
+    "path": "/api/timecapsule/timecapsule/events"
+  },
+  {
+    "method": "POST",
+    "path": "/api/timecapsule/timecapsule/snapshot"
+  },
+  {
+    "method": "GET",
+    "path": "/api/timecapsule/timecapsule/recovery/:entityType/:entityId"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/status"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/overview"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/monitoring"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/monitoring/status"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/monitoring/resources"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/runtime"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/runtime/status"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/runtime/modules"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/runtime/modules/:key"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/runtime/modules/:key/install-plan"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/runtime/modules/:key/install"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/runtime/modules/:key/activate"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/runtime/modules/:key/deactivate"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/runtime/modules/:key/lifecycle"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/runtime/modules/:key/lifecycle/:action"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/runtime/compatibility"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/runtime/modules/:key/maintenance"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/runtime/modules/:key/maintenance/:operation"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/modules"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/modules/sync"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/modules/packages"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/modules/installed"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/modules/manifests"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/modules/runtime"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/modules/packages/:key/install-plan"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/modules/packages/:key/install"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/modules/packages/:key/activate"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/modules/packages/:key/deactivate"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/modules/packages/:key/uninstall"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/system/system/modules/packages/:key"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/operation-modes"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/operation-modes/status"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/registry"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/registry/sync"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/registry/tools/registry-sync/run"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/diagnostics"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/diagnostics/logs"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/diagnostics/errors/:errorId"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/diagnostics/test"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/diagnostics/live"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/diagnostics/logins"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/settings"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/settings/auth"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/system/system/settings/branding"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/system/system/settings/branding/logo"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/system/system/settings/branding/logo"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/system"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/system/system/system"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/system/system/system"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/system/database/ping"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/system/database"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/system/system/system/database"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/system/database/routing"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/system/system/system/database/routing"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/system/database/full-sync"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/system/database/json-emergency/replay"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/system/notlauf"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/system/notlauf/start"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/system/notlauf/sync"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/system/notlauf/end"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/security/overview"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/security/data-classification"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/security/master-key"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/security/master-key/status"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/security/master-key/storage-locations"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/security/master-key/boot-without-key"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/security/master-key/developer-boot"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/security/master-key/load-from-file"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/security/master-key/initialize-storage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/security/emergency-backend"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/system/system/security/emergency-backend/settings"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/security/emergency-backend/start"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/security/emergency-backend/stop"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/security/emergency-backend/restart"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/security/emergency-backend/schedule"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/security"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/user/me/driving-license/compare"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/user/:accountId/driving-license"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/user/:accountId/driving-license"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/user/erasure/cycle"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/system/system/user/erasure/cycle"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/user/erasure/me"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/user/erasure/review/:accountId"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/user/erasure/challenge"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/user/erasure/request"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/user/erasure/:requestId/approve"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/user/erasure/cycle/:requestId/execute"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/user/erasure/cycle/:requestId/check"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/user/erasure/:requestId/retention/preview"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/user/erasure/:requestId/retention/challenge"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/user/erasure/:requestId/retention/approve"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/user/erasure/:requestId/archive"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/user/erasure/:requestId/archive/:key/access"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/user/identities"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/user/identities"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/user/identities/identify"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/user/identities/:identityId"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/user/identities/:identityId/codes"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/user/identities/:identityId/codes"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/user/identities/:identityId/codes/:codeId/display"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/user/identities/:identityId/codes/:codeId/revoke"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/user"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/user/list"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/user/overview"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/user/presence"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/user/presence/settings"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/user/presence"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/user/presence/bridges"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/user/presence/bridges"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/user/presence/bridges/:id/revoke"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/user/members/:memberId"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/user/members/:memberId/nfc"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/user/members/:memberId/nfc"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/user/members/:memberId/nfc/:tagId/revoke"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/user"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/system/system/user/members/:memberId"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/system/system/user/:accountId/access"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/system/system/user/:accountId"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/system/system/user/:accountId"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/backup"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/backup/directory"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/backup/directory"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/system/system/backup/directory"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/backup/file"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/backup/file"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/system/system/backup/file"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/system/system/backup/file"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/backup/copy"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/backup"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/backup/:id/validate"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/backup/:id/restore"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/update-center"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/update-center/check"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/update-center/local-source/check"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/update-center/local-source/install"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/update-center/prepare"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/update-center/install"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/update-center/deployment-lifecycle/finalize"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/update-center/deployment-lifecycle/rollback"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/system/system/update-center/settings"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/licenses"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/licenses/status"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/licenses/activate"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/licenses/validate"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/integrations/jitsi"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/integrations/jitsi/test"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/system/system/integrations/jitsi"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/integrations/web/:provider"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/integrations/web/:provider/inbox"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/integrations/web/:provider/test"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/integrations/web/:provider/sync"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/system/system/integrations/web/:provider/publication"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/system/system/integrations/web/:provider"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/integrations/matrix"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/integrations/matrix/status"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/integrations/matrix/command"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/system/system/integrations/matrix"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/network-policies"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/system/network-policies/observations"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/system/system/network-policies/:moduleKey"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/system/tools/registry-sync/run"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/modules"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/modules/sync"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/modules/packages"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/modules/installed"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/modules/manifests"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/modules/runtime"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/modules/packages/:key/install-plan"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/modules/packages/:key/install"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/modules/packages/:key/activate"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/modules/packages/:key/deactivate"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/modules/packages/:key/uninstall"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/system/modules/packages/:key"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/cloud-oauth/callback/:provider"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/archive-tools"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/files/:fileId/archive"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/files/:fileId/archive/extract"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/document-archive"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/document-archive/uploads/:uploadId"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/document-archive/files"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/file-references"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/connections"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/connections/test"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/connections"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/system/explorer/workspace/connections/:id"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/connections/:id/test"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/system/explorer/workspace/connections/:id"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/connections/:id/entries"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/connections/:id/download"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/connections/:id/upload"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/connections/:id/folders"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/connections/:id/rename"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/system/explorer/workspace/connections/:id/entry"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/nextcloud-connections"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/nextcloud-connections/test"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/nextcloud-connections"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/system/explorer/workspace/nextcloud-connections/:id"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/nextcloud-connections/:id/test"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/system/explorer/workspace/nextcloud-connections/:id"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/nextcloud-connections/:id/entries"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/nextcloud-connections/:id/download"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/nextcloud-connections/:id/upload"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/nextcloud-connections/:id/folders"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/nextcloud-connections/:id/rename"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/system/explorer/workspace/nextcloud-connections/:id/entry"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/transfer-connections"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/transfer-connections/test"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/transfer-connections"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/system/explorer/workspace/transfer-connections/:id"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/transfer-connections/:id/test"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/system/explorer/workspace/transfer-connections/:id"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/transfer-connections/:id/entries"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/transfer-connections/:id/download"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/transfer-connections/:id/upload"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/transfer-connections/:id/folders"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/transfer-connections/:id/rename"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/system/explorer/workspace/transfer-connections/:id/entry"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/webdav-connections"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/webdav-connections/test"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/webdav-connections"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/system/explorer/workspace/webdav-connections/:id"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/webdav-connections/:id/test"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/system/explorer/workspace/webdav-connections/:id"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/webdav-connections/:id/entries"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/webdav-connections/:id/download"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/webdav-connections/:id/upload"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/webdav-connections/:id/folders"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/webdav-connections/:id/rename"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/system/explorer/workspace/webdav-connections/:id/entry"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/cloud-connections"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/cloud-connections/providers"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/cloud-connections/providers/:provider/config"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/system/explorer/workspace/cloud-connections/providers/:provider/config"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/cloud-connections/oauth/start"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/cloud-connections/oauth/complete"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/system/explorer/workspace/cloud-connections/oauth/grants/:id"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/system/explorer/workspace/cloud-connections/:id"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/cloud-connections/:id/test"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/system/explorer/workspace/cloud-connections/:id"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/cloud-connections/:id/entries"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/cloud-connections/:id/download"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/cloud-connections/:id/upload"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/cloud-connections/:id/folders"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/cloud-connections/:id/rename"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/system/explorer/workspace/cloud-connections/:id/entry"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/usb-connections"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/usb-connections/volumes"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/usb-connections/test"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/usb-connections"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/system/explorer/workspace/usb-connections/:id"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/usb-connections/:id/entries"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/usb-connections/:id/download"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/usb-connections/:id/upload"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/usb-connections/:id/folders"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/usb-connections/:id/rename"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/system/explorer/workspace/usb-connections/:id/entry"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/folders"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/account-links"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/account-links"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/account-links/:requestId/approve"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/system/explorer/workspace/account-links/:requestId"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/search"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/folders"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/folders/:folderId/files"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/folders/:folderId"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/system/explorer/workspace/files/:fileId"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/files/:fileId/download"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/folders/:folderId/grants"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/folders/:folderId/grants"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/system/explorer/workspace/folders/:folderId/grants/:grantId"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/status"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/runtime"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/runtime/ready"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/core-modules"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/core-modules/sync"
+  },
+  {
+    "method": "GET",
+    "path": "/api/runtime"
+  },
+  {
+    "method": "GET",
+    "path": "/api/runtime/slot"
+  },
+  {
+    "method": "GET",
+    "path": "/api/runtime/ready"
+  },
+  {
+    "method": "GET",
+    "path": "/api/runtime/notlauf"
+  },
+  {
+    "method": "GET",
+    "path": "/api/run-container/status"
+  },
+  {
+    "method": "GET",
+    "path": "/api/run-container/diagnostics"
+  },
+  {
+    "method": "POST",
+    "path": "/api/run-container/candidate"
+  },
+  {
+    "method": "POST",
+    "path": "/api/run-container/promote"
+  },
+  {
+    "method": "GET",
+    "path": "/api/oidc/status"
+  },
+  {
+    "method": "POST",
+    "path": "/api/debug/operations"
+  },
+  {
+    "method": "POST",
+    "path": "/api/debug/client-log"
+  },
+  {
+    "method": "GET",
+    "path": "/api/update/apps/settings"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/update/apps/settings"
+  },
+  {
+    "method": "GET",
+    "path": "/api/update/apps/packages"
+  },
+  {
+    "method": "POST",
+    "path": "/api/update/apps/install"
+  },
+  {
+    "method": "GET",
+    "path": "/api/update/apps/check-status"
+  },
+  {
+    "method": "POST",
+    "path": "/api/update/apps/check"
+  },
+  {
+    "method": "GET",
+    "path": "/api/update"
+  },
+  {
+    "method": "GET",
+    "path": "/api/update/scan"
+  },
+  {
+    "method": "GET",
+    "path": "/api/internal/runtime/status"
+  },
+  {
+    "method": "POST",
+    "path": "/api/internal/runtime/restart"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/user/me/driving-license/compare"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/user/:accountId/driving-license"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/user/:accountId/driving-license"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/user/erasure/cycle"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/system/user/erasure/cycle"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/user/erasure/me"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/user/erasure/review/:accountId"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/user/erasure/challenge"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/user/erasure/request"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/user/erasure/:requestId/approve"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/user/erasure/cycle/:requestId/execute"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/user/erasure/cycle/:requestId/check"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/user/erasure/:requestId/retention/preview"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/user/erasure/:requestId/retention/challenge"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/user/erasure/:requestId/retention/approve"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/user/erasure/:requestId/archive"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/user/erasure/:requestId/archive/:key/access"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/user/identities"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/user/identities"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/user/identities/identify"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/user/identities/:identityId"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/user/identities/:identityId/codes"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/user/identities/:identityId/codes"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/user/identities/:identityId/codes/:codeId/display"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/user/identities/:identityId/codes/:codeId/revoke"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/user"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/user/list"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/user/overview"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/user/presence"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/user/presence/settings"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/user/presence"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/user/presence/bridges"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/user/presence/bridges"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/user/presence/bridges/:id/revoke"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/user/members/:memberId"
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/user/members/:memberId/nfc"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/user/members/:memberId/nfc"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/user/members/:memberId/nfc/:tagId/revoke"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/user"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/system/user/members/:memberId"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/system/user/:accountId/access"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/system/user/:accountId"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/system/user/:accountId"
+  }
+]

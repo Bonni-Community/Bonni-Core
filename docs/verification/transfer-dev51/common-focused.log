@@ -1,0 +1,16 @@
+✔ explicit protocol selection never downgrades FTPS and preserves supplied endpoint constraints (2.581165ms)
+✔ provider roots and command paths reject traversal, wildcard masks, backslashes and control injection before requests (0.603232ms)
+✔ credentials cannot inject commands and host input cannot smuggle a scheme, userinfo, path or port (3.882213ms)
+✔ all DNS answers are validated and only one permitted resolved address is selected (1.381431ms)
+✔ loopback and metadata representations are denied without DNS or constructor fixture permission (0.530511ms)
+✔ DNS rejection and deadline errors are bounded and contain no raw resolver details (20.694565ms)
+✔ host challenges expose only typed public fingerprints and never carry replacement trust on mismatch (0.639257ms)
+✔ dispatcher selects only the configured protocol adapter and never retries a failed FTPS connection as FTP (1.379859ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 344.820554

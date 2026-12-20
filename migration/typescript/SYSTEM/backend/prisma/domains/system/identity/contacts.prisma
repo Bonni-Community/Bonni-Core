@@ -1,0 +1,73 @@
+// Additive contact registry. Person and Account IDs/relations are not migrated.
+// Account ownership remains Person.accounts; a contact never owns credentials.
+enum ContactKind {
+  PERSON
+  FAMILY
+  ORGANIZATION
+}
+
+enum ContactBaseKind {
+  GUEST
+  MEMBER
+}
+
+model ContactTemplate {
+  id        String @id @default(uuid())
+  fields    Json
+  revision  Int @default(0)
+  groups    ContactGroup[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ContactGroup {
+  id                   String @id @default(uuid())
+  name                 String
+  baseKind             ContactBaseKind @default(GUEST)
+  // A proposal for separate account provisioning, NEVER an authorization grant.
+  proposedPermissions  Json
+  templateId           String @unique
+  template             ContactTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  contacts             Contact[]
+  revision             Int @default(0)
+  deletedAt            DateTime?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([deletedAt, name])
+}
+
+model Contact {
+  id          String @id @default(uuid())
+  kind        ContactKind @default(PERSON)
+  personId    String? @unique
+  person      Person? @relation(fields: [personId], references: [id], onDelete: Cascade)
+  // For families/organizations only. Person names are read from Person.
+  name        String?
+  groupId     String
+  group       ContactGroup @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  values      Json
+  photo       String?
+  revision    Int @default(0)
+  // Tombstones prevent re-importing deleted contacts. Person/accounts survive.
+  deletedAt   DateTime?
+  outgoing    ContactConnection[] @relation("ContactConnectionFrom")
+  incoming    ContactConnection[] @relation("ContactConnectionTo")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([deletedAt, groupId])
+}
+
+model ContactConnection {
+  id          String @id @default(uuid())
+  fromId      String
+  from        Contact @relation("ContactConnectionFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  toId        String
+  to          Contact @relation("ContactConnectionTo", fields: [toId], references: [id], onDelete: Cascade)
+  kind        String
+  createdAt   DateTime @default(now())
+
+  @@unique([fromId, toId, kind])
+  @@index([toId])
+}

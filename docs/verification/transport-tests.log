@@ -1,0 +1,20 @@
+✔ native Nest method routes use Fastify and preserve HTTP 200 on existing POST handlers (114.099226ms)
+✔ nested groups preserve verified asynchronous request context and explicit parameter inheritance (16.14109ms)
+✔ guards on root mounts execute before the bounded parser and stop the handler (19.085981ms)
+✔ original origin guard rejects foreign websites and exposes only approved origins to CORS (11.60431ms)
+✔ bounded JSON rejects chunked excess, malformed JSON, compressed JSON and prototype pollution (15.664146ms)
+✔ raw binary uploads are preserved and do not pass through the JSON parser (9.705811ms)
+✔ original authentication rate limits run on native requests before credential work (19.412442ms)
+✔ native static files reject traversal and escaping symbolic links (15.941676ms)
+✔ protected cookies keep HttpOnly, SameSite Strict and independent paths (8.029775ms)
+✔ x has a separate local development port and ignores production Core variables (3.240618ms)
+✔ invalid ports fail before binding (0.788953ms)
+✔ development entry binds to loopback independently of production Core variables (0.253053ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 708.802728

@@ -1,0 +1,385 @@
+{
+  "sourceBranch": "main",
+  "targetBranch": "x",
+  "reviewedMainCommit": "bb2affd65fa8d95c5e6c928b9ce1f8c11c4005af",
+  "initialMigrationComplete": true,
+  "history": [
+    {
+      "sourceCommit": "1c41a36b91fcc75d1745583f2d7b747896b24ce0",
+      "release": "Bonni-Core-0.1.22-x-DEV22",
+      "kind": "development-policy",
+      "changes": "Gemeinsame Entwicklungsregel und DEV-Benennung in beiden Zweigen erfasst. Seit der Herkunftsbasis wurden auf main ausschließlich AGENTS.md und BRANCHES.md ergänzt.",
+      "targetPaths": [
+        "AGENTS.md",
+        "BRANCHES.md"
+      ],
+      "verification": "Identische Regeldateien in main und x; fachliche Grundportierung bleibt offen."
+    },
+    {
+      "sourceCommit": "762c01d1eb02b4baf1ba461c6b5cbe4981f17754",
+      "release": "Bonni-Core-0.1.22-x-DEV22",
+      "kind": "compatibility-policy",
+      "changes": "Core-x muss reguläre TS-StüberlApp-DEV-Stände nicht unterstützen. StüberlApp-x wird als eigene Produktlinie ausschließlich für Core-x geplant. DEV-Zählung pro Produkt unabhängig.",
+      "targetPaths": [
+        "AGENTS.md",
+        "BRANCHES.md",
+        "README.md",
+        "docs/ARCHITEKTUR.md",
+        "docs/MIGRATION.md"
+      ],
+      "verification": "Gemeinsame Regeldateien mit main abgeglichen; keine Änderung an den 1727 ursprünglichen Quelldateien."
+    },
+    {
+      "sourceCommit": "2ba1d8af002d820b145afbbf14aacb2b091f9bb8",
+      "release": "Bonni-Core-0.1.22-x-DEV23",
+      "kind": "full-http-framework-port",
+      "changes": "Vollständige Backend-Quelle und Oberfläche in aktive Workspaces übertragen. Native Nest-Module/-Controller und Fastify ersetzen Express; fachliche Basistests und Gesamtdurchlauf mit Datenbank und Browser erfolgreich.",
+      "targetPaths": [
+        "apps/backend",
+        "apps/frontend",
+        "apps/api",
+        "packages/http",
+        "packages/contracts"
+      ],
+      "verification": [
+        "docs/verification/backend-regressions.log",
+        "docs/verification/frontend-tests.log",
+        "docs/verification/transport-tests.log",
+        "docs/verification/full-core-http-result.json"
+      ]
+    },
+    {
+      "sourceCommit": "197fd21bd30f25f0d0c8f49dc6158f1f7864a5e0",
+      "release": "Bonni-Core-0.1.22-x-DEV23",
+      "kind": "documentation",
+      "changes": "Gemeinsame Pflege-Regeln und Verweis auf abgeschlossenen Portierungs-/Prüfstand aktualisiert.",
+      "targetPaths": [
+        "AGENTS.md",
+        "BRANCHES.md"
+      ],
+      "verification": "Gemeinsame Regeldateien mit main identisch; ursprüngliche 1727 Dateien unverändert."
+    },
+    {
+      "sourceCommit": "d612daec7cfe7feb045c740be7a56a39116b2111",
+      "release": "Bonni-Core-0.1.22-x-DEV24",
+      "kind": "permissions-and-integration-transactions",
+      "changes": "Benutzerverwalter dürfen keine Zugriffsprofile vergeben. Dienste sichern Kontoänderung/Zugangsdaten/Löschung zusätzlich ab; Berechtigungsschreibweisen werden vereinheitlicht. Jitsi/Web-Bridge und Nachrichtenabschlüsse verwenden interaktive Transaktionen. Alle vier Fachdateien in main und x bytegleich.",
+      "targetPaths": [
+        "apps/backend/src/platform/auth/users/users.mutations.service.ts",
+        "apps/backend/src/core/video-conferencing/jitsi-settings.ts",
+        "apps/backend/src/core/web-bridge/service.ts",
+        "apps/backend/src/core/domain-messages/domain-message-runtime.ts"
+      ],
+      "verification": [
+        "docs/verification/main-review-build.log",
+        "docs/verification/main-review-tests.log",
+        "docs/verification/rights-integrations-result.json"
+      ],
+      "openFinding": "Primäre Transaktionen werden im Redundanzmodus both nicht vollständig gespiegelt; keine Redundanzfreigabe."
+    },
+    {
+      "sourceCommit": "c5117dd853db09f85493e1bd3c5f7b81265b8b5e",
+      "release": "Bonni-Core-0.1.22-x-DEV25",
+      "kind": "durable-transaction-replication",
+      "changes": "Dauerhaftes PostgreSQL-Zeilenjournal mit transaktionaler Empfangsbestätigung, Wiederholung ohne doppelte Anwendung, Konfliktprüfung und bestandserhaltender technischer Vorbereitung. Sechs gemeinsame Fach-/Vorbereitungsdateien bytegleich; Bootstrap-Hook sinngleich unter Beibehaltung des jeweiligen CLI-Pfads.",
+      "targetPaths": [
+        "apps/backend/src/core/database",
+        "apps/backend/src/system/routes/config",
+        "apps/backend/scripts/database",
+        "tools/prepare-mirror.ts"
+      ],
+      "verification": [
+        "docs/verification/dev25-mirror-tests.log",
+        "docs/verification/rights-integrations-result.json",
+        "docs/verification/mirror-prepare-result.json",
+        "docs/verification/dev25-main-mirror-tests.log"
+      ],
+      "resolvedFinding": "DEV24: fehlende redundante Übertragung primärer Transaktionen; aktueller Datenabgleich erfolgreich."
+    },
+    {
+      "sourceCommit": "ca9f62159ced6ca35ff20971901d00e734ead5e2",
+      "release": "Bonni-Core-0.1.22-x-DEV26",
+      "kind": "stueberl-integration",
+      "changes": "Constrained UUID support retained; native active module route metadata retained on x. Merged current DEV25 durable replication implementation without discarding its data preservation fixes."
+    },
+    {
+      "sourceCommit": "95e9f1423565ddcaaf3c3eb6cfe58e101d917466",
+      "release": "Bonni-Core-0.1.22-x-DEV26",
+      "kind": "combined-current-main",
+      "changes": "Current DEV25 durable replication plus constrained UUID fix and shared DEV26 guidance merged on main. x retains native module route metadata.",
+      "verification": "Rebuild, original mirror regressions and real Stueberl full integration repeated on combined DEV26."
+    },
+    {
+      "sourceCommit": "f913186fc16d34a48be0c894ba867ccb24dba78e",
+      "release": "Bonni-Core-0.1.22-x-DEV26",
+      "kind": "app-ledger-replication-boundary",
+      "changes": "Exact reserved local migration ledgers excluded from business capture/setup checks; no business rows or pending packages removed. Same mirror implementation on main and x.",
+      "verification": "New PostgreSQL regression plus real Stueberl module activation and mirrored stock."
+    },
+    {
+      "sourceCommit": "c288d5733e406db0cd56e802661e227fcd02bd84",
+      "release": "Bonni-Core-0.1.22-x-DEV26",
+      "kind": "compiled-main-parity",
+      "changes": "Regular main compiled mirror runtime rebuilt from the shared source; 14 isolated PostgreSQL journal cases pass on both main and x.",
+      "verification": "core26-main-mirror.log and core26-mirror-final.log"
+    },
+    {
+      "sourceCommit": "c288d5733e406db0cd56e802661e227fcd02bd84",
+      "release": "Bonni-Core-0.1.22-x-DEV26",
+      "kind": "main-runtime-delivery",
+      "changes": "Track rebuilt main mirror JavaScript and remove only the temporary ignored dependency link. Source and compiled main runtime preserve local app migration ledgers.",
+      "verification": "14 PostgreSQL mirror tests on main and x"
+    },
+    {
+      "sourceCommit": "831091def94c45af696fb29d42bb5bfbb6346649",
+      "release": "Bonni-Core-0.1.22-x-DEV27",
+      "kind": "typescript-coverage",
+      "changes": "Gemeinsame Typen und Eingabevalidierung für Aufbewahrung und Medienübertragung. Alle aktiven TypeScript-Quellen beider Varianten werden streng geprüft. In x werden separat HTTP-Transport und Typinventur ergänzt.",
+      "targetPaths": [
+        "apps/backend/src",
+        "apps/backend/tsconfig.json",
+        "apps/frontend/src/system/feature-modules",
+        "apps/frontend/tsconfig.json",
+        "packages/http/src/index.ts"
+      ],
+      "verification": "docs/DEV27-TYPPRUEFUNG.md"
+    },
+    {
+      "sourceCommit": "014a8256bda8f64e1a4ef1d58660bfdabc27ef90",
+      "release": "Bonni-Core-0.1.22-x-DEV28",
+      "kind": "dependency-security-updates",
+      "changes": "Gezielte Prisma-Konfigurations-Overrides, Vite 7 und Happy DOM 21 in beiden Varianten. Zusätzliche transitive Express-, WebSocket-, Validierungs- und Build-Werkzeuge in main über die regulären Versionsbereiche aktualisiert. Beide Zweige erreichen im npm-Audit null Meldungen.",
+      "targetPaths": [
+        "package.json",
+        "package-lock.json",
+        "apps/frontend/package.json"
+      ],
+      "verification": "docs/DEV28-ABHAENGIGKEITEN.md"
+    },
+    {
+      "sourceCommit": "5b1874fbfcdecc3b2b179024a17830a3f994793a",
+      "release": "Bonni-Core-0.1.22-x-DEV29",
+      "kind": "control-center",
+      "changes": "Kompakte Systemübersicht mit eingebettetem Live-Protokoll, Status der aktiven Laufzeit, Datenbankrouting, Reserve und Berichtsexport in beiden Varianten.",
+      "targetPaths": [
+        "apps/backend/src/system/routes/control-api/overview",
+        "apps/backend/src/core/config/env.ts",
+        "apps/frontend/src/platform/control-center",
+        "apps/frontend/src/system/addons/ShellAddonDock.jsx",
+        "apps/frontend/src/system/api/controlCenterOverviewApi.js",
+        "apps/frontend/tests/control-center.test.mjs"
+      ],
+      "verification": "docs/DEV29-CONTROL-CENTER.md"
+    },
+    {
+      "sourceCommit": "e5e81b5d128f86f622f245200189a966873b967b",
+      "release": "Bonni-Core-0.1.22-x-DEV30",
+      "kind": "control-center",
+      "changes": "Die Systemübersicht zeigt standardmäßig gruppierte Diagnosen mit Schweregrad, Quelle, Anzahl und Zeitpunkt. Das ungefilterte Live-Protokoll bleibt wählbar. Die BoCo-Abstände wurden in beide Varianten übernommen.",
+      "targetPaths": [
+        "apps/frontend/src/platform/control-center",
+        "apps/frontend/tests/diagnostic-rows.test.mjs"
+      ],
+      "verification": "docs/DEV30-DIAGNOSE.md"
+    },
+    {
+      "sourceCommit": "f9ebcc6d491b027c981dd9aed6648c83c9f9b52e",
+      "release": "Bonni-Core-0.1.22-x-DEV31",
+      "kind": "control-center",
+      "changes": "Helle Diagnosekarte mit den jüngsten Meldungen oben, lokalen Zeitangaben, ausklappbarer Suche, App-Auswahl, Schweregradfiltern und Wechsel zum vollständigen Protokollausschnitt.",
+      "targetPaths": [
+        "apps/frontend/src/platform/control-center/diagnostics",
+        "apps/frontend/src/platform/control-center/layout"
+      ],
+      "verification": "docs/DEV31-DIAGNOSE.md"
+    },
+    {
+      "sourceCommit": "bb1ffa439bc7fdd36fe125041e51d639240f0164",
+      "release": "Bonni-Core-0.1.22-x-DEV32",
+      "kind": "control-center",
+      "changes": "Kompakte Benutzerverwaltung mit Filterung nach Kontotyp, lesbaren Rollen, sichtbaren Aktionen und Seitennavigation.",
+      "targetPaths": [
+        "apps/frontend/src/platform/control-center/benutzer",
+        "apps/frontend/tests/user-directory.test.mjs"
+      ],
+      "verification": "docs/DEV32-BENUTZER.md"
+    },
+    {
+      "sourceCommit": "4d525e61c45a99faed36a4a9153e1b11095d3004",
+      "release": "Bonni-Core-0.1.22-x-DEV33",
+      "kind": "control-center",
+      "changes": "Benutzerverwaltung mit einer geteilten PC-Ansicht, Tastatursteuerung und Rollen pro App. Die Tabelle bleibt als Liste verfügbar.",
+      "targetPaths": [
+        "apps/frontend/src/platform/control-center/benutzer",
+        "apps/frontend/tests/user-directory.test.mjs"
+      ],
+      "verification": "docs/DEV33-BENUTZER.md"
+    },
+    {
+      "sourceCommit": "8a41bbe15ef4a417e745c81335a3852ca361372e",
+      "release": "Bonni-Core-0.1.22-x-DEV34",
+      "kind": "auth-ingress",
+      "changes": "Lokaler Schutz vor Anmeldeserien mit optionaler Länderstatistik, getrennt nach IP und Anmeldekennung. Sechs gemeinsame Tests sowie die HTTP-Prüfungen im x-Zweig bestanden.",
+      "targetPaths": [
+        "apps/backend/src/core/http",
+        "tests/protection.test.ts",
+        "tests/api.test.ts"
+      ],
+      "verification": "docs/DEV34-ANMELDESCHUTZ.md"
+    },
+    {
+      "sourceCommit": "7a48f8e43a29473c15e68ee98e654490019ad1e9",
+      "release": "Bonni-Core-0.1.22-x-DEV35",
+      "kind": "country-library",
+      "changes": "Einrichtung der lokalen Länderdatei für den Anmeldeschutz und Aktualisierung ohne Neustart. Die manuelle Konfiguration bleibt erhalten.",
+      "targetPaths": [
+        "apps/backend/src/core/http",
+        "apps/backend/src/platform/module-manager/loader/module-runtime.service.ts",
+        "tests/country-library.test.ts"
+      ],
+      "verification": "docs/DEV35-LAENDERVERGLEICH.md"
+    },
+    {
+      "sourceCommit": "5fcd5b2892d00c5b23864ea702b8f69fe4defc5e",
+      "release": "Bonni-Core-0.1.22-x-DEV36",
+      "kind": "user-directory",
+      "changes": "Benutzertabelle, Live-Suche, Filter nach Bereich und Rolle, Kontodetails, Rollenvergleich und gemeinsame Systemstatusleiste in beiden Oberflächen.",
+      "targetPaths": [
+        "apps/frontend/src/platform/control-center",
+        "apps/frontend/tests/user-directory.test.mjs",
+        "tests/full-core.integration.ts"
+      ],
+      "verification": "docs/DEV36-BENUTZER.md"
+    },
+    {
+      "sourceCommit": "6138a297cfa2d00cce90c7a8f46c03b3f6f92d64",
+      "release": "Bonni-Core-0.1.22-x-DEV37",
+      "kind": "control-center",
+      "changes": "Dashboard über den Schriftzug, Hauptmenü über Kachelsymbol, Hinweise bei unvollständiger Updateprüfung und gesperrter Installation. Die gebauten main-Ressourcen verbleiben auf main. Auf x erstellt der Build die Ressourcen aus dem aktuellen Quellstand.",
+      "targetPaths": [
+        "apps/frontend/src/platform/control-center",
+        "apps/frontend/tests/update-check.test.mjs",
+        "tests/full-core.integration.ts"
+      ],
+      "verification": "docs/DEV37-DASHBOARD-UPDATES.md"
+    },
+    {
+      "sourceCommit": "2b6b7f603c0755c744a0d7c8b2ee409b2fccbba5",
+      "release": "Bonni-Core-0.1.22-x-DEV40",
+      "kind": "member-application-presentation",
+      "changes": "Explizite app-eigene Mitgliedernavigation ohne doppelte Core-Seitenleiste. Backendvalidierung und Projektion sowie Frontendrahmen in beiden Linien gepflegt.",
+      "targetPaths": [
+        "apps/backend/src/platform/module-manager/manifests/member-navigation.ts",
+        "apps/backend/src/platform/module-manager/types.ts",
+        "apps/frontend/src/system/auth/MemberArea.jsx",
+        "apps/frontend/src/system/auth/MemberArea.css"
+      ],
+      "verification": "docs/DEV40-MITGLIEDERLAYOUT.md"
+    },
+    {
+      "sourceCommit": "2b6b7f603c0755c744a0d7c8b2ee409b2fccbba5",
+      "release": "Bonni-Core-0.1.22-x-DEV41",
+      "kind": "x-only",
+      "changes": "Optionale Bonni-Helfer-Schnittstelle für den Modulport in x. Die bisherige Core-Linie und der Abgleichstand bleiben unverändert.",
+      "targetPaths": [
+        "apps/backend/src/core/helfer/bonni-helfer.ts",
+        "apps/backend/src/core/module-services/module-services-runtime.ts"
+      ],
+      "verification": "Lokale Moduldienst- und Zuordnungstests in x. Keine Übernahme in die bisherige Linie."
+    },
+    {
+      "sourceCommit": "cd4e2b2b6465f9390cc63398f83cf15614d101be",
+      "release": "Bonni-Core-0.1.22-x-DEV42",
+      "kind": "member-communication-trigger",
+      "changes": "Die persönliche Stüberl-Ansicht delegiert den gemeinsamen Chat-/Info-Knopf an die App. Der bestätigte Modulkontext enthält die Zuständigkeit. Backend-, Rechte- und Nachrichtenverträge bleiben erhalten.",
+      "targetPaths": [
+        "apps/frontend/src/system/auth/AppShell.jsx",
+        "apps/frontend/src/system/feature-modules/FeatureModuleHost.jsx"
+      ],
+      "verification": "docs/DEV42-KOMMUNIKATION.md"
+    },
+    {
+      "sourceCommit": "bb2affd65fa8d95c5e6c928b9ce1f8c11c4005af",
+      "release": "Bonni-Core-0.1.22-x-DEV42",
+      "kind": "documentation",
+      "changes": "Aktuelle Dokumentation des gemeinsamen Knopfs auf DEV42 berichtigt. Bestehender x-spezifischer Bonni Helfer aus dem vorhandenen DEV41 vollständig erhalten.",
+      "targetPaths": [
+        "docs/DEV42-KOMMUNIKATION.md"
+      ],
+      "verification": "Build, Typprüfung, Helfertests, Core-Integration und native App-Integration einschließlich Neustart bestanden."
+    },
+    {
+      "sourceCommit": "bb2affd65fa8d95c5e6c928b9ce1f8c11c4005af",
+      "release": "Bonni-Core-0.1.22-x-DEV43",
+      "kind": "x-only",
+      "changes": "Alte generische Mitgliederansicht und Helfer-App-Anzeigen aus der aktiven x-Oberfläche entfernt. Persönliche native App-Einstiege erhalten. Die bereits separat bereitgestellte Profilvertragskorrektur aus DEV40 ist im aktiven x-Quellstand erhalten. Kein neuer main-Commit übernommen.",
+      "targetPaths": [
+        "apps/frontend/src/system/auth",
+        "apps/backend/src/platform/auth/members/module-members-runtime.ts"
+      ],
+      "verification": "docs/DEV43-PORTAL-UND-HELFER.md; reviewedMainCommit und unveränderte Herkunftsreferenz bleiben erhalten."
+    },
+    {
+      "sourceCommit": "bb2affd65fa8d95c5e6c928b9ce1f8c11c4005af",
+      "release": "Bonni-Core-0.1.22-x-DEV45",
+      "kind": "x-only",
+      "changes": "Gemeinsames Core-Dashboard für alle Apps; persönliche Verknüpfungen, geschützte Dokumentenansicht, authentifizierte Dateiübertragung und Einreichung über vorhandene App-Verträge. Keine Änderung des geprüften main-Standes oder der Herkunft.",
+      "targetPaths": [
+        "apps/frontend/src/system/desktop",
+        "apps/frontend/src/system/auth",
+        "apps/frontend/src/system/feature-modules",
+        "apps/frontend/src/system/api/dashboardDocumentsApi.js"
+      ],
+      "verification": "docs/DEV45-DASHBOARD.md; vollständiger Core-Bau, Typprüfung, signierte Unit-/Frontend-/Integrationsprüfung, 13 Browserprüfungen je Chromium/WebKit und gezielte Adapter-/Modelltests bestanden. Personalakten-Selbstanbindung und physischer OS-Dateidrop werden nicht behauptet."
+    },
+    {
+      "sourceCommit": "bb2affd65fa8d95c5e6c928b9ce1f8c11c4005af",
+      "release": "Bonni-Core-0.1.22-x-DEV49",
+      "kind": "x-only",
+      "changes": "Persönliche Nextcloud-Verbindungen per WebDAV in den aktiven x-Workspaces. Eigentumsgebundene Speicherung und echte Dateioperationen ergänzen DEV48. Kein neuer main-Commit als übernommen markiert; bisherige Core-Linie in dieser Arbeitskopie nicht verfügbar.",
+      "targetPaths": [
+        "apps/backend/src/system/routes/explorer/nextcloud",
+        "apps/backend/src/platform/auth/users/erasure-core-participant.ts",
+        "apps/frontend/src/system/desktop",
+        "apps/backend/ops/runtime/nginx/default.conf.template"
+      ],
+      "verification": "docs/DEV49-NEXTCLOUD.md; lokale Prüfprotokolle unter docs/verification/nextcloud-dev49. Keine echte Nextcloud-Verbindung und keine Installation. Herkunftsreferenz bleibt unverändert."
+    },
+    {
+      "sourceCommit": "bb2affd65fa8d95c5e6c928b9ce1f8c11c4005af",
+      "release": "Bonni-Core-0.1.22-x-DEV50",
+      "kind": "x-only",
+      "changes": "FTP-/FTPS- und SFTP-Einrichtungsvorschauen zu einer Anbieterkarte mit Protokollauswahl zusammengefasst. Kein neuer main-Commit als übernommen markiert.",
+      "targetPaths": [
+        "apps/frontend/src/system/desktop/views/file-storage/MemberConnectionsDialog.jsx"
+      ],
+      "verification": "docs/DEV50-FTP-SFTP.md; vorhandene Frontend-Tests und Bau. Kein produktiver Einbau und keine FTP-/SFTP-Verbindung."
+    },
+    {
+      "sourceCommit": "bb2affd65fa8d95c5e6c928b9ce1f8c11c4005af",
+      "release": "Bonni-Core-0.1.22-x-DEV51",
+      "kind": "x-only",
+      "changes": "Echte persönliche FTP-/FTPS-/SFTP-Verbindungen mit etablierten Clients, geschützter Speicherung, SFTP-Hostbestätigung und Dateioberfläche. Keine Übernahme eines neuen main-Commits behauptet.",
+      "targetPaths": [
+        "apps/backend/src/system/routes/explorer/transfer",
+        "apps/backend/src/platform/auth/users/erasure-core-participant.ts",
+        "apps/frontend/src/system/desktop",
+        "apps/backend/ops/runtime/nginx/default.conf.template"
+      ],
+      "verification": "docs/DEV51-FTP-FTPS-SFTP.md; lokale Wire-, Backend-, Browser- und Datenbankprüfungen. Kein Live-Serverzugriff, kein Einbau."
+    },
+    {
+      "sourceCommit": "bb2affd65fa8d95c5e6c928b9ce1f8c11c4005af",
+      "release": "Bonni-Core-0.1.22-x-DEV52",
+      "kind": "x-only",
+      "changes": "Persönliche allgemeine WebDAV-Verbindungen mit direktem HTTPS-Endpunkt und Wiederverwendung des vorhandenen DAV-Transports. Kein neuer main-Commit als übernommen markiert.",
+      "targetPaths": [
+        "apps/backend/src/system/routes/explorer/webdav",
+        "apps/backend/src/platform/auth/users/erasure-core-participant.ts",
+        "apps/frontend/src/system/desktop",
+        "apps/backend/ops/runtime/nginx/default.conf.template"
+      ],
+      "verification": "docs/DEV52-WEBDAV.md; lokale Wire-, Backend-, Browser- und Datenbankprüfungen. Kein Live-Serverzugriff, kein Einbau."
+    }
+  ]
+}

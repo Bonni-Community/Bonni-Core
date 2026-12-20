@@ -1,0 +1,13 @@
+node_modules/
+apps/*/dist/
+packages/*/dist/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+coverage/
+apps/backend/public/system/
+apps/backend/logs/
+apps/backend/run_system/
+run_system/
+ci-output/

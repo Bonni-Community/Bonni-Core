@@ -1,0 +1,12 @@
+✔ existing UUID fields are accepted by the constrained schema contract (1.742156ms)
+✔ UUID support does not allow injected SQL (0.467649ms)
+✔ app schema contracts still cannot target Core data (0.168558ms)
+✔ enabled feature module routes produce native Nest metadata and disappear on deactivation (1.83994ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 583.657477

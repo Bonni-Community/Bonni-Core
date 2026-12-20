@@ -1,0 +1,69 @@
+{
+  "ok": true,
+  "scope": "Actual Core49 connections dialog, Nextcloud form, API helper and CSS bundled locally. All API replies, saved connections and Bonni shares are synthetic fixture data. No real Nextcloud/NAS/BoCo/production session or external service is contacted.",
+  "browser": "158.0.8127.0",
+  "checks": [
+    "Actual tabs have the approved order and default, and open only passed saved connections or Bonni shares",
+    "Neue Verbindungen shows Mobilgeräte and only the upper X closes the dialog",
+    "Automatic failure opens a prefilled manual endpoint while preserving basic inputs and app password",
+    "Explicit same-origin DAV, folder and read-only choices survive an automatic retry before explicit Save",
+    "Save uses the separate checked API response, clears app password and publishes one Nextcloud-only public callback",
+    "iPad portrait and narrow layouts keep tabs and form controls reachable without horizontal overflow",
+    "Top X and Escape close the real dialog and no lower close button is present"
+  ],
+  "pageErrors": [],
+  "blockedRequests": [],
+  "screenshots": [
+    "connections-tabs.png",
+    "nextcloud-manual.png",
+    "nextcloud-ipad.png",
+    "nextcloud-narrow.png"
+  ],
+  "requestEvidence": [
+    {
+      "path": "/api/system/explorer/workspace/nextcloud-connections/test",
+      "method": "POST",
+      "mode": "auto",
+      "server": "https://cloud.fixture.invalid/nextcloud",
+      "webdavUrl": "",
+      "folder": "",
+      "readOnly": false,
+      "hasPassword": true
+    },
+    {
+      "path": "/api/system/explorer/workspace/nextcloud-connections/test",
+      "method": "POST",
+      "mode": "auto",
+      "server": "https://cloud.fixture.invalid/nextcloud",
+      "webdavUrl": "https://cloud.fixture.invalid/nextcloud/custom-dav/testmitglied/",
+      "folder": "Belege/2026",
+      "readOnly": true,
+      "hasPassword": true
+    },
+    {
+      "path": "/api/system/explorer/workspace/nextcloud-connections/test",
+      "method": "POST",
+      "mode": "manual",
+      "server": "https://cloud.fixture.invalid/nextcloud",
+      "webdavUrl": "https://cloud.fixture.invalid/nextcloud/custom-dav/testmitglied/",
+      "folder": "Belege/2026",
+      "readOnly": true,
+      "hasPassword": true
+    },
+    {
+      "path": "/api/system/explorer/workspace/nextcloud-connections",
+      "method": "POST",
+      "mode": "manual",
+      "server": "https://cloud.fixture.invalid/nextcloud",
+      "webdavUrl": "https://cloud.fixture.invalid/nextcloud/custom-dav/testmitglied/",
+      "folder": "Belege/2026",
+      "readOnly": true,
+      "hasPassword": true
+    }
+  ],
+  "publicCallback": {
+    "count": 1,
+    "id": "00112233-4455-6677-8899-aabbccddeeff",
+    "passwordPresent": false
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "name": "@bonni/core-x",
+  "version": "0.1.23",
+  "private": true,
+  "type": "module",
+  "description": "Bonni Core – eigenständiger Entwicklungszweig x mit NestJS und Fastify",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "apps/api",
+    "packages/contracts",
+    "packages/http",
+    "apps/backend",
+    "apps/frontend"
+  ],
+  "scripts": {
+    "build": "npm run build -w @bonni/core-contracts && npm run build:http && npm run build:backend && npm run build -w @bonni/core-api-x && npm run build:frontend && node tools/stage-frontend.ts && node tools/normalize-runtime-dependencies.ts",
+    "typecheck": "npm run build -w @bonni/core-contracts && npm run build:http && npm run build:backend && npm run typecheck:workspaces",
+    "typecheck:workspaces": "tsc -b apps/api && tsc -p apps/frontend/tsconfig.json && tsc -p tsconfig.tests.json",
+    "start": "node apps/api/dist/main.js",
+    "dev": "npm run build && npm start",
+    "test": "node tools/test-with-integrity.ts unit",
+    "verify:baseline": "node tools/verify-baseline.ts",
+    "sync:check": "node tools/check-typescript-sync.ts",
+    "inventory": "node tools/inventory.ts",
+    "check": "npm run build && npm run typecheck:workspaces && npm test && npm run test:integration && npm run verify:baseline && npm run inventory && npm run sync:check && npm run verify:port && npm run types:audit",
+    "build:http": "npm run build -w @bonni/core-http",
+    "build:backend": "npm run build -w @bonni/core-backend-x",
+    "build:frontend": "npm run build -w @bonni/core-frontend-x",
+    "test:integration": "node tools/test-with-integrity.ts integration",
+    "database:bootstrap": "node tools/setup-database.ts",
+    "verify:port": "node tools/verify-port.ts",
+    "database:mirror-prepare": "node tools/prepare-mirror.ts",
+    "types:audit": "node tools/audit-types.ts",
+    "integrity:prepare": "node tools/core-integrity.ts prepare",
+    "integrity:verify": "node tools/core-integrity.ts verify",
+    "integrity:sign": "node tools/core-integrity.ts sign"
+  },
+  "devDependencies": {
+    "@sparticuz/chromium": "158.0.1",
+    "@types/node": "24.12.3",
+    "embedded-postgres": "18.7.0-beta.19",
+    "playwright-core": "1.56.1",
+    "tsx": "4.22.0",
+    "typescript": "6.0.3"
+  },
+  "overrides": {
+    "@prisma/config@6.19.3": {
+      "deepmerge-ts": "8.0.0",
+      "effect": "3.22.6"
+    }
+  }
+}

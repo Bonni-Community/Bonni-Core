@@ -1,0 +1,2266 @@
+{
+  "release": "Bonni-Core-0.1.22-x-DEV57",
+  "originalBackendSourceFiles": 451,
+  "mappedSourceFiles": 451,
+  "changedSourceFiles": 125,
+  "expressRuntimeInstalled": false,
+  "standardStueberlAppCompatibilityRequired": false,
+  "sourceMappingSha256": "f5264982def01845ef6eb26e8df41a243e7c60fb6b31ae05c426abcf59bc9708",
+  "files": [
+    {
+      "source": "module-manager-server.ts",
+      "target": "module-manager-server.ts",
+      "changed": false
+    },
+    {
+      "source": "package-manager-server.ts",
+      "target": "package-manager-server.ts",
+      "changed": false
+    },
+    {
+      "source": "redundant-server.ts",
+      "target": "redundant-server.ts",
+      "changed": false
+    },
+    {
+      "source": "run-server.ts",
+      "target": "run-server.ts",
+      "changed": false
+    },
+    {
+      "source": "types/qrcode.d.ts",
+      "target": "types/qrcode.d.ts",
+      "changed": false
+    },
+    {
+      "source": "system/system.ts",
+      "target": "system/system.ts",
+      "changed": false
+    },
+    {
+      "source": "system/update-runner/archive-layout.mjs",
+      "target": "system/update-runner/archive-layout.mjs",
+      "changed": false
+    },
+    {
+      "source": "system/update-runner/archive-tags.mjs",
+      "target": "system/update-runner/archive-tags.mjs",
+      "changed": true
+    },
+    {
+      "source": "system/update-runner/build-authorization.d.mts",
+      "target": "system/update-runner/build-authorization.d.mts",
+      "changed": false
+    },
+    {
+      "source": "system/update-runner/build-authorization.mjs",
+      "target": "system/update-runner/build-authorization.mjs",
+      "changed": false
+    },
+    {
+      "source": "system/update-runner/contract.mjs",
+      "target": "system/update-runner/contract.mjs",
+      "changed": false
+    },
+    {
+      "source": "system/update-runner/docker-cli.mjs",
+      "target": "system/update-runner/docker-cli.mjs",
+      "changed": false
+    },
+    {
+      "source": "system/update-runner/index.mjs",
+      "target": "system/update-runner/index.mjs",
+      "changed": false
+    },
+    {
+      "source": "system/update-runner/io.mjs",
+      "target": "system/update-runner/io.mjs",
+      "changed": false
+    },
+    {
+      "source": "system/update-runner/lifecycle-contract.mjs",
+      "target": "system/update-runner/lifecycle-contract.mjs",
+      "changed": false
+    },
+    {
+      "source": "system/update-runner/network-transport-gate.mjs",
+      "target": "system/update-runner/network-transport-gate.mjs",
+      "changed": false
+    },
+    {
+      "source": "system/update-runner/release-verifier.mjs",
+      "target": "system/update-runner/release-verifier.mjs",
+      "changed": false
+    },
+    {
+      "source": "system/update-runner/request-auth.mjs",
+      "target": "system/update-runner/request-auth.mjs",
+      "changed": false
+    },
+    {
+      "source": "system/update-runner/snapshot-verifier.mjs",
+      "target": "system/update-runner/snapshot-verifier.mjs",
+      "changed": false
+    },
+    {
+      "source": "system/update-runner/trusted-keys.d.mts",
+      "target": "system/update-runner/trusted-keys.d.mts",
+      "changed": false
+    },
+    {
+      "source": "system/update-runner/trusted-keys.mjs",
+      "target": "system/update-runner/trusted-keys.mjs",
+      "changed": false
+    },
+    {
+      "source": "system/update-runner/update-runner.mjs",
+      "target": "system/update-runner/update-runner.mjs",
+      "changed": false
+    },
+    {
+      "source": "system/update-release/canonical-release.ts",
+      "target": "system/update-release/canonical-release.ts",
+      "changed": false
+    },
+    {
+      "source": "system/update-release/index.ts",
+      "target": "system/update-release/index.ts",
+      "changed": false
+    },
+    {
+      "source": "system/update-release/lifecycle-command-auth.ts",
+      "target": "system/update-release/lifecycle-command-auth.ts",
+      "changed": false
+    },
+    {
+      "source": "system/update-release/release-archive-tags.ts",
+      "target": "system/update-release/release-archive-tags.ts",
+      "changed": false
+    },
+    {
+      "source": "system/update-release/release-identity.ts",
+      "target": "system/update-release/release-identity.ts",
+      "changed": false
+    },
+    {
+      "source": "system/update-release/release-manifest.schema.ts",
+      "target": "system/update-release/release-manifest.schema.ts",
+      "changed": false
+    },
+    {
+      "source": "system/update-release/release-public-key.ts",
+      "target": "system/update-release/release-public-key.ts",
+      "changed": false
+    },
+    {
+      "source": "system/update-release/release-signature.ts",
+      "target": "system/update-release/release-signature.ts",
+      "changed": false
+    },
+    {
+      "source": "system/update-release/release-source.ts",
+      "target": "system/update-release/release-source.ts",
+      "changed": false
+    },
+    {
+      "source": "system/update-release/semver.ts",
+      "target": "system/update-release/semver.ts",
+      "changed": false
+    },
+    {
+      "source": "system/update-release/update-request-auth.ts",
+      "target": "system/update-release/update-request-auth.ts",
+      "changed": false
+    },
+    {
+      "source": "system/server/http-server-policy.ts",
+      "target": "system/server/http-server-policy.ts",
+      "changed": false
+    },
+    {
+      "source": "system/server/local-supervisor-shutdown.ts",
+      "target": "system/server/local-supervisor-shutdown.ts",
+      "changed": false
+    },
+    {
+      "source": "system/server/redundant-server.ts",
+      "target": "system/server/redundant-server.ts",
+      "changed": true
+    },
+    {
+      "source": "system/server/run-server.ts",
+      "target": "system/server/run-server.ts",
+      "changed": true
+    },
+    {
+      "source": "system/runtime/index.ts",
+      "target": "system/runtime/index.ts",
+      "changed": false
+    },
+    {
+      "source": "system/runtime/runtime-control.routes.ts",
+      "target": "system/runtime/runtime-control.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/runtime/runtime-json-fallback.service.ts",
+      "target": "system/runtime/runtime-json-fallback.service.ts",
+      "changed": false
+    },
+    {
+      "source": "system/runtime/runtime.config.ts",
+      "target": "system/runtime/runtime.config.ts",
+      "changed": false
+    },
+    {
+      "source": "system/runtime/runtime.status.ts",
+      "target": "system/runtime/runtime.status.ts",
+      "changed": false
+    },
+    {
+      "source": "system/runtime/update-probe/index.ts",
+      "target": "system/runtime/update-probe/index.ts",
+      "changed": false
+    },
+    {
+      "source": "system/runtime/update-probe/update-probe.middleware.ts",
+      "target": "system/runtime/update-probe/update-probe.middleware.ts",
+      "changed": true
+    },
+    {
+      "source": "system/runtime/runtime/index.ts",
+      "target": "system/runtime/runtime/index.ts",
+      "changed": false
+    },
+    {
+      "source": "system/runtime/runtime/runtime-module-items.ts",
+      "target": "system/runtime/runtime/runtime-module-items.ts",
+      "changed": false
+    },
+    {
+      "source": "system/runtime/runtime/system-module-runtime.contract.ts",
+      "target": "system/runtime/runtime/system-module-runtime.contract.ts",
+      "changed": false
+    },
+    {
+      "source": "system/runtime/runtime/system-runtime-integration.status.json",
+      "target": "system/runtime/runtime/system-runtime-integration.status.json",
+      "changed": false
+    },
+    {
+      "source": "system/runtime/runtime/system-runtime.controller.ts",
+      "target": "system/runtime/runtime/system-runtime.controller.ts",
+      "changed": true
+    },
+    {
+      "source": "system/runtime/runtime/system-runtime.routes.ts",
+      "target": "system/runtime/runtime/system-runtime.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/runtime/runtime/system-runtime.service.ts",
+      "target": "system/runtime/runtime/system-runtime.service.ts",
+      "changed": false
+    },
+    {
+      "source": "system/runtime/run-container/index.ts",
+      "target": "system/runtime/run-container/index.ts",
+      "changed": false
+    },
+    {
+      "source": "system/runtime/run-container/run-container.routes.ts",
+      "target": "system/runtime/run-container/run-container.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/runtime/run-container/run-container.service.ts",
+      "target": "system/runtime/run-container/run-container.service.ts",
+      "changed": false
+    },
+    {
+      "source": "system/runtime/run-container/run-container.types.ts",
+      "target": "system/runtime/run-container/run-container.types.ts",
+      "changed": false
+    },
+    {
+      "source": "system/runtime/operation-modes/index.ts",
+      "target": "system/runtime/operation-modes/index.ts",
+      "changed": false
+    },
+    {
+      "source": "system/runtime/operation-modes/operation-modes.controller.ts",
+      "target": "system/runtime/operation-modes/operation-modes.controller.ts",
+      "changed": true
+    },
+    {
+      "source": "system/runtime/operation-modes/operation-modes.routes.ts",
+      "target": "system/runtime/operation-modes/operation-modes.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/runtime/operation-modes/operation-modes.service.ts",
+      "target": "system/runtime/operation-modes/operation-modes.service.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/auth.routes.ts",
+      "target": "system/routes/auth.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/create-system-app.ts",
+      "target": "system/routes/create-system-app.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/health.routes.ts",
+      "target": "system/routes/health.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/index.ts",
+      "target": "system/routes/index.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/lazySystemRouter.ts",
+      "target": "system/routes/lazySystemRouter.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/local.routes.ts",
+      "target": "system/routes/local.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/oidc.routes.ts",
+      "target": "system/routes/oidc.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/registerCoreRoutes.ts",
+      "target": "system/routes/registerCoreRoutes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/runtime.routes.ts",
+      "target": "system/routes/runtime.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/system-frontend.ts",
+      "target": "system/routes/system-frontend.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/system.routes.ts",
+      "target": "system/routes/system.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/explorer/account-link.service.ts",
+      "target": "system/routes/explorer/account-link.service.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/explorer/archive-account.service.ts",
+      "target": "system/routes/explorer/archive-account.service.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/explorer/archive-file.service.ts",
+      "target": "system/routes/explorer/archive-file.service.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/explorer/explorer.controller.ts",
+      "target": "system/routes/explorer/explorer.controller.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/explorer/explorer.routes.ts",
+      "target": "system/routes/explorer/explorer.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/explorer/explorer.service.ts",
+      "target": "system/routes/explorer/explorer.service.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/explorer/index.ts",
+      "target": "system/routes/explorer/index.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/compatibility.manifest.ts",
+      "target": "system/routes/control-api/compatibility.manifest.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/index.ts",
+      "target": "system/routes/control-api/index.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/system.controller.ts",
+      "target": "system/routes/control-api/system.controller.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/control-api/system.manifest.ts",
+      "target": "system/routes/control-api/system.manifest.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/system.routes.ts",
+      "target": "system/routes/control-api/system.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/control-api/system.service.ts",
+      "target": "system/routes/control-api/system.service.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/update-center/github-release-source.ts",
+      "target": "system/routes/control-api/update-center/github-release-source.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/update-center/index.ts",
+      "target": "system/routes/control-api/update-center/index.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/update-center/local-source-deployment.service.ts",
+      "target": "system/routes/control-api/update-center/local-source-deployment.service.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/update-center/local-source-inbox.service.ts",
+      "target": "system/routes/control-api/update-center/local-source-inbox.service.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/update-center/local-source-lifecycle-policy.ts",
+      "target": "system/routes/control-api/update-center/local-source-lifecycle-policy.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/update-center/update-center.controller.ts",
+      "target": "system/routes/control-api/update-center/update-center.controller.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/control-api/update-center/update-center.routes.ts",
+      "target": "system/routes/control-api/update-center/update-center.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/control-api/update-center/update-center.service.ts",
+      "target": "system/routes/control-api/update-center/update-center.service.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/update-center/update-schedule.ts",
+      "target": "system/routes/control-api/update-center/update-schedule.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/settings/index.ts",
+      "target": "system/routes/control-api/settings/index.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/settings/settings.controller.ts",
+      "target": "system/routes/control-api/settings/settings.controller.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/control-api/settings/settings.routes.ts",
+      "target": "system/routes/control-api/settings/settings.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/control-api/settings/settings.service.ts",
+      "target": "system/routes/control-api/settings/settings.service.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/overview/index.ts",
+      "target": "system/routes/control-api/overview/index.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/overview/overview.controller.ts",
+      "target": "system/routes/control-api/overview/overview.controller.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/control-api/overview/overview.routes.ts",
+      "target": "system/routes/control-api/overview/overview.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/control-api/overview/overview.service.ts",
+      "target": "system/routes/control-api/overview/overview.service.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/control-api/network-policies/index.ts",
+      "target": "system/routes/control-api/network-policies/index.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/network-policies/network-policies.controller.ts",
+      "target": "system/routes/control-api/network-policies/network-policies.controller.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/control-api/network-policies/network-policies.routes.ts",
+      "target": "system/routes/control-api/network-policies/network-policies.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/control-api/monitoring/index.ts",
+      "target": "system/routes/control-api/monitoring/index.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/monitoring/monitoring.controller.ts",
+      "target": "system/routes/control-api/monitoring/monitoring.controller.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/control-api/monitoring/monitoring.routes.ts",
+      "target": "system/routes/control-api/monitoring/monitoring.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/control-api/monitoring/monitoring.service.ts",
+      "target": "system/routes/control-api/monitoring/monitoring.service.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/monitoring/network-traffic.service.ts",
+      "target": "system/routes/control-api/monitoring/network-traffic.service.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/monitoring/resource.service.ts",
+      "target": "system/routes/control-api/monitoring/resource.service.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/monitoring/windows-resource-command.ts",
+      "target": "system/routes/control-api/monitoring/windows-resource-command.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/integrations/index.ts",
+      "target": "system/routes/control-api/integrations/index.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/integrations/jitsi.routes.ts",
+      "target": "system/routes/control-api/integrations/jitsi.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/control-api/integrations/matrix.routes.ts",
+      "target": "system/routes/control-api/integrations/matrix.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/control-api/integrations/web-bridge.routes.ts",
+      "target": "system/routes/control-api/integrations/web-bridge.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/control-api/diagnostics/diagnostics.controller.ts",
+      "target": "system/routes/control-api/diagnostics/diagnostics.controller.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/control-api/diagnostics/diagnostics.routes.ts",
+      "target": "system/routes/control-api/diagnostics/diagnostics.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/control-api/diagnostics/diagnostics.service.ts",
+      "target": "system/routes/control-api/diagnostics/diagnostics.service.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/diagnostics/index.ts",
+      "target": "system/routes/control-api/diagnostics/index.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/backup/backup-workspace.service.ts",
+      "target": "system/routes/control-api/backup/backup-workspace.service.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/backup/backup.controller.ts",
+      "target": "system/routes/control-api/backup/backup.controller.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/control-api/backup/backup.routes.ts",
+      "target": "system/routes/control-api/backup/backup.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/control-api/backup/backup.service.ts",
+      "target": "system/routes/control-api/backup/backup.service.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/backup/index.ts",
+      "target": "system/routes/control-api/backup/index.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/control-api/backup/postgres-tool.service.ts",
+      "target": "system/routes/control-api/backup/postgres-tool.service.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/config/database-full-sync.service.ts",
+      "target": "system/routes/config/database-full-sync.service.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/config/index.ts",
+      "target": "system/routes/config/index.ts",
+      "changed": false
+    },
+    {
+      "source": "system/routes/config/system-config.controller.ts",
+      "target": "system/routes/config/system-config.controller.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/config/system-config.routes.ts",
+      "target": "system/routes/config/system-config.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/routes/config/system-config.service.ts",
+      "target": "system/routes/config/system-config.service.ts",
+      "changed": true
+    },
+    {
+      "source": "system/registry/manifest-standard.ts",
+      "target": "system/registry/manifest-standard.ts",
+      "changed": false
+    },
+    {
+      "source": "system/registry/controllers/index.ts",
+      "target": "system/registry/controllers/index.ts",
+      "changed": false
+    },
+    {
+      "source": "system/registry/controllers/registry.controller.ts",
+      "target": "system/registry/controllers/registry.controller.ts",
+      "changed": true
+    },
+    {
+      "source": "system/registry/controllers/registry.routes.ts",
+      "target": "system/registry/controllers/registry.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "system/registry/controllers/registry.service.ts",
+      "target": "system/registry/controllers/registry.service.ts",
+      "changed": false
+    },
+    {
+      "source": "system/database/seed-system.ts",
+      "target": "system/database/seed-system.ts",
+      "changed": false
+    },
+    {
+      "source": "system/boot/run-system/index.ts",
+      "target": "system/boot/run-system/index.ts",
+      "changed": false
+    },
+    {
+      "source": "system/boot/run-system/run-system.paths.ts",
+      "target": "system/boot/run-system/run-system.paths.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/platform.ts",
+      "target": "platform/platform.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/timecapsule/index.ts",
+      "target": "platform/timecapsule/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/timecapsule/services/timecapsule.service.ts",
+      "target": "platform/timecapsule/services/timecapsule.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/timecapsule/schemas/timecapsule.schemas.ts",
+      "target": "platform/timecapsule/schemas/timecapsule.schemas.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/timecapsule/routes/timecapsule.routes.ts",
+      "target": "platform/timecapsule/routes/timecapsule.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/terminals/index.ts",
+      "target": "platform/terminals/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/terminals/services/terminal-pty.service.ts",
+      "target": "platform/terminals/services/terminal-pty.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/terminals/services/terminal.service.ts",
+      "target": "platform/terminals/services/terminal.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/terminals/schemas/terminal.schemas.ts",
+      "target": "platform/terminals/schemas/terminal.schemas.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/terminals/routes/terminal.routes.ts",
+      "target": "platform/terminals/routes/terminal.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/security/index.ts",
+      "target": "platform/security/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/two-factor/account-eligibility.ts",
+      "target": "platform/security/two-factor/account-eligibility.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/two-factor/account-security-transition.ts",
+      "target": "platform/security/two-factor/account-security-transition.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/two-factor/index.ts",
+      "target": "platform/security/two-factor/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/two-factor/module-two-factor-runtime.ts",
+      "target": "platform/security/two-factor/module-two-factor-runtime.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/two-factor/password-change.ts",
+      "target": "platform/security/two-factor/password-change.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/two-factor/two-factor-provider-registry.ts",
+      "target": "platform/security/two-factor/two-factor-provider-registry.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/two-factor/services/totp.ts",
+      "target": "platform/security/two-factor/services/totp.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/two-factor/services/two-factor.service.ts",
+      "target": "platform/security/two-factor/services/two-factor.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/two-factor/schemas/two-factor.schemas.ts",
+      "target": "platform/security/two-factor/schemas/two-factor.schemas.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/two-factor/routes/two-factor.routes.ts",
+      "target": "platform/security/two-factor/routes/two-factor.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/security/presence/index.ts",
+      "target": "platform/security/presence/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/presence/routes.ts",
+      "target": "platform/security/presence/routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/security/presence/service.ts",
+      "target": "platform/security/presence/service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/nfc/index.ts",
+      "target": "platform/security/nfc/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/nfc/module-runtime.ts",
+      "target": "platform/security/nfc/module-runtime.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/nfc/routes.ts",
+      "target": "platform/security/nfc/routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/security/nfc/service.ts",
+      "target": "platform/security/nfc/service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/identity/index.ts",
+      "target": "platform/security/identity/index.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/security/identity/services/account.service.ts",
+      "target": "platform/security/identity/services/account.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/identity/services/auth.service.ts",
+      "target": "platform/security/identity/services/auth.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/identity/services/token.service.ts",
+      "target": "platform/security/identity/services/token.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/identity/schemas/auth.schemas.ts",
+      "target": "platform/security/identity/schemas/auth.schemas.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/identity/routes/account.routes.ts",
+      "target": "platform/security/identity/routes/account.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/security/identity/routes/auth.routes.ts",
+      "target": "platform/security/identity/routes/auth.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/security/identity/routes/identity.routes.ts",
+      "target": "platform/security/identity/routes/identity.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/security/identity/middleware/requireAuth.ts",
+      "target": "platform/security/identity/middleware/requireAuth.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/security/identity/middleware/requirePermission.ts",
+      "target": "platform/security/identity/middleware/requirePermission.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/security/identities/http.ts",
+      "target": "platform/security/identities/http.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/security/identities/index.ts",
+      "target": "platform/security/identities/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/identities/manifest.ts",
+      "target": "platform/security/identities/manifest.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/identities/module-runtime.ts",
+      "target": "platform/security/identities/module-runtime.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/identities/routes.ts",
+      "target": "platform/security/identities/routes.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/identities/service.ts",
+      "target": "platform/security/identities/service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/crypto/derived-keys.ts",
+      "target": "platform/security/crypto/derived-keys.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/crypto/hash.ts",
+      "target": "platform/security/crypto/hash.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/crypto/id.ts",
+      "target": "platform/security/crypto/id.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/crypto/index.ts",
+      "target": "platform/security/crypto/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/crypto/keys.ts",
+      "target": "platform/security/crypto/keys.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/crypto/master-key.ts",
+      "target": "platform/security/crypto/master-key.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/crypto/module-private-data-runtime.ts",
+      "target": "platform/security/crypto/module-private-data-runtime.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/crypto/personal-data-context.ts",
+      "target": "platform/security/crypto/personal-data-context.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/crypto/personal-data.ts",
+      "target": "platform/security/crypto/personal-data.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/crypto/random.ts",
+      "target": "platform/security/crypto/random.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/crypto/runtime-secret.ts",
+      "target": "platform/security/crypto/runtime-secret.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/crypto/symmetric.ts",
+      "target": "platform/security/crypto/symmetric.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/security/control/index.ts",
+      "target": "platform/security/control/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/control/security.routes.ts",
+      "target": "platform/security/control/security.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/security/control/overview/index.ts",
+      "target": "platform/security/control/overview/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/control/overview/overview.controller.ts",
+      "target": "platform/security/control/overview/overview.controller.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/security/control/overview/overview.routes.ts",
+      "target": "platform/security/control/overview/overview.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/security/control/overview/overview.service.ts",
+      "target": "platform/security/control/overview/overview.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/control/master-key/index.ts",
+      "target": "platform/security/control/master-key/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/control/master-key/master-key.controller.ts",
+      "target": "platform/security/control/master-key/master-key.controller.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/security/control/master-key/master-key.routes.ts",
+      "target": "platform/security/control/master-key/master-key.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/security/control/master-key/master-key.schemas.ts",
+      "target": "platform/security/control/master-key/master-key.schemas.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/control/master-key/master-key.service.ts",
+      "target": "platform/security/control/master-key/master-key.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/control/emergency-backend/emergency-backend-control.routes.ts",
+      "target": "platform/security/control/emergency-backend/emergency-backend-control.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/security/control/emergency-backend/emergency-backend-control.service.ts",
+      "target": "platform/security/control/emergency-backend/emergency-backend-control.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/control/emergency-backend/index.ts",
+      "target": "platform/security/control/emergency-backend/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/control/data-classification/data-classification.catalog.ts",
+      "target": "platform/security/control/data-classification/data-classification.catalog.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/control/data-classification/data-classification.controller.ts",
+      "target": "platform/security/control/data-classification/data-classification.controller.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/security/control/data-classification/data-classification.profiles.ts",
+      "target": "platform/security/control/data-classification/data-classification.profiles.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/control/data-classification/data-classification.routes.ts",
+      "target": "platform/security/control/data-classification/data-classification.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/security/control/data-classification/data-classification.service.ts",
+      "target": "platform/security/control/data-classification/data-classification.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/control/data-classification/data-classification.types.ts",
+      "target": "platform/security/control/data-classification/data-classification.types.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/control/data-classification/index.ts",
+      "target": "platform/security/control/data-classification/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/account-recovery/credential-transition.ts",
+      "target": "platform/security/account-recovery/credential-transition.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/account-recovery/index.ts",
+      "target": "platform/security/account-recovery/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/account-recovery/routes.ts",
+      "target": "platform/security/account-recovery/routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/security/account-recovery/schemas.ts",
+      "target": "platform/security/account-recovery/schemas.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/security/account-recovery/service.ts",
+      "target": "platform/security/account-recovery/service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/permissions/permissions.service.ts",
+      "target": "platform/permissions/permissions.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/permissions/access/guards.ts",
+      "target": "platform/permissions/access/guards.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/permissions/access/permissions.ts",
+      "target": "platform/permissions/access/permissions.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/permissions/access/roles.ts",
+      "target": "platform/permissions/access/roles.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/notifications/index.ts",
+      "target": "platform/notifications/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/notifications/records/index.ts",
+      "target": "platform/notifications/records/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/notifications/records/services/notification.service.ts",
+      "target": "platform/notifications/records/services/notification.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/notifications/records/schemas/notification.schemas.ts",
+      "target": "platform/notifications/records/schemas/notification.schemas.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/notifications/records/routes/notification.routes.ts",
+      "target": "platform/notifications/records/routes/notification.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/module-manager/index.ts",
+      "target": "platform/module-manager/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/project-root.ts",
+      "target": "platform/module-manager/project-root.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/types.ts",
+      "target": "platform/module-manager/types.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/module-manager/update/index.ts",
+      "target": "platform/module-manager/update/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/update/update-inbox.service.ts",
+      "target": "platform/module-manager/update/update-inbox.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/update/update.routes.ts",
+      "target": "platform/module-manager/update/update.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/module-manager/server/module-manager-server.ts",
+      "target": "platform/module-manager/server/module-manager-server.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/module-manager/routes/index.ts",
+      "target": "platform/module-manager/routes/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/routes/modules.routes.ts",
+      "target": "platform/module-manager/routes/modules.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/module-manager/registry/core-module-registry.service.ts",
+      "target": "platform/module-manager/registry/core-module-registry.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/registry/defaults.ts",
+      "target": "platform/module-manager/registry/defaults.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/registry/index.ts",
+      "target": "platform/module-manager/registry/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/registry/installed-module.repository.ts",
+      "target": "platform/module-manager/registry/installed-module.repository.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/permissions/index.ts",
+      "target": "platform/module-manager/permissions/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/marketplace/index.ts",
+      "target": "platform/module-manager/marketplace/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/manifests/index.ts",
+      "target": "platform/module-manager/manifests/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/manifests/manifest.service.ts",
+      "target": "platform/module-manager/manifests/manifest.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/manifests/member-navigation.ts",
+      "target": "platform/module-manager/manifests/member-navigation.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/module-manager/manifests/module-rpc-contract.ts",
+      "target": "platform/module-manager/manifests/module-rpc-contract.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/manifests/static-manifest-parser.ts",
+      "target": "platform/module-manager/manifests/static-manifest-parser.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/loader/dynamic-module-runtime.ts",
+      "target": "platform/module-manager/loader/dynamic-module-runtime.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/module-manager/loader/index.ts",
+      "target": "platform/module-manager/loader/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/loader/module-backend-build.ts",
+      "target": "platform/module-manager/loader/module-backend-build.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/loader/module-database-runtime.ts",
+      "target": "platform/module-manager/loader/module-database-runtime.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/loader/module-load-generation.ts",
+      "target": "platform/module-manager/loader/module-load-generation.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/loader/module-runtime-identity.ts",
+      "target": "platform/module-manager/loader/module-runtime-identity.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/loader/module-runtime.service.ts",
+      "target": "platform/module-manager/loader/module-runtime.service.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/module-manager/licensing/central-license-catalog.service.ts",
+      "target": "platform/module-manager/licensing/central-license-catalog.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/licensing/index.ts",
+      "target": "platform/module-manager/licensing/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/licensing/license.service.ts",
+      "target": "platform/module-manager/licensing/license.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/licensing/licenses.routes.ts",
+      "target": "platform/module-manager/licensing/licenses.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/module-manager/licensing/module-legal-payload.service.ts",
+      "target": "platform/module-manager/licensing/module-legal-payload.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/install/bundled-messenger.ts",
+      "target": "platform/module-manager/install/bundled-messenger.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/install/index.ts",
+      "target": "platform/module-manager/install/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/install/module-install.service.ts",
+      "target": "platform/module-manager/install/module-install.service.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/module-manager/install/module-legal-storage.service.ts",
+      "target": "platform/module-manager/install/module-legal-storage.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/install/prisma-assembly.service.ts",
+      "target": "platform/module-manager/install/prisma-assembly.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/install/runtime-activation-policy.ts",
+      "target": "platform/module-manager/install/runtime-activation-policy.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/frontend/module-frontend-runtime.ts",
+      "target": "platform/module-manager/frontend/module-frontend-runtime.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/module-manager/distribution/app-database-runtime.ts",
+      "target": "platform/module-manager/distribution/app-database-runtime.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/distribution/app-distribution.routes.ts",
+      "target": "platform/module-manager/distribution/app-distribution.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/module-manager/compatibility/index.ts",
+      "target": "platform/module-manager/compatibility/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/module-manager/compatibility/module-compatibility.service.ts",
+      "target": "platform/module-manager/compatibility/module-compatibility.service.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/module-manager/compatibility/module-version.ts",
+      "target": "platform/module-manager/compatibility/module-version.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/auth-provider.types.ts",
+      "target": "platform/auth/auth-provider.types.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/bootstrap-admin-access.ts",
+      "target": "platform/auth/bootstrap-admin-access.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/bootstrap-admin-password.ts",
+      "target": "platform/auth/bootstrap-admin-password.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/index.ts",
+      "target": "platform/auth/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/login-diagnostics.ts",
+      "target": "platform/auth/login-diagnostics.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/password-runtime.ts",
+      "target": "platform/auth/password-runtime.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/registerCoreAuth.ts",
+      "target": "platform/auth/registerCoreAuth.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/auth/system-account-policy.ts",
+      "target": "platform/auth/system-account-policy.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/users/erasure-core-catalog.ts",
+      "target": "platform/auth/users/erasure-core-catalog.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/auth/users/erasure-core-participant.ts",
+      "target": "platform/auth/users/erasure-core-participant.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/auth/users/erasure-core-retention.ts",
+      "target": "platform/auth/users/erasure-core-retention.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/users/erasure-cycle-settings.ts",
+      "target": "platform/auth/users/erasure-cycle-settings.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/users/erasure-cycle.service.ts",
+      "target": "platform/auth/users/erasure-cycle.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/users/erasure-cycle.ts",
+      "target": "platform/auth/users/erasure-cycle.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/users/erasure-inspection-model.ts",
+      "target": "platform/auth/users/erasure-inspection-model.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/users/erasure-notifications.ts",
+      "target": "platform/auth/users/erasure-notifications.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/users/erasure-preflight.ts",
+      "target": "platform/auth/users/erasure-preflight.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/users/erasure-retention-files.ts",
+      "target": "platform/auth/users/erasure-retention-files.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/users/erasure-retention-model.ts",
+      "target": "platform/auth/users/erasure-retention-model.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/auth/users/erasure-retention-vault.ts",
+      "target": "platform/auth/users/erasure-retention-vault.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/users/erasure-retention.routes.ts",
+      "target": "platform/auth/users/erasure-retention.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/auth/users/erasure-retention.service.ts",
+      "target": "platform/auth/users/erasure-retention.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/users/erasure-status-mailbox.ts",
+      "target": "platform/auth/users/erasure-status-mailbox.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/users/erasure-status.routes.ts",
+      "target": "platform/auth/users/erasure-status.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/auth/users/erasure-workflow.ts",
+      "target": "platform/auth/users/erasure-workflow.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/users/erasure-write-barrier.ts",
+      "target": "platform/auth/users/erasure-write-barrier.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/users/erasure.routes.ts",
+      "target": "platform/auth/users/erasure.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/auth/users/index.ts",
+      "target": "platform/auth/users/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/users/users-network-data-adapter.ts",
+      "target": "platform/auth/users/users-network-data-adapter.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/users/users.controller.ts",
+      "target": "platform/auth/users/users.controller.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/auth/users/users.mutations.service.ts",
+      "target": "platform/auth/users/users.mutations.service.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/auth/users/users.routes.ts",
+      "target": "platform/auth/users/users.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/auth/users/users.service.ts",
+      "target": "platform/auth/users/users.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/token/core-token.service.ts",
+      "target": "platform/auth/token/core-token.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/token/jwt-policy.ts",
+      "target": "platform/auth/token/jwt-policy.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/token/token.service.ts",
+      "target": "platform/auth/token/token.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/terminal-accounts/index.ts",
+      "target": "platform/auth/terminal-accounts/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/terminal-accounts/terminal-account-access.ts",
+      "target": "platform/auth/terminal-accounts/terminal-account-access.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/terminal-accounts/terminal-account-declaration.ts",
+      "target": "platform/auth/terminal-accounts/terminal-account-declaration.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/terminal-accounts/terminal-account.service.ts",
+      "target": "platform/auth/terminal-accounts/terminal-account.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/session/authContext.ts",
+      "target": "platform/auth/session/authContext.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/auth/session/core-session.service.ts",
+      "target": "platform/auth/session/core-session.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/session/express.d.ts",
+      "target": "platform/auth/session/express.d.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/service-accounts/index.ts",
+      "target": "platform/auth/service-accounts/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/service-accounts/service-account.service.ts",
+      "target": "platform/auth/service-accounts/service-account.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/routes/auth.routes.ts",
+      "target": "platform/auth/routes/auth.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/auth/routes/index.ts",
+      "target": "platform/auth/routes/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/request-identity/index.ts",
+      "target": "platform/auth/request-identity/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/request-identity/module-request-identity-runtime.ts",
+      "target": "platform/auth/request-identity/module-request-identity-runtime.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/request-identity/request-identity-context.ts",
+      "target": "platform/auth/request-identity/request-identity-context.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/providers/index.ts",
+      "target": "platform/auth/providers/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/providers/oidc/index.ts",
+      "target": "platform/auth/providers/oidc/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/providers/oidc/oidc-provider.config.ts",
+      "target": "platform/auth/providers/oidc/oidc-provider.config.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/providers/local/index.ts",
+      "target": "platform/auth/providers/local/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/providers/local/local-provider.config.ts",
+      "target": "platform/auth/providers/local/local-provider.config.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/middleware/current-user.middleware.ts",
+      "target": "platform/auth/middleware/current-user.middleware.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/members/index.ts",
+      "target": "platform/auth/members/index.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/members/member-devices-runtime.ts",
+      "target": "platform/auth/members/member-devices-runtime.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/members/module-members-runtime.ts",
+      "target": "platform/auth/members/module-members-runtime.ts",
+      "changed": true
+    },
+    {
+      "source": "platform/auth/local/local.service.ts",
+      "target": "platform/auth/local/local.service.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/guards/auth.guard.ts",
+      "target": "platform/auth/guards/auth.guard.ts",
+      "changed": false
+    },
+    {
+      "source": "platform/auth/authentication/password-hash.helper.ts",
+      "target": "platform/auth/authentication/password-hash.helper.ts",
+      "changed": false
+    },
+    {
+      "source": "core/core.ts",
+      "target": "core/core.ts",
+      "changed": false
+    },
+    {
+      "source": "core/web-bridge/operation-guard.ts",
+      "target": "core/web-bridge/operation-guard.ts",
+      "changed": false
+    },
+    {
+      "source": "core/web-bridge/protocol.ts",
+      "target": "core/web-bridge/protocol.ts",
+      "changed": false
+    },
+    {
+      "source": "core/web-bridge/service.ts",
+      "target": "core/web-bridge/service.ts",
+      "changed": true
+    },
+    {
+      "source": "core/video-conferencing/index.ts",
+      "target": "core/video-conferencing/index.ts",
+      "changed": false
+    },
+    {
+      "source": "core/video-conferencing/jitsi-secret-policy.ts",
+      "target": "core/video-conferencing/jitsi-secret-policy.ts",
+      "changed": false
+    },
+    {
+      "source": "core/video-conferencing/jitsi-settings.ts",
+      "target": "core/video-conferencing/jitsi-settings.ts",
+      "changed": true
+    },
+    {
+      "source": "core/validation/zod-runtime.ts",
+      "target": "core/validation/zod-runtime.ts",
+      "changed": false
+    },
+    {
+      "source": "core/utils/utils.ts",
+      "target": "core/utils/utils.ts",
+      "changed": false
+    },
+    {
+      "source": "core/types/core.types.ts",
+      "target": "core/types/core.types.ts",
+      "changed": false
+    },
+    {
+      "source": "core/types/express.d.ts",
+      "target": "core/types/http.d.ts",
+      "changed": true
+    },
+    {
+      "source": "core/types/qrcode.d.ts",
+      "target": "core/types/qrcode.d.ts",
+      "changed": false
+    },
+    {
+      "source": "core/storage/persistent-snapshot-lock.ts",
+      "target": "core/storage/persistent-snapshot-lock.ts",
+      "changed": false
+    },
+    {
+      "source": "core/protected-people/index.ts",
+      "target": "core/protected-people/index.ts",
+      "changed": false
+    },
+    {
+      "source": "core/protected-people/protected-people-runtime.ts",
+      "target": "core/protected-people/protected-people-runtime.ts",
+      "changed": false
+    },
+    {
+      "source": "core/protected-organization/index.ts",
+      "target": "core/protected-organization/index.ts",
+      "changed": false
+    },
+    {
+      "source": "core/protected-organization/protected-organization-runtime.ts",
+      "target": "core/protected-organization/protected-organization-runtime.ts",
+      "changed": false
+    },
+    {
+      "source": "core/protected-documents/protected-document-storage.ts",
+      "target": "core/protected-documents/protected-document-storage.ts",
+      "changed": false
+    },
+    {
+      "source": "core/network-requests/index.ts",
+      "target": "core/network-requests/index.ts",
+      "changed": false
+    },
+    {
+      "source": "core/network-requests/network-request-registry.ts",
+      "target": "core/network-requests/network-request-registry.ts",
+      "changed": false
+    },
+    {
+      "source": "core/network-requests/verified-network-invocation.ts",
+      "target": "core/network-requests/verified-network-invocation.ts",
+      "changed": false
+    },
+    {
+      "source": "core/network-policy/index.ts",
+      "target": "core/network-policy/index.ts",
+      "changed": false
+    },
+    {
+      "source": "core/network-policy/module-network-policy.service.ts",
+      "target": "core/network-policy/module-network-policy.service.ts",
+      "changed": false
+    },
+    {
+      "source": "core/modules/index.ts",
+      "target": "core/modules/index.ts",
+      "changed": false
+    },
+    {
+      "source": "core/modules/system/index.ts",
+      "target": "core/modules/system/index.ts",
+      "changed": false
+    },
+    {
+      "source": "core/modules/platform/index.ts",
+      "target": "core/modules/platform/index.ts",
+      "changed": false
+    },
+    {
+      "source": "core/modules/organization/index.ts",
+      "target": "core/modules/organization/index.ts",
+      "changed": false
+    },
+    {
+      "source": "core/modules/organization/contacts/access.ts",
+      "target": "core/modules/organization/contacts/access.ts",
+      "changed": false
+    },
+    {
+      "source": "core/modules/organization/contacts/contracts.ts",
+      "target": "core/modules/organization/contacts/contracts.ts",
+      "changed": false
+    },
+    {
+      "source": "core/modules/organization/contacts/csv.ts",
+      "target": "core/modules/organization/contacts/csv.ts",
+      "changed": false
+    },
+    {
+      "source": "core/modules/organization/contacts/index.ts",
+      "target": "core/modules/organization/contacts/index.ts",
+      "changed": false
+    },
+    {
+      "source": "core/modules/organization/contacts/routes.ts",
+      "target": "core/modules/organization/contacts/routes.ts",
+      "changed": true
+    },
+    {
+      "source": "core/modules/organization/contacts/service.ts",
+      "target": "core/modules/organization/contacts/service.ts",
+      "changed": false
+    },
+    {
+      "source": "core/modules/identity/index.ts",
+      "target": "core/modules/identity/index.ts",
+      "changed": false
+    },
+    {
+      "source": "core/modules/identity/local-password-policy.ts",
+      "target": "core/modules/identity/local-password-policy.ts",
+      "changed": false
+    },
+    {
+      "source": "core/modules/governance/index.ts",
+      "target": "core/modules/governance/index.ts",
+      "changed": false
+    },
+    {
+      "source": "core/modules/authorization/index.ts",
+      "target": "core/modules/authorization/index.ts",
+      "changed": false
+    },
+    {
+      "source": "core/module-settings/index.ts",
+      "target": "core/module-settings/index.ts",
+      "changed": false
+    },
+    {
+      "source": "core/module-settings/module-settings-runtime.ts",
+      "target": "core/module-settings/module-settings-runtime.ts",
+      "changed": false
+    },
+    {
+      "source": "core/module-services/MODULE-SERVICES.md",
+      "target": "core/module-services/MODULE-SERVICES.md",
+      "changed": false
+    },
+    {
+      "source": "core/module-services/module-services-runtime.ts",
+      "target": "core/module-services/module-services-runtime.ts",
+      "changed": true
+    },
+    {
+      "source": "core/media/index.ts",
+      "target": "core/media/index.ts",
+      "changed": false
+    },
+    {
+      "source": "core/media/media.routes.ts",
+      "target": "core/media/media.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "core/media/module-media-runtime.ts",
+      "target": "core/media/module-media-runtime.ts",
+      "changed": false
+    },
+    {
+      "source": "core/matrix-manager/protocol.ts",
+      "target": "core/matrix-manager/protocol.ts",
+      "changed": false
+    },
+    {
+      "source": "core/matrix-manager/service.ts",
+      "target": "core/matrix-manager/service.ts",
+      "changed": false
+    },
+    {
+      "source": "core/logger/clientLog.routes.ts",
+      "target": "core/logger/clientLog.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "core/logger/coreLogStorage.ts",
+      "target": "core/logger/coreLogStorage.ts",
+      "changed": false
+    },
+    {
+      "source": "core/logger/diagnostic-context.ts",
+      "target": "core/logger/diagnostic-context.ts",
+      "changed": false
+    },
+    {
+      "source": "core/logger/diagnostic-journal.ts",
+      "target": "core/logger/diagnostic-journal.ts",
+      "changed": false
+    },
+    {
+      "source": "core/logger/diagnostic-serialization.ts",
+      "target": "core/logger/diagnostic-serialization.ts",
+      "changed": false
+    },
+    {
+      "source": "core/logger/error-window.ts",
+      "target": "core/logger/error-window.ts",
+      "changed": false
+    },
+    {
+      "source": "core/logger/errorLogger.ts",
+      "target": "core/logger/errorLogger.ts",
+      "changed": false
+    },
+    {
+      "source": "core/logger/http-log-context.ts",
+      "target": "core/logger/http-log-context.ts",
+      "changed": false
+    },
+    {
+      "source": "core/logger/logger.ts",
+      "target": "core/logger/logger.ts",
+      "changed": false
+    },
+    {
+      "source": "core/logger/media-diagnostics.ts",
+      "target": "core/logger/media-diagnostics.ts",
+      "changed": false
+    },
+    {
+      "source": "core/logger/operation-report.routes.ts",
+      "target": "core/logger/operation-report.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "core/logger/requestLogger.ts",
+      "target": "core/logger/requestLogger.ts",
+      "changed": true
+    },
+    {
+      "source": "core/logger/factory/createLogger.ts",
+      "target": "core/logger/factory/createLogger.ts",
+      "changed": false
+    },
+    {
+      "source": "core/logger/core/loggerLabels.ts",
+      "target": "core/logger/core/loggerLabels.ts",
+      "changed": false
+    },
+    {
+      "source": "core/instance-identity/core-instance-id.ts",
+      "target": "core/instance-identity/core-instance-id.ts",
+      "changed": false
+    },
+    {
+      "source": "core/instance-identity/index.ts",
+      "target": "core/instance-identity/index.ts",
+      "changed": false
+    },
+    {
+      "source": "core/instance-identity/module-instance-identity-runtime.ts",
+      "target": "core/instance-identity/module-instance-identity-runtime.ts",
+      "changed": false
+    },
+    {
+      "source": "core/hub/hub-installation-policy.ts",
+      "target": "core/hub/hub-installation-policy.ts",
+      "changed": true
+    },
+    {
+      "source": "core/hub/hub-inventory-contract.ts",
+      "target": "core/hub/hub-inventory-contract.ts",
+      "changed": false
+    },
+    {
+      "source": "core/hub/hub-inventory-registry.ts",
+      "target": "core/hub/hub-inventory-registry.ts",
+      "changed": false
+    },
+    {
+      "source": "core/hub/hub-products-contract.ts",
+      "target": "core/hub/hub-products-contract.ts",
+      "changed": false
+    },
+    {
+      "source": "core/hub/hub-products-registry.ts",
+      "target": "core/hub/hub-products-registry.ts",
+      "changed": false
+    },
+    {
+      "source": "core/hub/hub-storage-readiness.ts",
+      "target": "core/hub/hub-storage-readiness.ts",
+      "changed": false
+    },
+    {
+      "source": "core/hub/hub-tree-registry.ts",
+      "target": "core/hub/hub-tree-registry.ts",
+      "changed": false
+    },
+    {
+      "source": "core/hub/inventory-profile-grants.ts",
+      "target": "core/hub/inventory-profile-grants.ts",
+      "changed": false
+    },
+    {
+      "source": "core/hub/shared-inventory-mode.ts",
+      "target": "core/hub/shared-inventory-mode.ts",
+      "changed": true
+    },
+    {
+      "source": "core/hub/shared-inventory-removal.ts",
+      "target": "core/hub/shared-inventory-removal.ts",
+      "changed": false
+    },
+    {
+      "source": "core/http/PUBLIC-WEB.md",
+      "target": "core/http/PUBLIC-WEB.md",
+      "changed": false
+    },
+    {
+      "source": "core/http/auth-ingress.ts",
+      "target": "core/http/auth-ingress.ts",
+      "changed": true
+    },
+    {
+      "source": "core/http/browser-origin.ts",
+      "target": "core/http/browser-origin.ts",
+      "changed": true
+    },
+    {
+      "source": "core/http/express-runtime.ts",
+      "target": "core/http/http-runtime.ts",
+      "changed": true
+    },
+    {
+      "source": "core/http/http.ts",
+      "target": "core/http/http.ts",
+      "changed": false
+    },
+    {
+      "source": "core/http/public-web.ts",
+      "target": "core/http/public-web.ts",
+      "changed": false
+    },
+    {
+      "source": "core/http/route-param.ts",
+      "target": "core/http/route-param.ts",
+      "changed": false
+    },
+    {
+      "source": "core/http/middleware/errorHandler.ts",
+      "target": "core/http/middleware/errorHandler.ts",
+      "changed": true
+    },
+    {
+      "source": "core/http/middleware/index.ts",
+      "target": "core/http/middleware/index.ts",
+      "changed": false
+    },
+    {
+      "source": "core/http/middleware/notFound.ts",
+      "target": "core/http/middleware/notFound.ts",
+      "changed": true
+    },
+    {
+      "source": "core/http/middleware/requireAuth.ts",
+      "target": "core/http/middleware/requireAuth.ts",
+      "changed": true
+    },
+    {
+      "source": "core/http/middleware/requirePermission.ts",
+      "target": "core/http/middleware/requirePermission.ts",
+      "changed": true
+    },
+    {
+      "source": "core/http/middleware/validate.ts",
+      "target": "core/http/middleware/validate.ts",
+      "changed": true
+    },
+    {
+      "source": "core/files/MODULE-FILES.md",
+      "target": "core/files/MODULE-FILES.md",
+      "changed": false
+    },
+    {
+      "source": "core/files/module-files-runtime.ts",
+      "target": "core/files/module-files-runtime.ts",
+      "changed": false
+    },
+    {
+      "source": "core/event-bus/event-bus.ts",
+      "target": "core/event-bus/event-bus.ts",
+      "changed": false
+    },
+    {
+      "source": "core/errors/errors.ts",
+      "target": "core/errors/errors.ts",
+      "changed": false
+    },
+    {
+      "source": "core/errors/login-error.ts",
+      "target": "core/errors/login-error.ts",
+      "changed": false
+    },
+    {
+      "source": "core/domain-messages/domain-message-runtime.ts",
+      "target": "core/domain-messages/domain-message-runtime.ts",
+      "changed": true
+    },
+    {
+      "source": "core/domain-messages/index.ts",
+      "target": "core/domain-messages/index.ts",
+      "changed": false
+    },
+    {
+      "source": "core/database/data-domain-routing.ts",
+      "target": "core/database/data-domain-routing.ts",
+      "changed": false
+    },
+    {
+      "source": "core/database/data-domains.ts",
+      "target": "core/database/data-domains.ts",
+      "changed": false
+    },
+    {
+      "source": "core/database/database-context.ts",
+      "target": "core/database/database-context.ts",
+      "changed": true
+    },
+    {
+      "source": "core/database/database-routing.ts",
+      "target": "core/database/database-routing.ts",
+      "changed": true
+    },
+    {
+      "source": "core/database/database.ts",
+      "target": "core/database/database.ts",
+      "changed": true
+    },
+    {
+      "source": "core/database/json-emergency-store.ts",
+      "target": "core/database/json-emergency-store.ts",
+      "changed": false
+    },
+    {
+      "source": "core/database/prisma-client-runtime.ts",
+      "target": "core/database/prisma-client-runtime.ts",
+      "changed": false
+    },
+    {
+      "source": "core/database/prisma.ts",
+      "target": "core/database/prisma.ts",
+      "changed": true
+    },
+    {
+      "source": "core/database/sync-policy.ts",
+      "target": "core/database/sync-policy.ts",
+      "changed": false
+    },
+    {
+      "source": "core/database/transactions.ts",
+      "target": "core/database/transactions.ts",
+      "changed": false
+    },
+    {
+      "source": "core/data-adapters/data-adapter-registry.ts",
+      "target": "core/data-adapters/data-adapter-registry.ts",
+      "changed": false
+    },
+    {
+      "source": "core/data-adapters/index.ts",
+      "target": "core/data-adapters/index.ts",
+      "changed": false
+    },
+    {
+      "source": "core/customer-access/module-customer-access.ts",
+      "target": "core/customer-access/module-customer-access.ts",
+      "changed": true
+    },
+    {
+      "source": "core/config/auth.config.ts",
+      "target": "core/config/auth.config.ts",
+      "changed": false
+    },
+    {
+      "source": "core/config/config.ts",
+      "target": "core/config/config.ts",
+      "changed": false
+    },
+    {
+      "source": "core/config/env.ts",
+      "target": "core/config/env.ts",
+      "changed": true
+    },
+    {
+      "source": "core/branding/branding-media-reference.ts",
+      "target": "core/branding/branding-media-reference.ts",
+      "changed": false
+    },
+    {
+      "source": "core/branding/branding-replication.ts",
+      "target": "core/branding/branding-replication.ts",
+      "changed": false
+    },
+    {
+      "source": "core/branding/branding-snapshot.ts",
+      "target": "core/branding/branding-snapshot.ts",
+      "changed": false
+    },
+    {
+      "source": "core/branding/branding.routes.ts",
+      "target": "core/branding/branding.routes.ts",
+      "changed": true
+    },
+    {
+      "source": "core/branding/branding.service.ts",
+      "target": "core/branding/branding.service.ts",
+      "changed": false
+    },
+    {
+      "source": "core/branding/index.ts",
+      "target": "core/branding/index.ts",
+      "changed": false
+    },
+    {
+      "source": "core/archive/index.ts",
+      "target": "core/archive/index.ts",
+      "changed": false
+    },
+    {
+      "source": "core/archive/module-archive-runtime.ts",
+      "target": "core/archive/module-archive-runtime.ts",
+      "changed": false
+    }
+  ]
+}

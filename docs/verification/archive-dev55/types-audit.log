@@ -1,0 +1,11 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV55 types:audit
+> node tools/audit-types.ts
+
+{"name":"backend","sourceFiles":506,"javaScriptFiles":14,"declarationFiles":6,"filesOutsideConfiguredProgram":[],"explicitAny":571,"anyCasts":83,"inferredAnyDeclarations":1121,"noCheckFiles":[],"strict":true,"checkJs":false,"diagnosticsWhenCheckingEveryBackendTsFile":0,"configuredDiagnostics":0}
+{"name":"frontend","sourceFiles":273,"javaScriptFiles":255,"declarationFiles":0,"filesOutsideConfiguredProgram":[],"explicitAny":0,"anyCasts":0,"inferredAnyDeclarations":630,"noCheckFiles":[],"strict":true,"checkJs":false,"diagnosticsWhenCheckingEveryBackendTsFile":null,"configuredDiagnostics":0}
+{"name":"api","sourceFiles":3,"javaScriptFiles":0,"declarationFiles":0,"filesOutsideConfiguredProgram":[],"explicitAny":0,"anyCasts":0,"inferredAnyDeclarations":0,"noCheckFiles":[],"strict":true,"checkJs":false,"diagnosticsWhenCheckingEveryBackendTsFile":null,"configuredDiagnostics":0}
+{"name":"transport","sourceFiles":1,"javaScriptFiles":0,"declarationFiles":0,"filesOutsideConfiguredProgram":[],"explicitAny":7,"anyCasts":0,"inferredAnyDeclarations":10,"noCheckFiles":[],"strict":true,"checkJs":false,"diagnosticsWhenCheckingEveryBackendTsFile":null,"configuredDiagnostics":0}
+{"name":"contracts","sourceFiles":1,"javaScriptFiles":0,"declarationFiles":0,"filesOutsideConfiguredProgram":[],"explicitAny":0,"anyCasts":0,"inferredAnyDeclarations":0,"noCheckFiles":[],"strict":true,"checkJs":false,"diagnosticsWhenCheckingEveryBackendTsFile":null,"configuredDiagnostics":0}
+{"fullyTyped":false,"typescriptSourceCoverageComplete":true,"totalExplicitAny":578}

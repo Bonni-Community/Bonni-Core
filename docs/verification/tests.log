@@ -1,0 +1,60 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV23 test
+> node --import tsx --test tests/*.test.ts && npm test -w @bonni/core-frontend-x
+
+✔ native Nest method routes use Fastify and preserve HTTP 200 on existing POST handlers (147.091304ms)
+✔ nested groups preserve verified asynchronous request context and explicit parameter inheritance (15.360384ms)
+✔ guards on root mounts execute before the bounded parser and stop the handler (18.675886ms)
+✔ original origin guard rejects foreign websites and exposes only approved origins to CORS (11.050906ms)
+✔ bounded JSON rejects chunked excess, malformed JSON, compressed JSON and prototype pollution (17.445656ms)
+✔ raw binary uploads are preserved and do not pass through the JSON parser (8.917253ms)
+✔ original authentication rate limits run on native requests before credential work (22.317385ms)
+✔ native static files reject traversal and escaping symbolic links (44.213751ms)
+✔ protected cookies keep HttpOnly, SameSite Strict and independent paths (14.291805ms)
+✔ x has a separate local development port and ignores production Core variables (1.111898ms)
+✔ invalid ports fail before binding (0.475491ms)
+✔ development entry binds to loopback independently of production Core variables (0.186124ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 733.137067
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-frontend-x@0.1.22-x-DEV23 test
+> node --test
+
+✔ live search changes the large plus into a clear button and restores the list (78.700724ms)
+✔ the contact view shows filled first and last names below its group, with only edit on the right (10.154166ms)
+✔ field changes stay in the draft until saving and cancel does not change the group template (26.773783ms)
+✔ saving sends contact values and the shared template in one request after the group-wide notice (22.742947ms)
+✔ deleting the last contact explicitly names the group and uses the confirmed revisions (15.421984ms)
+✔ the large plus offers both manual contact creation and CSV import, while search keeps its clear action (6.598418ms)
+✔ CSV import previews a selected file and sends only the explicitly selected, valid rows (18.120399ms)
+✔ QR is created against selected existing identity and shown as downloadable image (90.591578ms)
+✔ rapid duplicate submits create one credential (28.074219ms)
+✔ changing identity never displays an old delayed QR against the new person (32.530874ms)
+✔ failure retains user form without fabricating a QR (26.760213ms)
+✔ revocation targets correct identity and removes its visible QR (34.288032ms)
+✔ personal identity does not require membership or login account (25.145706ms)
+✔ a technical account without a Person has no code issuance (11.998653ms)
+✔ manual or keyboard-scanner code is passed once, without interpreting a role (24.948216ms)
+✔ camera feature detection provides usable fallback without runtime exception (18.638072ms)
+✔ registry new person remains selected after list refresh and has no exclusive category field (31.166623ms)
+✔ existing QR is retrieved rather than replaced when displayed again (31.405475ms)
+✔ token change clears a pending creation and never reloads an old session into the new view (38.316716ms)
+✔ pagination uses the submitted filter even when a new search is still being typed (27.441878ms)
+✔ QR expiry does not silently shift an impossible local clock time at the spring DST transition (23.751723ms)
+✔ a stale camera error cannot close a newer active camera session (138.863019ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1312.739078

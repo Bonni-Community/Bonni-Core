@@ -1,0 +1,48 @@
+{
+  "key": "addon.messenger",
+  "kind": "addon",
+  "name": "Bonni Messenger",
+  "version": "0.0.1+a-DEV.3",
+  "description": "Matrix-Messenger direkt in Bonni Core oder als eigenständige Browseranwendung.",
+  "frontend": {
+    "entry": "frontend/src/matrix/browser.mjs",
+    "runtimeEntry": "/feature-modules/messenger/index.html",
+    "integration": "iframe",
+    "publicRoot": "frontend/dist",
+    "mountPath": "/feature-modules/messenger"
+  },
+  "permissions": {
+    "provides": [
+      "addon.messenger.access"
+    ],
+    "requires": []
+  },
+  "installation": {
+    "installable": true,
+    "autoInstall": true
+  },
+  "metadata": {
+    "requiresAuth": true,
+    "shellContribution": {
+      "slot": "chat-dock",
+      "audience": "authenticated",
+      "icon": "message-circle",
+      "defaultOpen": false
+    },
+    "database": {
+      "mode": "none"
+    },
+    "store": {
+      "extensionType": "addon",
+      "defaultLanguage": "de",
+      "fallbackLanguage": "de",
+      "shortDescription": "Matrix-Messenger mit Bonni-Core-Einbettung.",
+      "support": {
+        "scope": "extension",
+        "extensionKey": "addon.messenger",
+        "independentlySupported": true
+      }
+    },
+    "dataClassification": "confidential"
+  }
+}

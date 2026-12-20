@@ -1,0 +1,31 @@
+// Immutable account commands/results. Notebook corrections never write here.
+model StueberlAccountOperation {
+  operationId String @id
+  requestHash String
+  memberId String
+  receivableExternalId String
+  owner String
+  kind String
+  amountCents Int
+  creditDeltaCents Int @default(0)
+  occurredAt DateTime
+  reason String
+  actorAccountId String
+  command Json
+  result Json?
+  status String @default("PENDING")
+  error String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([memberId, owner, createdAt])
+  @@index([receivableExternalId, status])
+}
+
+model StueberlLocalAccountCredit {
+  reservedCents Int @default(0)
+  memberId String @id
+  balanceCents Int @default(0)
+  revision Int @default(0)
+  lastOperationId String?
+  updatedAt DateTime @updatedAt
+}

@@ -1,0 +1,267 @@
+{
+  "source": "Core DEV56 actual components; generated index fixtures and a simulated copy-reference response; no live storage",
+  "pageErrors": [],
+  "blockedRequests": [],
+  "requests": [
+    {
+      "route": "/api/system/explorer/workspace/connections",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace/nextcloud-connections",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace/transfer-connections",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace/webdav-connections",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace/usb-connections",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace/cloud-connections",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace/document-archive?path=",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace/document-archive/uploads/c8a98407-8fbe-4170-8c23-489dc81edf80",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace/document-archive/files",
+      "method": "POST"
+    },
+    {
+      "route": "/api/system/explorer/workspace/document-archive?path=",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace/document-archive/uploads/edafc3ae-f726-461e-bdb1-4a2a55729252",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace/document-archive/files",
+      "method": "POST"
+    },
+    {
+      "route": "/api/system/explorer/workspace/document-archive?path=",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace/document-archive?path=documents",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace/document-archive?path=documents%2Fy-2026",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace/files/3b1f5a46-f0a0-4b9d-9cb9-8c6824b5519a/download",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace/connections",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace/nextcloud-connections",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace/transfer-connections",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace/webdav-connections",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace/usb-connections",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace/cloud-connections",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace/folders/caaaaaaaaaaaaaaaaaaaaaaa2",
+      "method": "GET"
+    },
+    {
+      "route": "/api/system/explorer/workspace/file-references",
+      "method": "POST"
+    },
+    {
+      "route": "/api/system/explorer/workspace/folders/caaaaaaaaaaaaaaaaaaaaaaa2",
+      "method": "GET"
+    }
+  ],
+  "checks": [
+    "Bonni-Arbeitsplatz switches all three views",
+    "Compact tree expands one branch only, with small rows and toggles and unchanged rightpane",
+    "USB views preserve selection without file or network changes",
+    "File categories render distinct local SVG icons in the actual file browser",
+    "XP list arranges compact names top-to-bottom, then the next column",
+    "XP tiles place the icon on the left and file metadata on the right",
+    "Details columns, checked radio and keyboard switching work",
+    "Account-scoped view choice survives reopening the desktop",
+    "Fresh document archive is empty, picker and file drop use dedicated upload API, and generated index shows only matching populated content folders",
+    "Actual archive UI blocks managed folder changes and copies an uploaded UUID file to an own Bonni folder using a synthetic reference response",
+    "Example storage uses the same three views with original selection controls"
+  ],
+  "listGeometry": [
+    {
+      "x": 228,
+      "y": 260,
+      "w": 220,
+      "h": 21
+    },
+    {
+      "x": 228,
+      "y": 281,
+      "w": 220,
+      "h": 21
+    },
+    {
+      "x": 228,
+      "y": 302,
+      "w": 220,
+      "h": 21
+    },
+    {
+      "x": 228,
+      "y": 323,
+      "w": 220,
+      "h": 21
+    },
+    {
+      "x": 228,
+      "y": 344,
+      "w": 220,
+      "h": 21
+    },
+    {
+      "x": 228,
+      "y": 365,
+      "w": 220,
+      "h": 21
+    },
+    {
+      "x": 228,
+      "y": 386,
+      "w": 220,
+      "h": 21
+    },
+    {
+      "x": 228,
+      "y": 407,
+      "w": 220,
+      "h": 21
+    },
+    {
+      "x": 228,
+      "y": 428,
+      "w": 220,
+      "h": 21
+    },
+    {
+      "x": 228,
+      "y": 449,
+      "w": 220,
+      "h": 21
+    },
+    {
+      "x": 228,
+      "y": 470,
+      "w": 220,
+      "h": 21
+    },
+    {
+      "x": 228,
+      "y": 491,
+      "w": 220,
+      "h": 21
+    },
+    {
+      "x": 228,
+      "y": 512,
+      "w": 220,
+      "h": 21
+    },
+    {
+      "x": 228,
+      "y": 533,
+      "w": 220,
+      "h": 21
+    },
+    {
+      "x": 458,
+      "y": 260,
+      "w": 220,
+      "h": 21
+    },
+    {
+      "x": 458,
+      "y": 281,
+      "w": 220,
+      "h": 21
+    },
+    {
+      "x": 458,
+      "y": 302,
+      "w": 220,
+      "h": 21
+    },
+    {
+      "x": 458,
+      "y": 323,
+      "w": 220,
+      "h": 21
+    },
+    {
+      "x": 458,
+      "y": 344,
+      "w": 220,
+      "h": 21
+    }
+  ],
+  "tileGeometry": {
+    "icon": {
+      "x": 232,
+      "y": 342.4375,
+      "w": 48,
+      "h": 48
+    },
+    "name": {
+      "x": 288,
+      "y": 339
+    },
+    "button": {
+      "w": 339,
+      "h": 68
+    }
+  },
+  "unapprovedApiRoutes": [],
+  "previewAdapterRequests": [],
+  "ok": true
+}

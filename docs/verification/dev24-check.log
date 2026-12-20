@@ -1,0 +1,125 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV24 typecheck
+> tsc -b packages/contracts packages/http apps/api && tsc -p tsconfig.tests.json
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV24 test
+> node --import tsx --test tests/*.test.ts && npm test -w @bonni/core-frontend-x
+
+✔ native Nest method routes use Fastify and preserve HTTP 200 on existing POST handlers (148.10546ms)
+✔ nested groups preserve verified asynchronous request context and explicit parameter inheritance (20.52635ms)
+✔ guards on root mounts execute before the bounded parser and stop the handler (16.016053ms)
+✔ original origin guard rejects foreign websites and exposes only approved origins to CORS (13.988806ms)
+✔ bounded JSON rejects chunked excess, malformed JSON, compressed JSON and prototype pollution (14.765721ms)
+✔ raw binary uploads are preserved and do not pass through the JSON parser (8.355414ms)
+✔ original authentication rate limits run on native requests before credential work (19.557153ms)
+✔ native static files reject traversal and escaping symbolic links (15.180082ms)
+✔ protected cookies keep HttpOnly, SameSite Strict and independent paths (8.94674ms)
+✔ x has a separate local development port and ignores production Core variables (2.121887ms)
+✔ invalid ports fail before binding (0.708864ms)
+✔ development entry binds to loopback independently of production Core variables (0.266473ms)
+✔ Web bridge signs the exact destination, method, site, nonce and request body (9.846876ms)
+✔ Web bridge rejects forged or replayed response signatures (6.057377ms)
+✔ Web bridge rejects redirects and non-JSON responses without following destinations (0.794411ms)
+✔ Web bridge rejects oversized and malformed signed responses (3.655768ms)
+✔ Web bridge accepts HTTPS configuration and rejects credentials, queries and loopback (0.279532ms)
+✔ Orders are acknowledged after durable storage; duplicates remain idempotent (4.086042ms)
+✔ Orders are never acknowledged on local storage failure (0.275606ms)
+✔ Orders reject acknowledgements for another event (0.506276ms)
+✔ Matrix manager signs requests and verifies signed responses for its installation (1.09265ms)
+✔ Matrix manager rejects forged responses and signed responses for a different installation (0.82108ms)
+✔ Matrix manager keeps status, lifecycle, configuration and update grants separate (0.374793ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 823.504667
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-frontend-x@0.1.22-x-DEV24 test
+> node --test
+
+✔ live search changes the large plus into a clear button and restores the list (70.365081ms)
+✔ the contact view shows filled first and last names below its group, with only edit on the right (7.998487ms)
+✔ field changes stay in the draft until saving and cancel does not change the group template (20.679417ms)
+✔ saving sends contact values and the shared template in one request after the group-wide notice (20.494664ms)
+✔ deleting the last contact explicitly names the group and uses the confirmed revisions (29.168082ms)
+✔ the large plus offers both manual contact creation and CSV import, while search keeps its clear action (5.917902ms)
+✔ CSV import previews a selected file and sends only the explicitly selected, valid rows (24.502771ms)
+✔ QR is created against selected existing identity and shown as downloadable image (112.630754ms)
+✔ rapid duplicate submits create one credential (30.3989ms)
+✔ changing identity never displays an old delayed QR against the new person (36.10501ms)
+✔ failure retains user form without fabricating a QR (28.776109ms)
+✔ revocation targets correct identity and removes its visible QR (35.385444ms)
+✔ personal identity does not require membership or login account (27.239945ms)
+✔ a technical account without a Person has no code issuance (11.815263ms)
+✔ manual or keyboard-scanner code is passed once, without interpreting a role (23.994642ms)
+✔ camera feature detection provides usable fallback without runtime exception (19.595449ms)
+✔ registry new person remains selected after list refresh and has no exclusive category field (40.812983ms)
+✔ existing QR is retrieved rather than replaced when displayed again (34.319794ms)
+✔ token change clears a pending creation and never reloads an old session into the new view (39.794287ms)
+✔ pagination uses the submitted filter even when a new search is still being typed (27.788478ms)
+✔ QR expiry does not silently shift an impossible local clock time at the spring DST transition (28.042318ms)
+✔ a stale camera error cannot close a newer active camera session (143.709691ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1317.706977
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV24 test:integration
+> node tools/test-integration.ts
+
+Disposable PostgreSQL ready.
+database-bootstrap: passed
+backend-regressions: passed
+full-core-http: passed
+rights-integrations-http: passed
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV24 verify:baseline
+> node tools/verify-baseline.ts
+
+{
+  "branch": "x",
+  "baselineCommit": "4e6b5fc33834d8944d944cd0505bd5d03583040f",
+  "referenceFiles": 1727,
+  "referenceMatches": true,
+  "legacyRuntimeImports": false,
+  "expressInstalled": false
+}
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV24 inventory
+> node tools/inventory.ts
+
+{"sourceFiles":431,"expressImportFiles":96,"routeOrControllerFiles":66,"inventoryMatches":true}
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV24 sync:check
+> node tools/check-typescript-sync.ts
+
+{
+  "sourceBranch": "main",
+  "targetBranch": "x",
+  "reviewedMainCommit": "d612daec7cfe7feb045c740be7a56a39116b2111",
+  "pendingNewCommits": 0,
+  "initialMigrationComplete": true,
+  "scope": "committed-local-main-changes-since-review"
+}
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV24 verify:port
+> node tools/verify-port.ts
+
+{"release":"Bonni-Core-0.1.22-x-DEV24","mappedSourceFiles":451,"changedSourceFiles":103,"expressRuntimeInstalled":false}
+{"requiredOriginalRuntimeResources":1239,"deliveryTracked":true}

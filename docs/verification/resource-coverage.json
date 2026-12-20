@@ -1,0 +1,10 @@
+{
+  "checkedOriginalResources": 1239,
+  "addedOriginalResources": 11,
+  "regeneratedTrees": [
+    "apps/backend/public/system",
+    "apps/frontend/dist",
+    "apps/backend/prisma/domains/assembled"
+  ],
+  "lockfile": "root package-lock.json"
+}

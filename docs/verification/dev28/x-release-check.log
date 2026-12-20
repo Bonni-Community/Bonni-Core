@@ -1,0 +1,50 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV28 verify:baseline
+> node tools/verify-baseline.ts
+
+{
+  "branch": "x",
+  "baselineCommit": "4e6b5fc33834d8944d944cd0505bd5d03583040f",
+  "referenceFiles": 1727,
+  "referenceMatches": true,
+  "legacyRuntimeImports": false,
+  "expressInstalled": false
+}
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV28 inventory
+> node tools/inventory.ts
+
+{"sourceFiles":431,"expressImportFiles":96,"routeOrControllerFiles":66,"inventoryMatches":true}
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV28 sync:check
+> node tools/check-typescript-sync.ts
+
+{
+  "sourceBranch": "main",
+  "targetBranch": "x",
+  "reviewedMainCommit": "014a8256bda8f64e1a4ef1d58660bfdabc27ef90",
+  "pendingNewCommits": 0,
+  "initialMigrationComplete": true,
+  "scope": "committed-local-main-changes-since-review"
+}
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV28 verify:port
+> node tools/verify-port.ts
+
+{"release":"Bonni-Core-0.1.22-x-DEV28","mappedSourceFiles":451,"changedSourceFiles":111,"expressRuntimeInstalled":false}
+{"requiredOriginalRuntimeResources":1239,"deliveryTracked":true}
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV28 types:audit
+> node tools/audit-types.ts
+
+{"name":"backend","sourceFiles":448,"javaScriptFiles":14,"declarationFiles":6,"filesOutsideConfiguredProgram":[],"explicitAny":528,"anyCasts":83,"inferredAnyDeclarations":917,"noCheckFiles":[],"strict":true,"checkJs":false,"diagnosticsWhenCheckingEveryBackendTsFile":0,"configuredDiagnostics":0}
+{"name":"frontend","sourceFiles":194,"javaScriptFiles":191,"declarationFiles":0,"filesOutsideConfiguredProgram":[],"explicitAny":0,"anyCasts":0,"inferredAnyDeclarations":196,"noCheckFiles":[],"strict":true,"checkJs":false,"diagnosticsWhenCheckingEveryBackendTsFile":null,"configuredDiagnostics":0}
+{"name":"api","sourceFiles":3,"javaScriptFiles":0,"declarationFiles":0,"filesOutsideConfiguredProgram":[],"explicitAny":0,"anyCasts":0,"inferredAnyDeclarations":0,"noCheckFiles":[],"strict":true,"checkJs":false,"diagnosticsWhenCheckingEveryBackendTsFile":null,"configuredDiagnostics":0}
+{"name":"transport","sourceFiles":1,"javaScriptFiles":0,"declarationFiles":0,"filesOutsideConfiguredProgram":[],"explicitAny":7,"anyCasts":0,"inferredAnyDeclarations":10,"noCheckFiles":[],"strict":true,"checkJs":false,"diagnosticsWhenCheckingEveryBackendTsFile":null,"configuredDiagnostics":0}
+{"name":"contracts","sourceFiles":1,"javaScriptFiles":0,"declarationFiles":0,"filesOutsideConfiguredProgram":[],"explicitAny":0,"anyCasts":0,"inferredAnyDeclarations":0,"noCheckFiles":[],"strict":true,"checkJs":false,"diagnosticsWhenCheckingEveryBackendTsFile":null,"configuredDiagnostics":0}
+{"fullyTyped":false,"typescriptSourceCoverageComplete":true,"totalExplicitAny":535}

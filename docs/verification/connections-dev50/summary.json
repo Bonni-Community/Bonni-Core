@@ -1,0 +1,21 @@
+{
+  "version": "0.1.22-x-DEV50",
+  "date": "2026-12-19",
+  "scope": "One combined FTP / SFTP preview card and protocol selection",
+  "buildExitCode": 0,
+  "frontendTests": {
+    "passed": 186,
+    "failed": 0,
+    "skipped": 0
+  },
+  "workspaceTypesExitCode": 0,
+  "independentSourceReview": "passed",
+  "unchangedBackendSourceFiles": 473,
+  "unchangedFrozenReferenceFiles": 1727,
+  "providers": 12,
+  "ftpFtpsSftpPreviewOnly": true,
+  "productionInstalled": false,
+  "liveConnectionsTested": false,
+  "mainBaselineAdvanced": false,
+  "backendIntegrationRerun": false
+}

@@ -1,0 +1,65 @@
+signed
+CORE_SIGNED_BOOT_OK
+
+changedDistBlocked
+file://[integrity-test-runtime]/apps/backend/dist/system/integrity/core-integrity.js:75
+    throw new CoreIntegrityError(`INTEGRITY_${code}`, message);
+          ^
+
+CoreIntegrityError: INTEGRITY_MISMATCH: Protected Core file differs: packages/contracts/dist/index.js.
+    at fail (file://[integrity-test-runtime]/apps/backend/dist/system/integrity/core-integrity.js:75:11)
+    at file://[integrity-test-runtime]/apps/backend/dist/system/integrity/core-integrity.js:548:21
+    at withFilesystemErrors (file://[integrity-test-runtime]/apps/backend/dist/system/integrity/core-integrity.js:433:16)
+    at verifyCoreIntegritySync (file://[integrity-test-runtime]/apps/backend/dist/system/integrity/core-integrity.js:495:12)
+    at file://[integrity-test-runtime]/apps/backend/dist/system/integrity/core-integrity-bootstrap.js:9:53
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async file://[integrity-test-runtime]/[eval1]:1:1 {
+  code: 'INTEGRITY_MISMATCH'
+}
+
+Node.js v24.24.0
+
+testEnvironmentBlocked
+file://[integrity-test-runtime]/apps/backend/dist/system/integrity/core-integrity.js:75
+    throw new CoreIntegrityError(`INTEGRITY_${code}`, message);
+          ^
+
+CoreIntegrityError: INTEGRITY_MISMATCH: Protected Core file differs: packages/contracts/dist/index.js.
+    at fail (file://[integrity-test-runtime]/apps/backend/dist/system/integrity/core-integrity.js:75:11)
+    at file://[integrity-test-runtime]/apps/backend/dist/system/integrity/core-integrity.js:548:21
+    at withFilesystemErrors (file://[integrity-test-runtime]/apps/backend/dist/system/integrity/core-integrity.js:433:16)
+    at verifyCoreIntegritySync (file://[integrity-test-runtime]/apps/backend/dist/system/integrity/core-integrity.js:495:12)
+    at file://[integrity-test-runtime]/apps/backend/dist/system/integrity/core-integrity-bootstrap.js:9:53
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async file://[integrity-test-runtime]/[eval1]:1:1 {
+  code: 'INTEGRITY_MISMATCH'
+}
+
+Node.js v24.24.0
+
+restored
+CORE_SIGNED_BOOT_OK
+
+unsignedPendingBlocked
+file://[integrity-test-runtime]/apps/backend/dist/system/integrity/core-integrity.js:75
+    throw new CoreIntegrityError(`INTEGRITY_${code}`, message);
+          ^
+
+CoreIntegrityError: INTEGRITY_MANIFEST_MISSING: A signed Core integrity manifest is required before startup.
+    at fail (file://[integrity-test-runtime]/apps/backend/dist/system/integrity/core-integrity.js:75:11)
+    at file://[integrity-test-runtime]/apps/backend/dist/system/integrity/core-integrity.js:504:17
+    at withFilesystemErrors (file://[integrity-test-runtime]/apps/backend/dist/system/integrity/core-integrity.js:433:16)
+    at verifyCoreIntegritySync (file://[integrity-test-runtime]/apps/backend/dist/system/integrity/core-integrity.js:495:12)
+    at file://[integrity-test-runtime]/apps/backend/dist/system/integrity/core-integrity-bootstrap.js:9:53
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async file://[integrity-test-runtime]/[eval1]:1:1 {
+  code: 'INTEGRITY_MANIFEST_MISSING'
+}
+
+Node.js v24.24.0
+
+restoredAfterUnsigned
+CORE_SIGNED_BOOT_OK

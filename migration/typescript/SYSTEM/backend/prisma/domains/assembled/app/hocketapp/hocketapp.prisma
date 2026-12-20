@@ -1,0 +1,19 @@
+// HocketApp owns exactly one scoped persistence delegate.
+// Domain aggregates remain versioned JSON documents so the application can
+// evolve its internal records without depending on Bonni Core or Stüberl
+// tables. The Core assembler supplies generator and datasource definitions.
+model HocketRecord {
+  key        String   @id
+  value      Json
+  // Optional routing metadata keeps settlement inbox lookups and future
+  // retention jobs inside Hocket's single scoped delegate. Existing v0.2
+  // records remain valid through the defaults/nullability.
+  recordType String   @default("LEGACY")
+  tenantId   String?
+  eventId    String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([updatedAt])
+  @@index([recordType, tenantId, eventId, updatedAt])
+}

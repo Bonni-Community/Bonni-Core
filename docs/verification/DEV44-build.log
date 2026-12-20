@@ -1,0 +1,101 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV44 build
+> npm run build -w @bonni/core-contracts && npm run build:http && npm run build:backend && npm run build -w @bonni/core-api-x && npm run build:frontend && node tools/stage-frontend.ts && node tools/normalize-runtime-dependencies.ts
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-contracts@0.1.22-x-DEV44 build
+> tsc -b
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV44 build:http
+> npm run build -w @bonni/core-http
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-http@0.1.22-x-DEV44 build
+> tsc -b
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV44 build:backend
+> npm run build -w @bonni/core-backend-x
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-backend-x@0.1.22-x-DEV44 build
+> npm run prisma:generate && npm run build:code
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-backend-x@0.1.22-x-DEV44 prisma:generate
+> npm run prisma:assemble-modules && prisma generate
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-backend-x@0.1.22-x-DEV44 prisma:assemble-modules
+> node --import tsx scripts/modules/assemble-module-prisma.ts
+
+[prisma-assembly] 0 Modul(e), 0 Prisma-Datei(en) assembliert.
+Loaded Prisma config from prisma.config.ts.
+
+Prisma config detected, skipping environment variable loading.
+Prisma schema loaded from prisma
+
+✔ Generated Prisma Client (v6.19.3) to ./../../node_modules/@prisma/client in 900ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Interested in query caching in just a few lines of code? Try Accelerate today! https://pris.ly/tip-3-accelerate
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-backend-x@0.1.22-x-DEV44 build:code
+> tsc && npm run seed:typecheck && node ../../tools/copy-runtime-resources.ts
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-backend-x@0.1.22-x-DEV44 seed:typecheck
+> tsc -p tsconfig.seed.json
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-api-x@0.1.22-x-DEV44 build
+> tsc -b
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV44 build:frontend
+> npm run build -w @bonni/core-frontend-x
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-frontend-x@0.1.22-x-DEV44 build
+> vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 274 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                      0.40 kB │ gzip:   0.26 kB
+dist/assets/gourmet-logo-Dm8oWyJ8.jpg               53.94 kB
+dist/assets/stueberlapp-logo-CGfUNAlk.jpg           56.60 kB
+dist/assets/gourmet-rezept-Bg6guLBC.jpg             87.38 kB
+dist/assets/gourmet-vorraete-XCiS0-p8.jpg          114.66 kB
+dist/assets/kassenbuch-BGUyWM8c.jpg                115.98 kB
+dist/assets/lager-BOuVl087.jpg                     122.38 kB
+dist/assets/gourmet-speisekalender-DDUcO83r.jpg    123.95 kB
+dist/assets/meetapp-logo-DSB4AFNq.png              127.41 kB
+dist/assets/barkeeper-DW36THA2.jpg                 167.95 kB
+dist/assets/index-DwKK2ktx.css                     378.82 kB │ gzip:  66.58 kB
+dist/assets/index-Bw7BdGnG.js                    1,151.44 kB │ gzip: 335.82 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 4.02s
+Runtime dependency files normalized: 1

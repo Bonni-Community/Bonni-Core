@@ -1,0 +1,31 @@
+.member-transfer-form { display:flex;flex-direction:column;gap:14px;min-width:0;color:#e9e2d6;font-size:13px; }
+.member-transfer-intro,.member-transfer-hint { margin:0;color:#b9b1a5;line-height:1.55; }
+.member-transfer-hint { font-size:11px;color:#a89e8e; }
+.member-transfer-mode { display:flex;align-items:center;flex-wrap:wrap;gap:8px; }
+.member-transfer-mode>span { margin-right:auto;font-size:12px;color:#e2c296; }
+.member-transfer-form button { min-height:36px;border:1px solid #d5ab6745;border-radius:7px;background:#d6a9570b;color:#e0c49b;padding:7px 11px;font:inherit;font-size:12px;cursor:pointer; }
+.member-transfer-form button:hover:not(:disabled) { background:#d6a95720;border-color:#e4ba7670; }
+.member-transfer-form button:disabled { opacity:.5;cursor:default; }
+.member-transfer-fields { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;min-width:0; }
+.member-transfer-fields label { display:flex;flex-direction:column;gap:6px;min-width:0;color:#c4baaa;font-size:12px; }
+.member-transfer-fields :is(input,select) { box-sizing:border-box;width:100%;min-width:0;height:39px;padding:8px 10px;border:1px solid #ffffff24;border-radius:7px;background:#090a0b;color:#efe9dd;font:inherit;font-size:13px; }
+.member-transfer-fields .member-transfer-wide { grid-column:1/-1; }
+.member-transfer-advanced { margin:0;padding:13px;border:1px solid #cba26238;border-radius:9px;min-width:0; }
+.member-transfer-advanced legend { padding:0 6px;color:#dac39f;font-size:12px; }
+.member-transfer-readonly { display:flex;align-items:center;gap:7px;color:#c4baaa;font-size:12px; }
+.member-transfer-readonly input { accent-color:#d6a957; }
+.member-transfer-status { margin:0;padding:10px 12px;border:1px solid #9abf8d45;border-radius:7px;background:#59985c0b;color:#c3d6b7;line-height:1.55; }
+.member-transfer-status.is-error { border-color:#ce957b55;background:#ad563909;color:#e0b6a2; }
+.member-transfer-actions { display:flex;flex-wrap:wrap;gap:8px; }
+.member-transfer-actions button.is-primary { background:#d6a9571b;border-color:#d6a95780;color:#f1d7ac; }
+.member-transfer-form :is(button,input,select):focus-visible { outline:2px solid #e6b56f;outline-offset:2px; }
+@media(max-width:480px) { .member-transfer-fields { grid-template-columns:minmax(0,1fr); }.member-transfer-actions>button { flex:1 1 160px; } }
+
+.member-transfer-advanced>.member-transfer-hint { margin-top:10px; }
+.member-transfer-advanced>.member-transfer-readonly { margin-top:12px; }
+
+.member-transfer-plaintext,.member-transfer-host-key { padding:12px;border:1px solid #d6a95760;border-radius:8px;background:#d6a9570b;font-size:12px;line-height:1.55; }
+.member-transfer-plaintext p,.member-transfer-host-key p { margin:0 0 9px;color:#d7c09d; }
+.member-transfer-plaintext label,.member-transfer-host-key label { display:flex;align-items:flex-start;gap:7px; }
+.member-transfer-host-key code { display:block;margin:10px 0;padding:9px;background:#080909;border-radius:5px;color:#eadac0;overflow-wrap:anywhere;white-space:normal; }
+.member-transfer-host-key button { margin-top:10px; }

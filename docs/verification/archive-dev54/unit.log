@@ -1,0 +1,12 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV54 test
+> node tools/test-with-integrity.ts unit
+
+Signed runtime startup and fail-closed checks: passed
+unit-tests: starting
+unit-tests: passed
+mirror-journal-tests: starting
+mirror-journal-tests: passed
+frontend-tests: starting
+frontend-tests: passed

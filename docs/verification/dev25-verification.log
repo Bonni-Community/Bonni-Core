@@ -1,0 +1,39 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV25 verify:baseline
+> node tools/verify-baseline.ts
+
+{
+  "branch": "x",
+  "baselineCommit": "4e6b5fc33834d8944d944cd0505bd5d03583040f",
+  "referenceFiles": 1727,
+  "referenceMatches": true,
+  "legacyRuntimeImports": false,
+  "expressInstalled": false
+}
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV25 inventory
+> node tools/inventory.ts
+
+{"sourceFiles":431,"expressImportFiles":96,"routeOrControllerFiles":66,"inventoryMatches":true}
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV25 sync:check
+> node tools/check-typescript-sync.ts
+
+{
+  "sourceBranch": "main",
+  "targetBranch": "x",
+  "reviewedMainCommit": "c5117dd853db09f85493e1bd3c5f7b81265b8b5e",
+  "pendingNewCommits": 0,
+  "initialMigrationComplete": true,
+  "scope": "committed-local-main-changes-since-review"
+}
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV25 verify:port
+> node tools/verify-port.ts
+
+{"release":"Bonni-Core-0.1.22-x-DEV25","mappedSourceFiles":451,"changedSourceFiles":107,"expressRuntimeInstalled":false}
+{"requiredOriginalRuntimeResources":1239,"deliveryTracked":true}

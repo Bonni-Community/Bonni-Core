@@ -1,0 +1,10 @@
+{
+  "release": "Bonni-Core-0.1.22-x-DEV23",
+  "sourceBranch": "main",
+  "originalMainSourcesUnchanged": true,
+  "sharedRulesIdentical": true,
+  "standardStueberlAppCompatibilityRequiredForCoreX": false,
+  "stueberlAppXStatus": "separate-project",
+  "stueberlAppXCoreLine": "x",
+  "devCountersIndependent": true
+}

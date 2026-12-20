@@ -1,0 +1,15 @@
+// A medium identifies the existing Person. It does not create an account,
+// membership, employment relationship, admission or financial transaction.
+model SecurityIdentityCode {
+  id         String   @id @default(cuid())
+  personId   String
+  person     Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+  codeHash   String   @unique
+  label      String
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime?
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+
+  @@index([personId, revokedAt])
+}

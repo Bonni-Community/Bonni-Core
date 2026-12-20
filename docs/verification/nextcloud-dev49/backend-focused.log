@@ -1,0 +1,38 @@
+✔ real Nextcloud router, service, repository and private-data port compose for CUID owners without exposing or crossing credentials (460.424989ms)
+✔ personal Nextcloud erasure removes only exact selected owner scopes and preserves similar prefixes (7.54829ms)
+✔ personal Nextcloud erasure is idempotent and never changes other account settings (1.883167ms)
+✔ empty erasure scope issues no delete or verification query (0.385461ms)
+✔ every personal Nextcloud scope is validated before deleting or checking any rows (1.040518ms)
+✔ personal Nextcloud erasure verification detects remaining selected records without mutating them (2.076018ms)
+✔ personal Nextcloud deletion uses the enclosing transaction and rolls back after a later participant failure (1.295831ms)
+✔ Nextcloud routes require req.auth.accountId before parsing or calling any service, with no req.user fallback (494.233527ms)
+✔ Nextcloud connection routes forward only the authenticated actor and explicit revision (30.177508ms)
+✔ Nextcloud update and disconnect reject missing, weak or noninteger If-Match revisions before service work (33.413522ms)
+✔ Nextcloud file routes preserve relative paths and exact binary download/upload bytes (24.732265ms)
+✔ Nextcloud folder creation, rename and deletion pass authenticated ownership and exact paths (28.370616ms)
+✔ Nextcloud file operations reject unknown fields, ownership parameters and ambiguous paths before service work (38.562028ms)
+✔ Nextcloud upload accepts only bounded uncompressed octet-stream data (296.61921ms)
+✔ Nextcloud unexpected service errors never expose remote credentials or host paths (11.281244ms)
+✔ Nextcloud directory deletion reports the explicit unsupported operation safely (9.738384ms)
+✔ real CUID accounts own separate encrypted per-connection records; public DTOs never contain passwords or ciphertext (10.040564ms)
+✔ existing privateData binds encrypted credentials to both account and connection (3.852754ms)
+✔ create requires a successful probe and a functioning sealed store; failed persistence never reports an assignment (2.252162ms)
+✔ transient tests do not persist and wrong accounts, terminals, inactive accounts and body owner overrides cannot connect (0.931053ms)
+✔ updates retain omitted passwords only for the same target identity and require a fresh successful probe (4.647391ms)
+✔ equivalent normalized URL spelling does not require retyping a stored password (1.337304ms)
+✔ revision CAS rejects an update racing another committed edit and a stale disconnect (2.829963ms)
+✔ account deactivation during probe prevents persistence and leaves the previous record intact (3.387652ms)
+✔ content operations enforce readOnly before remote access and respect exact-name collision checks (6.957351ms)
+✔ invalid paths and injected persisted config cannot escape the owner scope or leak through public metadata (3.355354ms)
+✔ a busy transport is an honest capability and probe failure, never a successful connection (0.669228ms)
+✔ switching a manual connection to automatic mode preserves its explicit HTTPS WebDAV address and folder (0.865203ms)
+✔ only listing permits the empty connection root; file and directory mutations never operate on that root (2.2971ms)
+✔ directory deletion is unsupported and never reaches the transport, while listing advertises that limit (1.046327ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1631.485451

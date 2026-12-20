@@ -1,0 +1,242 @@
+upstream backend_runtime {
+  server ${ACTIVE_BACKEND}:${ACTIVE_BACKEND_PORT} max_fails=2 fail_timeout=3s;
+  server ${EMERGENCY_BACKEND}:${EMERGENCY_BACKEND_PORT} backup;
+  keepalive 32;
+}
+
+server {
+  listen 8080;
+  server_name _;
+  server_tokens off;
+
+  location = /runtime-proxy/status {
+    add_header Content-Type application/json;
+    add_header Access-Control-Expose-Headers "X-Runtime-Proxy,X-Runtime-Backend,X-Runtime-Upstream-Status" always;
+    return 200 '{"ok":true,"mode":"runtime-proxy","active":"${ACTIVE_BACKEND}:${ACTIVE_BACKEND_PORT}","emergency":"${EMERGENCY_BACKEND}:${EMERGENCY_BACKEND_PORT}"}';
+  }
+
+  location = /runtime-proxy/active-health {
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 10s;
+    proxy_send_timeout 10s;
+    proxy_pass http://${ACTIVE_BACKEND}:${ACTIVE_BACKEND_PORT}/api/health/ready;
+  }
+
+  location = /runtime-proxy/emergency-health {
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 10s;
+    proxy_send_timeout 10s;
+    proxy_pass http://${EMERGENCY_BACKEND}:${EMERGENCY_BACKEND_PORT}/api/health/ready;
+  }
+
+  # Personal SMB credentials and file operations are bound to this active Core.
+  # Never replay them to an emergency instance or buffer credential bodies to disk.
+  location ^~ /api/system/explorer/workspace/connections {
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Runtime-Proxy "true";
+    proxy_set_header Connection "";
+    proxy_next_upstream off;
+    proxy_request_buffering off;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 90s;
+    proxy_send_timeout 90s;
+    proxy_pass http://${ACTIVE_BACKEND}:${ACTIVE_BACKEND_PORT};
+  }
+
+  # Personal Nextcloud credentials and DAV operations must stay on the active Core.
+  # Do not replay requests or spool credential bodies to disk.
+  location ^~ /api/system/explorer/workspace/nextcloud-connections {
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Runtime-Proxy "true";
+    proxy_set_header Connection "";
+    proxy_next_upstream off;
+    proxy_request_buffering off;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 90s;
+    proxy_send_timeout 90s;
+    proxy_pass http://${ACTIVE_BACKEND}:${ACTIVE_BACKEND_PORT};
+  }
+
+  # Personal FTP/FTPS/SFTP credentials and writes are never replayed to emergency.
+  location ^~ /api/system/explorer/workspace/transfer-connections {
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Runtime-Proxy "true";
+    proxy_set_header Connection "";
+    proxy_next_upstream off;
+    proxy_request_buffering off;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 90s;
+    proxy_send_timeout 90s;
+    proxy_pass http://${ACTIVE_BACKEND}:${ACTIVE_BACKEND_PORT};
+  }
+
+  # Personal WebDAV credentials and writes stay on the active Core.
+  location ^~ /api/system/explorer/workspace/webdav-connections {
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Runtime-Proxy "true";
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Connection "";
+    proxy_next_upstream off;
+    proxy_request_buffering off;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 90s;
+    proxy_send_timeout 90s;
+    proxy_pass http://${ACTIVE_BACKEND}:${ACTIVE_BACKEND_PORT};
+  }
+
+  # OAuth codes are read by the static relay in the browser, never by upstream.
+  location ^~ /api/system/explorer/workspace/cloud-oauth/ {
+    access_log off;
+    rewrite ^(/api/system/explorer/workspace/cloud-oauth/.*)$ $1? break;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Runtime-Proxy "true";
+    proxy_set_header Connection "";
+    proxy_next_upstream off;
+    proxy_request_buffering off;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 30s;
+    proxy_pass http://${ACTIVE_BACKEND}:${ACTIVE_BACKEND_PORT};
+  }
+  location ^~ /api/system/explorer/workspace/cloud-connections {
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Runtime-Proxy "true";
+    proxy_set_header Connection "";
+    proxy_next_upstream off;
+    proxy_request_buffering off;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 90s;
+    proxy_send_timeout 90s;
+    proxy_pass http://${ACTIVE_BACKEND}:${ACTIVE_BACKEND_PORT};
+  }
+  location ^~ /api/system/explorer/workspace/usb-connections {
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Runtime-Proxy "true";
+    proxy_set_header Connection "";
+    proxy_next_upstream off;
+    proxy_request_buffering off;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 90s;
+    proxy_send_timeout 90s;
+    proxy_pass http://${ACTIVE_BACKEND}:${ACTIVE_BACKEND_PORT};
+  }
+
+  # Personal archive views and reference writes stay on the active runtime.
+  # In particular, do not replay a copy request against the emergency backend.
+  location ~ ^/api/system/explorer/workspace/(?:document-archive|file-references)(?:/|$) {
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Runtime-Proxy "true";
+    proxy_set_header Connection "";
+    proxy_next_upstream off;
+    proxy_request_buffering off;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 90s;
+    proxy_send_timeout 90s;
+    proxy_pass http://${ACTIVE_BACKEND}:${ACTIVE_BACKEND_PORT};
+  }
+
+  # The Docker add-on performs authenticated, owner-bound state changes. Never
+  # replay them to emergency. Image preparation is bounded to 600s by its runner.
+  location ^~ /api/addons/docker/ {
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Runtime-Proxy "true";
+    proxy_set_header Connection "";
+    proxy_next_upstream off;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 660s;
+    proxy_send_timeout 60s;
+    proxy_pass http://${ACTIVE_BACKEND}:${ACTIVE_BACKEND_PORT};
+  }
+
+  # Credentials, one-shot QR/recovery material and privacy grants must never be
+  # replayed to the emergency backend. A failure of the active backend is a
+  # hard failure for these paths; non-sensitive routes retain normal failover.
+  location ~* ^/api/(?:security/(?:2fa|account-recovery)(?:/|$)|(?:identity/)?auth(?:/|$)|apps/kontorapp(?:/|$)|modules/app(?:\.|-)kontorapp(?:/|$)|system/(?:integrations/jitsi|system)(?:/|$)|(?:[^/?]+/)*(?:user|users|members|accounts|password|privacy|dsgvo|protected|private|grant|recovery)(?:/|$)) {
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Runtime-Proxy "true";
+    proxy_set_header Connection "";
+
+    proxy_next_upstream off;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 60s;
+    proxy_send_timeout 60s;
+
+    add_header X-Runtime-Proxy "true" always;
+    add_header X-Runtime-Backend $upstream_addr always;
+    add_header X-Runtime-Upstream-Status $upstream_status always;
+    add_header Access-Control-Expose-Headers "X-Runtime-Proxy,X-Runtime-Backend,X-Runtime-Upstream-Status" always;
+
+    proxy_pass http://${ACTIVE_BACKEND}:${ACTIVE_BACKEND_PORT};
+  }
+
+  location / {
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Runtime-Proxy "true";
+    proxy_set_header Connection "";
+
+    # Wenn active nicht erreichbar ist oder 502/503/504 liefert,
+    # springt nginx auf backend-emergency als backup upstream.
+    proxy_next_upstream error timeout invalid_header http_502 http_503 http_504;
+    proxy_next_upstream_tries 2;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 60s;
+    proxy_send_timeout 60s;
+
+    add_header X-Runtime-Proxy "true" always;
+    add_header X-Runtime-Backend $upstream_addr always;
+    add_header X-Runtime-Upstream-Status $upstream_status always;
+    add_header Access-Control-Expose-Headers "X-Runtime-Proxy,X-Runtime-Backend,X-Runtime-Upstream-Status" always;
+
+    proxy_pass http://backend_runtime;
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/system/feature-modules/moduleMedia*.ts",
+    "src/system/feature-modules/moduleMedia*.tsx"
+  ]
+}

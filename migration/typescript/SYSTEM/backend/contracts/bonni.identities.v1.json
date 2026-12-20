@@ -1,0 +1,22 @@
+{
+  "contractVersion": "bonni.identities/v1",
+  "capability": "core.identities",
+  "port": "identities",
+  "owner": "Bonni Core",
+  "identityId": "Existing Person.id; same value as personId; independent of accounts, roles and identification media",
+  "methods": {
+    "identify": { "input": "QR, NFC or existing member barcode string", "returns": "identityId, personId, displayName, memberId|null, memberStatus|null, medium, identificationOnly:true" },
+    "get": { "input": "identityId", "returns": "identityId, personId, displayName, memberId|null, memberStatus|null" }
+  },
+  "manifest": { "dependsOn": ["core.identities"], "metadata.identitiesAccessProfiles": "Nonempty list of explicitly declared local access-profile keys" },
+  "rules": [
+    "The operator is resolved from the verified Core request and exact installed-module profiles.",
+    "Membership, employment and event participation may coexist; no exclusive guest/member/employee identity type is introduced.",
+    "QR codes contain a random credential, never personal details, an accountId or the Person.id.",
+    "Identification is repeatable and never consumes a code or creates a login session.",
+    "Code creation, expiry and revocation remain in Core. Apps receive no code hashes, Person delegate or credential registry.",
+    "Apps keep admission, orders, device loans and statistics in their own domains and reference identityId.",
+    "A successful identification grants no membership, employment, credit, admission, financial rights or device-loan approval.",
+    "Historical app references retain identityId when a medium expires or is revoked. No automatic merging by name is allowed."
+  ]
+}

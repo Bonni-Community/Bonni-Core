@@ -1,0 +1,43 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV25 build:backend
+> npm run build -w @bonni/core-backend-x
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-backend-x@0.1.22-x-DEV25 build
+> npm run prisma:generate && npm run build:code
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-backend-x@0.1.22-x-DEV25 prisma:generate
+> npm run prisma:assemble-modules && prisma generate
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-backend-x@0.1.22-x-DEV25 prisma:assemble-modules
+> node --import tsx scripts/modules/assemble-module-prisma.ts
+
+[prisma-assembly] app.stueberlapp: 18 Prisma-Datei(en) -> backend/prisma/domains/assembled/app/stueberlapp
+[prisma-assembly] 1 Modul(e), 18 Prisma-Datei(en) assembliert.
+Loaded Prisma config from prisma.config.ts.
+
+Prisma config detected, skipping environment variable loading.
+Prisma schema loaded from prisma
+
+✔ Generated Prisma Client (v6.19.3) to ./../../node_modules/@prisma/client in 2.27s
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Want to turn off tips and other hints? https://pris.ly/tip-4-nohints
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-backend-x@0.1.22-x-DEV25 build:code
+> tsc && npm run seed:typecheck && node ../../tools/copy-runtime-resources.ts
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-backend-x@0.1.22-x-DEV25 seed:typecheck
+> tsc -p tsconfig.seed.json
+

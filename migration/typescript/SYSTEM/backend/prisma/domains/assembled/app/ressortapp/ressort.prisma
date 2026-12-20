@@ -1,0 +1,7 @@
+model RessortRecord {
+  key String @id
+  ownerId String?
+  value Json
+  updatedAt DateTime @updatedAt
+  @@index([ownerId])
+}

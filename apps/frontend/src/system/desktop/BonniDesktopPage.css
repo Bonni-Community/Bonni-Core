@@ -1,0 +1,84 @@
+.bonni-personal-desktop {
+  --member-accent: #dca35a;
+  --member-border: #8d632f55;
+  --member-text: #f1ede5;
+  --member-muted: #a4a19a;
+  min-height: 100dvh;
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 18px;
+  padding: 12px;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: #070808;
+  color: #f1ede5;
+  font-family: inherit;
+}
+
+.bonni-personal-desktop__sidebar {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 10px 12px;
+  border: 1px solid #ffffff14;
+  border-radius: 24px;
+  background: linear-gradient(72deg, #040404 45%, #171717 45.5%, #080808 58%);
+  box-shadow: inset 0 1px 0 #ffffff0f;
+}
+
+.bonni-personal-desktop__brand { display: grid; place-items: center; padding: 0 12px 26px; }
+.bonni-personal-desktop__brand > img { width: auto; height: auto; max-width: 126px; max-height: 114px; object-fit: contain; }
+.bonni-personal-desktop__navigation { display: grid; gap: 12px; }
+.bonni-personal-desktop__navigation button {
+  min-width: 0;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 9px 14px;
+  background: transparent;
+  color: #d5d4d1;
+  font: inherit;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+.bonni-personal-desktop__navigation button:hover { background: #ffffff08; }
+.bonni-personal-desktop__navigation button:focus-visible { outline: 2px solid #dca35a; outline-offset: 2px; }
+.bonni-personal-desktop__navigation svg { flex: 0 0 22px; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.bonni-personal-desktop__user { margin-top: auto; padding: 12px 0 0; }
+.bonni-personal-desktop__user .bonni-user-panel__trigger { width: 100%; }
+.bonni-personal-desktop__user .bonni-user-panel__menu { top: auto; bottom: calc(100% + 10px); z-index: 120; }
+.bonni-personal-desktop__workspace { min-width: 0; min-height: 0; overflow: hidden; }
+.bonni-personal-desktop__workspace > .member-desktop-page { height: 100%; }
+.bonni-personal-desktop__sidebar-controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; padding-top: 8px; }
+.bonni-personal-desktop__sidebar-controls button, .bonni-personal-desktop__restore { border: 1px solid #ffffff20; border-radius: 6px; background: #141414; color: #bfb9af; cursor: pointer; min-width: 28px; min-height: 28px; padding: 4px; }
+.bonni-personal-desktop__sidebar-controls button[aria-pressed="true"] { color: #eab466; border-color: #b78a45; }
+.bonni-personal-desktop__sidebar-controls svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.bonni-personal-desktop--compact { grid-template-columns: 64px minmax(0, 1fr); gap: 8px; }
+.bonni-personal-desktop--compact .bonni-personal-desktop__sidebar { padding: 12px 5px 8px; }
+.bonni-personal-desktop--compact .bonni-personal-desktop__brand { padding: 0 0 18px; }
+.bonni-personal-desktop--compact .bonni-personal-desktop__brand > img { max-width: 44px; max-height: 46px; }
+.bonni-personal-desktop--compact .bonni-personal-desktop__navigation button { justify-content: center; padding: 9px 5px; }
+.bonni-personal-desktop--compact .bonni-personal-desktop__navigation button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.bonni-personal-desktop--compact .bonni-user-panel__trigger { justify-content: center; }
+.bonni-personal-desktop--compact .bonni-user-panel__trigger-copy { display: none; }
+.bonni-personal-desktop--hidden { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.bonni-personal-desktop--hidden .bonni-personal-desktop__sidebar { display: none; }
+.bonni-personal-desktop__restore { position: absolute; top: 16px; left: 16px; z-index: 20; width: 30px; height: 30px; }
+
+@media (max-width: 760px) {
+  .bonni-personal-desktop { grid-template-columns: 64px minmax(0, 1fr); gap: 6px; padding: 6px; }
+  .bonni-personal-desktop__sidebar { padding: 12px 5px 8px; border-radius: 15px; }
+  .bonni-personal-desktop__brand { padding: 0 0 18px; }
+  .bonni-personal-desktop__brand > img { max-width: 44px; max-height: 46px; }
+  .bonni-personal-desktop__navigation button { justify-content: center; padding: 9px 5px; }
+  .bonni-personal-desktop__navigation button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .bonni-personal-desktop__user .bonni-user-panel__trigger { justify-content: center; }
+  .bonni-personal-desktop__user .bonni-user-panel__trigger-copy { display: none; }
+  .bonni-personal-desktop--hidden { grid-template-columns: minmax(0, 1fr); }
+}

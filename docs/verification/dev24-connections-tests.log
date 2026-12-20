@@ -1,0 +1,19 @@
+✔ Web bridge signs the exact destination, method, site, nonce and request body (13.400781ms)
+✔ Web bridge rejects forged or replayed response signatures (3.496271ms)
+✔ Web bridge rejects redirects and non-JSON responses without following destinations (0.83501ms)
+✔ Web bridge rejects oversized and malformed signed responses (12.238569ms)
+✔ Web bridge accepts HTTPS configuration and rejects credentials, queries and loopback (0.451686ms)
+✔ Orders are acknowledged after durable storage; duplicates remain idempotent (4.718962ms)
+✔ Orders are never acknowledged on local storage failure (0.293853ms)
+✔ Orders reject acknowledgements for another event (0.261616ms)
+✔ Matrix manager signs requests and verifies signed responses for its installation (1.7174ms)
+✔ Matrix manager rejects forged responses and signed responses for a different installation (1.349488ms)
+✔ Matrix manager keeps status, lifecycle, configuration and update grants separate (0.160947ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 459.789697

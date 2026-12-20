@@ -1,0 +1,229 @@
+{
+  "requests": [
+    {
+      "path": "/api/auth/login",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/system/modules/packages/app.hocketapp/install",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/system/modules/packages/app.hocketapp/activate",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/system/modules/packages/addon.hub/install-plan",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/system/modules/packages/app.stueberlapp/install-plan",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/system/modules/packages/app.stueberlapp/install",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/system/modules/packages/app.stueberlapp/activate",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/system/user",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/auth/login",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/system/user/cmxlxtqzi0012pbst3bq4m8s6",
+      "method": "PATCH",
+      "status": 200
+    },
+    {
+      "path": "/api/system/user/cmxlxtqzi0012pbst3bq4m8s6/access",
+      "method": "PATCH",
+      "status": 200
+    },
+    {
+      "path": "/api/auth/login",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/stueberlapp/application-docks/bar/analysis",
+      "method": "GET",
+      "status": 403
+    },
+    {
+      "path": "/api/system/modules/runtime",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/stueberlapp/health",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/stueberlapp/application-docks/bar/analysis",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/stueberlapp/application-docks/manager/",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/feature-modules/stueberlapp/index-0.2.2-x-DEV6+a.html",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/stueberlapp/application-docks/manager/",
+      "method": "GET",
+      "status": 403
+    },
+    {
+      "path": "/api/apps/stueberlapp/stock/shared-status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/stueberlapp/hub/inventory/mode",
+      "method": "POST",
+      "status": 409
+    },
+    {
+      "path": "/api/apps/stueberlapp/application-docks/manager/products",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/apps/stueberlapp/application-docks/warehouse/goods-receipts",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/apps/hocketapp/warehouse/storage",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/stueberlapp/application-docks/manager/members/mem_ab48a3a86bbe9994bcab5b95f928c01f9c06/credit-policy",
+      "method": "PUT",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/stueberlapp/application-docks/bar/orders",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/stueberlapp/application-docks/bar/orders",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/stueberlapp/hub/inventory/plan",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/hocketapp/warehouse/storage/plan",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/hocketapp/events",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/apps/hocketapp/warehouse/storage/cost-profile",
+      "method": "PUT",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/hocketapp/events/bd88a972-be39-4bfc-b55e-59b06b555a35/organizations/synthetic-organization/warehouse-share",
+      "method": "PUT",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/hocketapp/events/bd88a972-be39-4bfc-b55e-59b06b555a35/warehouse/reservations",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/apps/hocketapp/events/bd88a972-be39-4bfc-b55e-59b06b555a35/warehouse",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/stueberlapp/hub/inventory/plan",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/hocketapp/events/bd88a972-be39-4bfc-b55e-59b06b555a35/warehouse/reservations/d2e1084a-882c-4d9b-9bc3-4a460092ec7a/cancel",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/hocketapp/events/bd88a972-be39-4bfc-b55e-59b06b555a35/warehouse",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/stueberlapp/hub/inventory/plan",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/apps/stueberlapp/application-docks/bar/analysis",
+      "method": "GET",
+      "status": 401
+    }
+  ],
+  "hub": {
+    "automatic": true,
+    "required": true,
+    "protected": true,
+    "legacyReview": false
+  },
+  "booking": {
+    "stockBefore": 10,
+    "stockAfter": 8,
+    "idempotentReplay": true,
+    "redundantStock": 8
+  },
+  "event": {
+    "name": "Vereinsabend",
+    "physicalStock": 8,
+    "sharedAvailability": [
+      8,
+      5,
+      8
+    ],
+    "reserved": 3,
+    "cancelled": true
+  },
+  "browserFailures": [],
+  "mirroredTables": {
+    "core": 88,
+    "stueberl": 249
+  },
+  "rpcContractValidated": true,
+  "productionDataAccessed": false
+}

@@ -1,0 +1,26 @@
+✔ Start opens separate settings and Store windows, lists real registered programs and logs out directly (302.092892ms)
+✔ multiple windows move, resize on eight sides, activate, maximize, minimize and restore without losing geometry (103.654933ms)
+✔ folder options preserve the three icons, discard closed drafts, apply click mode globally and persist per member (102.660047ms)
+✔ taskbar context menu opens real appearance preferences and applies compact height and task labels (104.084615ms)
+✔ the program host attaches to the actual desktop and releases its DOM slots before owner teardown (45.342475ms)
+✔ the actual archive page opens folders according to preferences without rewriting IDs or breadcrumb history (238.655703ms)
+✔ real archive files keep selection, context actions and keyboard activation while click mode changes (89.337734ms)
+✔ virtual cloud folders preserve provider IDs, multi-selection and transfers with both opening modes (114.314926ms)
+✔ settings connections entry opens the chooser in both pages without inventing a drive location (132.12528ms)
+✔ SMB browser validates provider identifiers, paths and returned ownership before accepting content (2.476055ms)
+✔ real fixed SMB routes carry only relative paths and raw file bytes, without failover or invented mutations (1.428739ms)
+✔ Arbeitsplatz displays saved SMB drives and opens their real provider browser without a preview adapter (243.799783ms)
+✔ SMB navigation follows click/window preferences and displays backslashes without changing provider paths (95.27824ms)
+✔ SMB write actions use confirmed server operations, preserve read-only gates and disable unsupported transfers (110.806281ms)
+✔ an owner change aborts pending SMB reads and stale replies cannot display another member's files (54.439986ms)
+✔ actual file input uploads once and a read-only SMB file remains downloadable (68.971935ms)
+✔ server rejection closes write access until an explicit fresh listing and never reports a successful mutation (71.027728ms)
+✔ an invalid initial provider path never reaches SMB and leaves an explicit recoverable unloaded state (38.810818ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1163.426934

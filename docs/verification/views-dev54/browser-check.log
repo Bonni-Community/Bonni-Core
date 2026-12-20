@@ -1,0 +1,16 @@
+{
+  "source": "Core DEV54 actual modified components; read-only example API responses",
+  "pageErrors": [],
+  "blockedRequests": [],
+  "requests": [],
+  "checks": [
+    "Bonni-Arbeitsplatz switches all three views",
+    "Compact tree expands one branch only, with small rows and toggles and unchanged rightpane",
+    "USB views preserve selection without file or network changes",
+    "File categories render distinct local SVG icons in the actual file browser",
+    "Details columns, checked radio and keyboard switching work",
+    "Account-scoped view choice survives reopening the desktop",
+    "Example storage uses the same three views with original selection controls"
+  ],
+  "ok": true
+}

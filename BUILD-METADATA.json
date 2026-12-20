@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "bonni.core-source-candidate/v1",
+  "version": "Bonni Core v0.1.23",
+  "packageVersion": "0.1.23",
+  "sourceVersion": "0.1.22-x-DEV57",
+  "productionSigningPerformed": false,
+  "productionDeploymentPerformed": false,
+  "scope": "Unsigned source candidate based on DEV57. Local build, workspace typecheck, 383 Core unit tests, 337 frontend tests, 69 backend regressions, 14 mirror-journal tests and full HTTP/PostgreSQL integration passed. GitHub Actions verification and production certification remain pending.",
+  "localValidation": "passed",
+  "githubActionsValidation": "pending"
+}

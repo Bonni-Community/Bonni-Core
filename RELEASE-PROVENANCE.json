@@ -1,0 +1,39 @@
+{
+  "schema": "bonni.core-release-source-provenance/v1",
+  "product": "Bonni Core",
+  "targetVersion": "0.1.23",
+  "sourceLine": "x",
+  "sourcePackage": "Bonni-Core-0.1.22-x-DEV57.zip",
+  "sourcePackageSha256": "cd67988e0e29bad873c6cdab281b402166500223acbeead779b88fe9ddbcfd5f",
+  "sourceVersion": "0.1.22-x-DEV57",
+  "preparedAt": "2026-12-20",
+  "productionSigningPerformed": false,
+  "productionDeploymentPerformed": false,
+  "generatedRuntimeIncluded": false,
+  "validationStatus": "local build, typecheck, unit, frontend, backend, mirror and full integration passed; GitHub Actions pending",
+  "historicalReferencePath": "migration/typescript",
+  "historicalReferenceUnchanged": true,
+  "localValidation": {
+    "node": "24.24.0",
+    "build": "passed",
+    "workspaceTypecheck": "passed",
+    "coreUnitTests": {
+      "passed": 383
+    },
+    "frontendTests": {
+      "passed": 337
+    },
+    "backendRegressionTests": {
+      "passed": 69
+    },
+    "mirrorJournalTests": {
+      "passed": 14
+    },
+    "fullHttpAndPostgresqlIntegration": "passed",
+    "inventory": "passed",
+    "activeSourceTypeAudit": "passed",
+    "githubActions": "pending",
+    "productionKeyUsed": false,
+    "productionDataAccessed": false
+  }
+}

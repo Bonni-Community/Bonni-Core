@@ -1,0 +1,7 @@
+// Shared stock authority, prepared operations, claims, import proofs and immutable ledger.
+model InventoryRecord {
+  key String @id @db.VarChar(80)
+  value Json
+  revision Int @default(1)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}

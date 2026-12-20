@@ -1,0 +1,128 @@
+{
+  "ok": true,
+  "scope": "Authoritative Core desktop/archive components in a neutral host using the real Core apiClient and explicitly synthetic fetch responses. No preview adapter, production account, installed Core host, real backend or real OS drag-out is exercised.",
+  "engines": [
+    {
+      "engine": "chromium",
+      "ok": true,
+      "assertions": [
+        {
+          "name": "Neutral host registry contract: available app listing, no Stüberl dependency, program shortcut creation/open/removal"
+        },
+        {
+          "name": "Computer: one drive plus direct protected Meine Dokumente alias; lock bottom right"
+        },
+        {
+          "name": "Direct and drive aliases open the same real-root union, without separate Personalakte"
+        },
+        {
+          "name": "Minimize/task restore preserves the real union location and DOM"
+        },
+        {
+          "name": "Extras → Daten Update uses file picker, displays pending upload and writes to PERSONAL root"
+        },
+        {
+          "name": "OS-file DataTransfer drop on a populated folder opens real upload workflow and persists synthetic bytes"
+        },
+        {
+          "name": "File context download emits the real transport Blob as a browser download and retains the source"
+        },
+        {
+          "name": "Document submission provider boundary: prefilled source, required form, unavailable target disabled, pending/failure/success only after explicit confirmation"
+        },
+        {
+          "name": "App shortcut archive drop: supported target opens preselected authorized review without auto-submit; unsupported target and wrong owner rejected"
+        },
+        {
+          "name": "Folder shortcuts create, rename privately, isolate owners, survive reload and open the original target"
+        },
+        {
+          "name": "Pointer-dragging a desktop shortcut onto Papierkorb removes only its reference"
+        },
+        {
+          "name": "Protected documents desktop shortcut restores the virtual union through initialLocation.documents"
+        },
+        {
+          "name": "Actual Core wrapper loads the registry and opens Computer/documents without any installed Stüberl app"
+        }
+      ],
+      "version": "159.0.8154.112",
+      "pageErrors": [],
+      "screenshots": [
+        {
+          "file": "/workspace/scratch/bf6801ddd342/core-desktop-browser/dashboard-meine-dokumente-chromium.png",
+          "scope": "Actual reusable desktop component with Computer open, one drive and direct protected documents alias; synthetic transport data"
+        },
+        {
+          "file": "/workspace/scratch/bf6801ddd342/core-desktop-browser/bonni-core-dashboard-chromium.png",
+          "scope": "Actual BonniDesktopPage wrapper, actual registry/API clients, empty synthetic app registry and synthetic authorized archive data"
+        }
+      ],
+      "limitations": [
+        "Synthetic transport checks the existing request seam and real components; it does not verify a live Core backend, installed registry, server ACLs or real account data.",
+        "OS file drop uses a browser DataTransfer fixture; native desktop drag-out must be verified on a supported real OS/browser and is not claimed here."
+      ]
+    },
+    {
+      "engine": "webkit",
+      "ok": true,
+      "assertions": [
+        {
+          "name": "Neutral host registry contract: available app listing, no Stüberl dependency, program shortcut creation/open/removal"
+        },
+        {
+          "name": "Computer: one drive plus direct protected Meine Dokumente alias; lock bottom right"
+        },
+        {
+          "name": "Direct and drive aliases open the same real-root union, without separate Personalakte"
+        },
+        {
+          "name": "Minimize/task restore preserves the real union location and DOM"
+        },
+        {
+          "name": "Extras → Daten Update uses file picker, displays pending upload and writes to PERSONAL root"
+        },
+        {
+          "name": "OS-file DataTransfer drop on a populated folder opens real upload workflow and persists synthetic bytes"
+        },
+        {
+          "name": "File context download emits the real transport Blob as a browser download and retains the source"
+        },
+        {
+          "name": "Document submission provider boundary: prefilled source, required form, unavailable target disabled, pending/failure/success only after explicit confirmation"
+        },
+        {
+          "name": "App shortcut archive drop: supported target opens preselected authorized review without auto-submit; unsupported target and wrong owner rejected"
+        },
+        {
+          "name": "Folder shortcuts create, rename privately, isolate owners, survive reload and open the original target"
+        },
+        {
+          "name": "Pointer-dragging a desktop shortcut onto Papierkorb removes only its reference"
+        },
+        {
+          "name": "Protected documents desktop shortcut restores the virtual union through initialLocation.documents"
+        },
+        {
+          "name": "Actual Core wrapper loads the registry and opens Computer/documents without any installed Stüberl app"
+        }
+      ],
+      "version": "26.0",
+      "pageErrors": [],
+      "screenshots": [
+        {
+          "file": "/workspace/scratch/bf6801ddd342/core-desktop-browser/dashboard-meine-dokumente-webkit.png",
+          "scope": "Actual reusable desktop component with Computer open, one drive and direct protected documents alias; synthetic transport data"
+        },
+        {
+          "file": "/workspace/scratch/bf6801ddd342/core-desktop-browser/bonni-core-dashboard-webkit.png",
+          "scope": "Actual BonniDesktopPage wrapper, actual registry/API clients, empty synthetic app registry and synthetic authorized archive data"
+        }
+      ],
+      "limitations": [
+        "Synthetic transport checks the existing request seam and real components; it does not verify a live Core backend, installed registry, server ACLs or real account data.",
+        "OS file drop uses a browser DataTransfer fixture; native desktop drag-out must be verified on a supported real OS/browser and is not claimed here."
+      ]
+    }
+  ]
+}

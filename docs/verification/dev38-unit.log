@@ -1,0 +1,211 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV38 test
+> node --import tsx --test tests/*.test.ts && node tools/test-mirror-journal.ts && npm test -w @bonni/core-frontend-x
+
+✔ native Nest method routes use Fastify and preserve HTTP 200 on existing POST handlers (221.209251ms)
+✔ nested groups preserve verified asynchronous request context and explicit parameter inheritance (19.182206ms)
+✔ guards on root mounts execute before the bounded parser and stop the handler (14.410909ms)
+✔ dynamically registered middleware arrays preserve order and authorization (12.549829ms)
+✔ original origin guard rejects foreign websites and exposes only approved origins to CORS (145.730358ms)
+✔ bounded JSON rejects chunked excess, malformed JSON, compressed JSON and prototype pollution (29.756344ms)
+✔ raw binary uploads are preserved and do not pass through the JSON parser (17.775701ms)
+✔ original authentication rate limits run on native requests before credential work (25.473147ms)
+✔ native static files reject traversal and escaping symbolic links (49.51254ms)
+✔ protected cookies keep HttpOnly, SameSite Strict and independent paths (10.338092ms)
+✔ existing UUID fields are accepted by the constrained schema contract (4.040728ms)
+✔ UUID support does not allow injected SQL (0.555421ms)
+✔ app schema contracts still cannot target Core data (0.359938ms)
+✔ x has a separate local development port and ignores production Core variables (7.986724ms)
+✔ invalid ports fail before binding (1.828989ms)
+✔ development entry binds to loopback independently of production Core variables (0.365936ms)
+✔ Web bridge signs the exact destination, method, site, nonce and request body (12.053212ms)
+✔ Web bridge rejects forged or replayed response signatures (5.215744ms)
+✔ Web bridge rejects redirects and non-JSON responses without following destinations (0.839626ms)
+✔ Web bridge rejects oversized and malformed signed responses (5.448486ms)
+✔ Web bridge accepts HTTPS configuration and rejects credentials, queries and loopback (0.359443ms)
+✔ Orders are acknowledged after durable storage; duplicates remain idempotent (5.649309ms)
+✔ Orders are never acknowledged on local storage failure (0.36696ms)
+✔ Orders reject acknowledgements for another event (0.243586ms)
+✔ Matrix manager signs requests and verifies signed responses for its installation (2.453181ms)
+✔ Matrix manager rejects forged responses and signed responses for a different installation (1.387362ms)
+✔ Matrix manager keeps status, lifecycle, configuration and update grants separate (0.186838ms)
+✔ Lokale Einrichtung, Vorjahreswechsel, Neustart ohne Internet, sicherer Rückfall und Entfernen (1982.423213ms)
+✔ Netzfehler, unvollständige Dateien und zu große Daten lassen das Gerät ohne Zuordnung weiterlaufen (17.253862ms)
+✔ Manuelle Datei hat Vorrang. Kein Überschreiben und keine Umleitung durch Dateiverweise (7.52494ms)
+✔ enabled feature module routes produce native Nest metadata and disappear on deactivation (2.913354ms)
+✔ Lokale Länderdaten prüfen IPv4, IPv6, private Adressen und fehlende Zuordnung (61.316258ms)
+✔ Fünf Fehler begrenzen nur Konto und IP. Die Frist verlängert sich durch Abweisung nicht. (35.036346ms)
+✔ Erfolgreiche Anmeldung und Systemfehler lösen keine Anmeldesperre aus (11.801982ms)
+✔ Eine Herkunft mit vielen wechselnden Konten wird kurz gebremst (21.322154ms)
+✔ Länderspitze meldet nur Abweichung. Erst eigene Fehlversuche begrenzen eine einzelne Herkunft. (16.722579ms)
+✔ Keine geografische Bewertung ohne Lernwerte, bei bekannter Herkunft oder langsamer Folge (8.309583ms)
+✔ retention serialization preserves deterministic hashes and typed database values (4.458397ms)
+✔ retention decisions cannot delete mandatory records, duplicate choices or omit approval reasons (0.932552ms)
+✔ retention anonymization keeps financial values and owned relations while removing personal fields (0.678148ms)
+✔ typed media contracts remain bound to the selected module (0.388975ms)
+✔ uploads require matching receipts and rejected RPC responses never pass as successful uploads (0.940417ms)
+ℹ tests 42
+ℹ suites 0
+ℹ pass 42
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2516.439293
+TAP version 13
+# Subtest: installing and reinstalling technical journals preserves every historical business value
+ok 1 - installing and reinstalling technical journals preserves every historical business value
+  ---
+  duration_ms: 107.494406
+  type: 'test'
+  ...
+# Subtest: a committed transaction mirrors related rows, IDs, exact decimals, binary data and defaults
+ok 2 - a committed transaction mirrors related rows, IDs, exact decimals, binary data and defaults
+  ---
+  duration_ms: 79.503455
+  type: 'test'
+  ...
+# Subtest: rolled-back source transactions never expose partial rows or queue entries
+ok 3 - rolled-back source transactions never expose partial rows or queue entries
+  ---
+  duration_ms: 62.981225
+  type: 'test'
+  ...
+# Subtest: concurrent increments replay in commit order without lost or duplicated values
+ok 4 - concurrent increments replay in commit order without lost or duplicated values
+  ---
+  duration_ms: 280.972703
+  type: 'test'
+  ...
+# Subtest: unavailable target retains the committed queue and recovers without losing existing data
+ok 5 - unavailable target retains the committed queue and recovers without losing existing data
+  ---
+  duration_ms: 80.257723
+  type: 'test'
+  ...
+# Subtest: lost acknowledgement is retried using a durable receipt and never duplicates a booking
+ok 6 - lost acknowledgement is retried using a durable receipt and never duplicates a booking
+  ---
+  duration_ms: 53.195863
+  type: 'test'
+  ...
+# Subtest: divergent target values are preserved and reported instead of overwritten
+ok 7 - divergent target values are preserved and reported instead of overwritten
+  ---
+  duration_ms: 40.127723
+  type: 'test'
+  ...
+# Subtest: a target constraint failure rolls back the complete batch and its receipt
+ok 8 - a target constraint failure rolls back the complete batch and its receipt
+  ---
+  duration_ms: 59.326492
+  type: 'test'
+  ...
+# Subtest: a fresh worker process resumes the durable journal
+ok 9 - a fresh worker process resumes the durable journal
+  ---
+  duration_ms: 479.417824
+  type: 'test'
+  ...
+# Subtest: timestamps compare by normalized UTC row images across different database session time zones
+ok 10 - timestamps compare by normalized UTC row images across different database session time zones
+  ---
+  duration_ms: 74.125781
+  type: 'test'
+  ...
+# Subtest: new unprepared business tables are detected before routed writes can silently escape replication
+ok 11 - new unprepared business tables are detected before routed writes can silently escape replication
+  ---
+  duration_ms: 45.522423
+  type: 'test'
+  ...
+# Subtest: ambiguous nullable unique keys are rejected without changing historical rows
+ok 12 - ambiguous nullable unique keys are rejected without changing historical rows
+  ---
+  duration_ms: 46.206782
+  type: 'test'
+  ...
+# Subtest: bulk changes and cascading deletes preserve complete related state
+ok 13 - bulk changes and cascading deletes preserve complete related state
+  ---
+  duration_ms: 221.6434
+  type: 'test'
+  ...
+# Subtest: local app migration ledgers do not block or overwrite mirrored business data
+ok 14 - local app migration ledgers do not block or overwrite mirrored business data
+  ---
+  duration_ms: 149.119496
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2120.474558
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-frontend-x@0.1.22-x-DEV38 test
+> node --test
+
+✔ live search changes the large plus into a clear button and restores the list (158.303424ms)
+✔ the contact view shows filled first and last names below its group, with only edit on the right (28.819734ms)
+✔ field changes stay in the draft until saving and cancel does not change the group template (62.946778ms)
+✔ saving sends contact values and the shared template in one request after the group-wide notice (60.567634ms)
+✔ deleting the last contact explicitly names the group and uses the confirmed revisions (34.075737ms)
+✔ the large plus offers both manual contact creation and CSV import, while search keeps its clear action (16.101271ms)
+✔ CSV import previews a selected file and sends only the explicitly selected, valid rows (50.445027ms)
+✔ A responding reserve does not change the active instance (3.916846ms)
+✔ No success indication for failed mirror, missing response, maintenance or emergency queue (0.69526ms)
+✔ Report uses only display fields and distinguishes missing measurements from zero (31.597039ms)
+✔ Terminal combines application, spelling variants, severity and multiple search terms (2.568653ms)
+✔ only warnings, errors and critical messages pass, including old lines (4.822952ms)
+✔ failed HTTP responses stay visible even when logged as INFO (3.829604ms)
+✔ match an error with its HTTP response without counting twice or mutating the source (0.300928ms)
+✔ group repeated messages inside the snapshot, keep the latest details and chronological order (0.298641ms)
+✔ different modules, severities, codes and routes never merge on redacted messages (0.589266ms)
+✔ filter application submodules and search before grouping (3.51898ms)
+✔ QR is created against selected existing identity and shown as downloadable image (111.855257ms)
+✔ rapid duplicate submits create one credential (29.083043ms)
+✔ changing identity never displays an old delayed QR against the new person (37.91441ms)
+✔ failure retains user form without fabricating a QR (26.717501ms)
+✔ revocation targets correct identity and removes its visible QR (39.778647ms)
+✔ personal identity does not require membership or login account (30.643349ms)
+✔ a technical account without a Person has no code issuance (12.099331ms)
+✔ manual or keyboard-scanner code is passed once, without interpreting a role (25.01187ms)
+✔ camera feature detection provides usable fallback without runtime exception (18.90966ms)
+✔ registry new person remains selected after list refresh and has no exclusive category field (37.321296ms)
+✔ existing QR is retrieved rather than replaced when displayed again (34.30668ms)
+✔ token change clears a pending creation and never reloads an old session into the new view (43.008801ms)
+✔ pagination uses the submitted filter even when a new search is still being typed (27.795658ms)
+✔ QR expiry does not silently shift an impossible local clock time at the spring DST transition (24.796378ms)
+✔ a stale camera error cannot close a newer active camera session (142.258397ms)
+✔ An HTTP-successful check can still carry a warning or a local failure (1.889306ms)
+✔ Do not display remote error bodies or private addresses (0.529977ms)
+✔ An unconfigured source is distinct from a successful online check (1.843312ms)
+✔ Explain module conflicts and missing update runners without blocking a local package (0.326582ms)
+✔ technicalOnly takes precedence and mixed usage is personal by default (1.192104ms)
+✔ type counts and the list use the same classification, independent of login (0.980511ms)
+✔ German numeric sorting leaves the incoming list unchanged (12.317692ms)
+✔ refreshing and filtering clamp page boundaries (0.537145ms)
+✔ umlauts and transliterated typing match (0.156638ms)
+✔ selected account is identified by its persistent key even when refreshed or reordered (0.564344ms)
+✔ hidden or removed selection never shows a stale member in the detail view (0.134791ms)
+✔ groups app roles by module without discarding managed labels (0.39238ms)
+✔ custom permissions and add-on prefixes stay visible without invented mappings (0.282888ms)
+✔ names, multi-word searches and login names are independent of role labels (0.528787ms)
+✔ role and area must belong to the same assignment (0.295702ms)
+✔ each area lists its real roles including managed assignments (0.269685ms)
+✔ comparison does not equate identical roles in different apps (0.272299ms)
+ℹ tests 49
+ℹ suites 0
+ℹ pass 49
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1906.224315
