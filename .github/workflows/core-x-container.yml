@@ -1,0 +1,227 @@
+name: Bonni Core x - installierbarer Container
+run-name: Bonni Core v0.1.23 - finale Runtime / ${{ github.sha }}
+
+on:
+  push:
+    branches: [x]
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: Prepare exact final runtime or finish an already signed runtime
+        type: choice
+        options: [auto, prepare, finish]
+        default: auto
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bonni-core-x-installable-0.1.23
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    name: Exakten Bau- oder Signaturauftrag bestimmen
+    if: github.repository == 'Bonni-Community/Bonni-Core' && github.ref == 'refs/heads/x'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      phase: ${{ steps.plan.outputs.phase }}
+      prepared_run_id: ${{ steps.plan.outputs.prepared_run_id }}
+      prepared_run_attempt: ${{ steps.plan.outputs.prepared_run_attempt }}
+      prepared_commit: ${{ steps.plan.outputs.prepared_commit }}
+      image_artifact: ${{ steps.plan.outputs.image_artifact }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - name: Öffentliche Transport- und Freigabegrenzen prüfen
+        run: node --test .github/scripts/core-x-container.test.mjs
+      - id: plan
+        env:
+          REQUESTED_PHASE: ${{ inputs.phase || 'auto' }}
+        run: node .github/scripts/core-x-container.mjs plan
+
+  verify:
+    name: Unabhängige vollständige Core-Vorprüfung
+    needs: plan
+    if: needs.plan.outputs.phase == 'prepare'
+    uses: ./.github/workflows/core-x-verify.yml
+
+  prepare:
+    name: Finale Linux-x64-/Node-24-Runtime zum vorhandenen Schlüssel vorbereiten
+    needs: [plan, verify]
+    if: needs.plan.outputs.phase == 'prepare'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - name: Offizielle Basisimages auf tatsächliche Digests festlegen
+        id: bases
+        run: node .github/scripts/core-x-container.mjs resolve-images
+      - name: Vollständige finale Runtime bauen und unsignierten Start sperren
+        env:
+          NODE_IMAGE: ${{ steps.bases.outputs.node_image }}
+          DATABASE_IMAGE: ${{ steps.bases.outputs.database_image }}
+        run: |
+          mkdir -p ci-core
+          docker build --platform linux/amd64 --target unsigned \
+            --file deploy/core-x/Dockerfile \
+            --build-arg NODE_IMAGE="$NODE_IMAGE" \
+            --build-arg POSTGRES_IMAGE="$DATABASE_IMAGE" \
+            --tag "bonni-core-unsigned:0.1.23-$GITHUB_SHA" .
+          docker image inspect "bonni-core-unsigned:0.1.23-$GITHUB_SHA" >/dev/null
+          set +e
+          docker run --rm --network none --read-only --entrypoint node \
+            "bonni-core-unsigned:0.1.23-$GITHUB_SHA" tools/core-integrity.ts verify >ci-core/unsigned-check.log 2>&1
+          code=$?
+          set -e
+          test "$code" -ne 0
+          grep -F 'INTEGRITY_MANIFEST_MISSING' ci-core/unsigned-check.log
+      - name: Exakte Runtime und ursprüngliches Image unverändert exportieren
+        run: |
+          mkdir -p ci-core/runtime ci-core/signing ci-core/image
+          container=$(docker create "bonni-core-unsigned:0.1.23-$GITHUB_SHA")
+          trap 'docker rm "$container" >/dev/null 2>&1 || true' EXIT
+          docker cp "$container:/opt/bonni/core/." "$PWD/ci-core/runtime/"
+          tar -C ci-core -czf ci-core/signing/runtime.tar.gz runtime
+          docker save "bonni-core-unsigned:0.1.23-$GITHUB_SHA" | gzip -1 >ci-core/image/unsigned-image.tar.gz
+      - name: Export gegen vorbereitete Referenz und unveränderten Prüfschlüssel prüfen
+        id: prepared
+        run: node .github/scripts/core-x-container.mjs record-prepared
+      - name: Runtime für die lokale Signierung mit dem vorhandenen Schlüssel bereitstellen
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: ${{ steps.prepared.outputs.signing_artifact }}
+          path: ci-core/signing/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - name: Genau dieses unsignierte Image für den zweiten Schritt aufbewahren
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: ${{ steps.prepared.outputs.image_artifact }}
+          path: ci-core/image/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+
+  finish:
+    name: Vorhandene Release-Signatur prüfen, tatsächlichen Container testen und paketieren
+    needs: plan
+    if: needs.plan.outputs.phase == 'finish'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - name: Ursprüngliches Image des freigegebenen Prüflaufs übernehmen
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: ${{ needs.plan.outputs.image_artifact }}
+          run-id: ${{ needs.plan.outputs.prepared_run_id }}
+          github-token: ${{ github.token }}
+          path: ci-core/image/
+      - name: Herkunft, erfolgreichen Originalprüflauf und exakte Inventarbindung prüfen
+        id: prepared
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/core-x-container.mjs verify-prepared
+      - name: Exaktes ursprüngliches Image laden
+        id: loaded
+        run: |
+          gzip -dc ci-core/image/unsigned-image.tar.gz | docker load
+          node .github/scripts/core-x-container.mjs loaded-image
+      - name: Vorhandene Root-Signatur am vollständigen ursprünglichen Image prüfen
+        env:
+          UNSIGNED_IMAGE: ${{ steps.loaded.outputs.unsigned_image }}
+        run: |
+          docker run --rm --network none --read-only --cap-drop ALL \
+            --security-opt no-new-privileges \
+            --mount "type=bind,src=$PWD/ci-core/signed-context/CORE-INTEGRITY.json,dst=/opt/bonni/core/CORE-INTEGRITY.json,readonly" \
+            --entrypoint node "$UNSIGNED_IMAGE" tools/core-integrity.ts verify
+      - name: Ausschließlich die öffentliche Signatur ergänzen
+        env:
+          UNSIGNED_IMAGE: ${{ steps.loaded.outputs.unsigned_image }}
+        run: |
+          docker build --platform linux/amd64 --pull=false --network=none \
+            --file deploy/core-x/Dockerfile.signed \
+            --build-arg BONNI_UNSIGNED_IMAGE="$UNSIGNED_IMAGE" \
+            --tag bonni-core:0.1.23-amd64 ci-core/signed-context/
+          docker run --rm --network none --read-only --entrypoint node \
+            bonni-core:0.1.23-amd64 tools/core-integrity.ts verify
+      - name: Signierten Container mit Datenbank, Proxy, Anmeldung und Neustart prüfen
+        env:
+          DATABASE_IMAGE: ${{ steps.prepared.outputs.database_image }}
+          PROXY_IMAGE: ${{ steps.prepared.outputs.proxy_image }}
+        run: |
+          docker pull --platform=linux/amd64 "$DATABASE_IMAGE"
+          docker pull --platform=linux/amd64 "$PROXY_IMAGE"
+          bash deploy/core-x/smoke.sh bonni-core:0.1.23-amd64 "$DATABASE_IMAGE" "$PROXY_IMAGE" "${{ steps.loaded.outputs.unsigned_image }}"
+      - name: Container veröffentlichen und installierbares Paket vorbereiten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/core-x-container-publish.mjs package
+      - name: Tatsächliches Offline-Installations-ZIP mit seinen enthaltenen Images prüfen
+        run: node .github/scripts/core-x-container-publish.mjs smoke-offline
+      - name: Vollständig geprüftes Installationspaket für Veröffentlichung sichern
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: bonni-core-installable-0.1.23-${{ github.sha }}-r${{ github.run_attempt }}
+          path: ci-core/release/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Geprüftes installierbares Bonni Core v0.1.23 bereitstellen
+    needs: [plan, finish]
+    if: needs.plan.outputs.phase == 'finish'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: bonni-core-installable-0.1.23-${{ github.sha }}-r${{ github.run_attempt }}
+          path: ci-core/release/
+      - name: Geprüfte Installationsdateien im passenden Release veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/core-x-container-publish.mjs release

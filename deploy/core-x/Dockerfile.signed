@@ -1,0 +1,8 @@
+ARG BONNI_UNSIGNED_IMAGE
+FROM ${BONNI_UNSIGNED_IMAGE}
+USER root
+# The only added file is the signature of the exact preceding unsigned image.
+# Rebuilding dependencies or application code in this stage is forbidden.
+COPY --chown=0:0 --chmod=0444 CORE-INTEGRITY.json /opt/bonni/core/CORE-INTEGRITY.json
+RUN node tools/core-integrity.ts verify
+USER 1000:1000

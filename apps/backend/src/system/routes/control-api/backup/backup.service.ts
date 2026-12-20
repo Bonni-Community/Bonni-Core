@@ -268,6 +268,8 @@ async function safeDatabaseRecord(data: Record<string, unknown>) {
 export async function createSystemBackup(options: {
   reason?: string;
   directory?: unknown;
+  /** Host-only temporary setup credential; never accepted from an HTTP body. */
+  databaseUrl?: string;
   /** Host-only: isolated runtime domains, never supplied by a browser. */
   domainDatabases?: Array<{ domain: string; url: string }>;
   onProgress?: (progress: {
@@ -325,7 +327,7 @@ export async function createSystemBackup(options: {
     databaseComponent.status = "running";
     await options.onProgress?.({ backupId: id, component: databaseComponent.key, status: "running" });
     await writeJson(manifestFile, manifest);
-    await dumpDatabase(path.join(root, databaseComponent.relativePath));
+    await dumpDatabase(path.join(root, databaseComponent.relativePath), options.databaseUrl);
     if (options.domainDatabases) {
       const seen = new Set<string>();
       for (const item of options.domainDatabases) {

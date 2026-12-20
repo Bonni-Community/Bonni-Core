@@ -10,4 +10,7 @@ apps/backend/public/system/
 apps/backend/logs/
 apps/backend/run_system/
 run_system/
+.module-input/
+.secrets/
 ci-output/
+ci-core/

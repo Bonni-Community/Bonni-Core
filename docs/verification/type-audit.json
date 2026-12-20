@@ -7,13 +7,13 @@
   "groups": [
     {
       "name": "backend",
-      "sourceFiles": 508,
+      "sourceFiles": 509,
       "javaScriptFiles": 14,
       "declarationFiles": 6,
       "filesOutsideConfiguredProgram": [],
       "explicitAny": 572,
       "anyCasts": 83,
-      "inferredAnyDeclarations": 1131,
+      "inferredAnyDeclarations": 1140,
       "noCheckFiles": [],
       "strict": true,
       "checkJs": false,
@@ -2296,6 +2296,18 @@
           "explicitAny": 22,
           "asAny": 0,
           "inferredAnyDeclarations": 29,
+          "noCheck": false,
+          "ignoredErrors": 0,
+          "expectedErrors": 0
+        },
+        {
+          "path": "apps/backend/src/platform/module-manager/distribution/app-maintenance-install.ts",
+          "checkedByConfiguredProgram": true,
+          "declaration": false,
+          "javaScript": false,
+          "explicitAny": 0,
+          "asAny": 0,
+          "inferredAnyDeclarations": 9,
           "noCheck": false,
           "ignoredErrors": 0,
           "expectedErrors": 0

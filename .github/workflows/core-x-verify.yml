@@ -1,0 +1,94 @@
+name: Bonni Core x - vollständige Vorprüfung
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  verify:
+    name: Bau, Typen, Unit-, Frontend- und PostgreSQL-Prüfung
+    if: github.repository == 'Bonni-Community/Bonni-Core' && github.ref == 'refs/heads/x'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Exakten Quellstand auschecken
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Node.js 24 einrichten
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Versionen und unveränderte Herkunftsreferenz prüfen
+        run: |
+          mkdir -p ci-output/logs ci-output/release
+          node .github/scripts/core-x-source.mjs precheck | tee ci-output/logs/source-precheck.log
+          node --test .github/scripts/core-x-source.test.mjs | tee ci-output/logs/release-helper-tests.log
+          # Old reports belong to the imported DEV source, not this CI run.
+          # Remove only the reports this run may export, in the disposable checkout.
+          rm -f -- docs/verification/integrity-startup-result.json \
+            docs/verification/integration-result.json \
+            docs/verification/full-core-http-result.json \
+            docs/verification/rights-integrations-result.json \
+            docs/verification/type-audit.json
+
+      - name: Abhängigkeiten aus dem Lockfile installieren
+        run: npm ci --no-audit --no-fund 2>&1 | tee ci-output/logs/npm-ci.log
+
+      - name: Alle fünf aktiven Workspaces bauen
+        run: npm run build 2>&1 | tee ci-output/logs/build.log
+
+      - name: Workspace- und Testtypen prüfen
+        run: npm run typecheck:workspaces 2>&1 | tee ci-output/logs/typecheck.log
+
+      - name: Unit-, Frontend- und Mirror-Journal-Tests ausführen
+        run: npm test 2>&1 | tee ci-output/logs/unit-frontend-mirror.log
+
+      - name: Vollständige HTTP- und PostgreSQL-Integration prüfen
+        # The existing suite provisions and removes its own local database.
+        # It never uses a production database or production signing key.
+        run: npm run test:integration 2>&1 | tee ci-output/logs/postgresql-integration.log
+
+      - name: Quellinventar und Typabdeckung prüfen
+        run: |
+          npm run inventory 2>&1 | tee ci-output/logs/inventory.log
+          npm run types:audit 2>&1 | tee ci-output/logs/types-audit.log
+
+      - name: Geprüften Commit als Quellpaket vorbereiten
+        run: node .github/scripts/core-x-source.mjs package
+
+      - name: Geprüftes Quellpaket für den Folgejob sichern
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: bonni-core-0.1.23-source-${{ github.sha }}-r${{ github.run_attempt }}
+          path: ci-output/release/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+      - name: Tatsächliche Prüfprotokolle sichern
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: bonni-core-0.1.23-checks-${{ github.sha }}-r${{ github.run_attempt }}
+          path: |
+            ci-output/logs/
+            docs/verification/integrity-startup-result.json
+            docs/verification/integration-result.json
+            docs/verification/full-core-http-result.json
+            docs/verification/rights-integrations-result.json
+            docs/verification/type-audit.json
+          if-no-files-found: warn
+          retention-days: 14
+

@@ -13,10 +13,10 @@ async function fixture(t) {
   t.after(()=>fs.rm(root,{recursive:true,force:true}));
   const source=await fs.readFile(new URL('../src/platform/module-manager/distribution/app-distribution.routes.ts',import.meta.url),'utf8');
   const tree=ts.createSourceFile('routes.ts',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TS);
-  const names=['checkedModuleKind','readModule','readCheckedModule','createLocalAppDescriber','preflight','rollback','service'];
+  const names=['checkedModuleKind','readModule','readCheckedModule','createLocalAppDescriber','preflight','rollback','createCoreAppInstaller','service'];
   const functions=names.map(name=>{
     const node=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name);
-    assert.ok(node,'Production function missing: '+name);return node.getText(tree);
+    assert.ok(node,'Production function missing: '+name);return node.getText(tree).replace(/^export\s+/u,'');
   }).join('\n');
   const compiled=ts.transpileModule(functions,{compilerOptions:{target:ts.ScriptTarget.ES2023,module:ts.ModuleKind.ESNext}}).outputText;
   const state={databaseCalls:0,backups:0,prepared:[],rows:[{key:'app.stueberlapp',version:'1.0.0'},{key:'addon.docker',version:'1.0.0'},{key:'plugin.other',version:'1.0.0'}]};
@@ -91,7 +91,7 @@ test('addon scoped database declaration is rejected before registry or backup ac
 });
 
 test('failed new addon cleanup targets add-on assembly and preserves same-named app assembly',async t=>{
-  const f=await fixture(t),assembly=path.join(f.root,'prisma/domains/assembled');
+  const f=await fixture(t),assembly=path.join(f.root,'backend/prisma/domains/assembled');
   for(const kind of ['app','add-on']){
     await fs.mkdir(path.join(assembly,kind,'docker'),{recursive:true});
     await fs.writeFile(path.join(assembly,kind,'docker/marker'),'fixture');

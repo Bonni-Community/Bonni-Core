@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+[[ $# == 1 ]] || { printf 'Aufruf: bash install-app.sh /Pfad/App-vVERSION.zip\n' >&2; exit 2; }
+command -v docker >/dev/null
+docker compose version >/dev/null
+for required in .env release.env .secrets/database-password .secrets/master-key; do
+  [[ -s "$required" ]] || { printf 'Zuerst die vollständige Bonni-Core-Installation einrichten.\n' >&2; exit 1; }
+done
+source_file=$(realpath -- "$1")
+[[ -f "$source_file" && "$source_file" != *$'\n'* && "$source_file" != *:* ]] || { printf 'Ungültige Paketdatei.\n' >&2; exit 1; }
+filename=$(basename -- "$source_file")
+[[ "$filename" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]{0,199}\.zip$ ]] || { printf 'Ungültiger Paketname.\n' >&2; exit 1; }
+expected=$(sha256sum -- "$source_file")
+expected=${expected%% *}
+[[ "$expected" =~ ^[a-f0-9]{64}$ ]] || exit 1
+mkdir -p .module-input
+chmod 0700 .module-input
+staged=$(mktemp "$PWD/.module-input/input-XXXXXXXX.zip")
+cp -- "$source_file" "$staged"
+chmod 0644 "$staged"
+compose=(docker compose --env-file .env --env-file release.env)
+if [[ -f .resolved-images.env ]]; then compose+=(--env-file .resolved-images.env); fi
+stopped=false
+cleanup() {
+  local status=$?
+  rm -f -- "$staged"
+  if [[ "$stopped" == true ]]; then
+    if ! "${compose[@]}" up -d --wait --wait-timeout 180 core proxy; then
+      printf 'Bonni konnte nach der Wartung nicht vollständig gestartet werden. Bitte die Containerprotokolle prüfen.\n' >&2
+      status=1
+    fi
+  fi
+  exit "$status"
+}
+trap cleanup EXIT
+"${compose[@]}" up -d --wait database
+stopped=true
+"${compose[@]}" stop proxy core
+"${compose[@]}" run --rm --no-deps --volume "$staged:/run/bonni-install-package.zip:ro" \
+  app-install install-app "$filename" "$expected"
+printf 'Das signierte App-Paket wurde über die Core-Wartungsinstallation übernommen.\n'

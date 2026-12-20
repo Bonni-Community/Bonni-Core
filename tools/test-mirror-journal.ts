@@ -17,7 +17,7 @@ const db = new EmbeddedPostgres({ databaseDir: join(workspace, 'postgres'), user
 try {
   await db.initialise(); await db.start(); await db.createDatabase('mirror_source'); await db.createDatabase('mirror_target');
   const status = await new Promise<number | null>((accept, reject) => {
-    const child = spawn(process.execPath, ['--import','tsx','--test','--test-reporter=tap',join(root,'tests/mirror-journal.integration.ts')], {
+    const child = spawn(process.execPath, ['--import','tsx','--test','--test-reporter=tap',join(root,'tests/mirror-journal.integration.ts'),join(root,'tests/app-maintenance-domain.integration.ts')], {
       cwd: root, env: { PATH: process.env.PATH, HOME: process.env.HOME,
         BONNI_MIRROR_TEST_DATABASE_URL: `postgresql://mirror_test:${password}@127.0.0.1:${port}/mirror_source` }, stdio: 'inherit',
     });

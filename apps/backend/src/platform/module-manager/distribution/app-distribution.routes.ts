@@ -72,7 +72,7 @@ function createLocalAppDescriber() {
     return {displayName,compatibility};
   };
 }
-async function preflight(checked:any) {
+async function preflight(checked:any,backupDatabaseUrl?:string) {
   const module=await readCheckedModule(checked);
   const key=module.key;
   const {installedModules,manifests}=await readCompatibilityContext();
@@ -86,7 +86,7 @@ async function preflight(checked:any) {
   const before=await db.installedModule.findUnique({where:{key}});
   if(before?.version&&compareModuleVersions(before.version,module.version)>0)throw appIdError('APP_VERSION_DOWNGRADE');
   if(before?.version&&before.version===module.version)throw appIdError('APP_VERSION_ALREADY_INSTALLED');
-  const backup=await createSystemBackup({reason:'App-Installation '+key+' '+module.version});
+  const backup=await createSystemBackup({reason:'App-Installation '+key+' '+module.version,...(backupDatabaseUrl?{databaseUrl:backupDatabaseUrl}:{})});
   if(!backup.ok)throw appIdError('APP_BACKUP_FAILED');
   return {key,before,backup,database,manifest:module};
 }
@@ -104,20 +104,23 @@ async function rollback(_checked:any,context:any) {
   } else {
     const row=await db.installedModule.findUnique({where:{key:context.key}});
     const kindDirectory=checkedModuleKind(_checked)==='addon'?'add-on':'app';
-    await fs.rm(path.join(backendRoot,'prisma/domains/assembled',kindDirectory,_checked.manifest.directory),{recursive:true,force:true});
+    await fs.rm(path.join(resolveBonniProjectRoot(),'backend/prisma/domains/assembled',kindDirectory,_checked.manifest.directory),{recursive:true,force:true});
     if(row){await db.moduleInstallEvent.deleteMany({where:{moduleId:row.id}});await db.installedModule.delete({where:{key:context.key}});}
   }
 }
 let servicePromise:Promise<any>|null=null;
-function service() {
-  if(!servicePromise)servicePromise=(async()=>{
+/** Internal operator adapter. HTTP routes never accept maintenance credentials. */
+export async function createCoreAppInstaller(options:{backupDatabaseUrl?:string,prepareDatabase?:(checked:{appRoot:string,manifest:{appId:string}},context:{database:{delegates:string[]},manifest:Parameters<typeof prepareInstalledAppDatabase>[3]})=>Promise<unknown>}={}) {
     const module=await import(pathToFileURL(path.join(backendRoot,'scripts/apps/app-installer.mjs')).href);
-    return module.createAppInstaller({productRoot:getProductRoot(),systemRoot:resolveBonniProjectRoot(),backendRoot,trustRoot:path.dirname(backendRoot),stateRoot:getRuntimeStateRoot(),preflight,rollback,createLocalAppDescriber,
+    return module.createAppInstaller({productRoot:getProductRoot(),systemRoot:resolveBonniProjectRoot(),backendRoot,trustRoot:path.dirname(backendRoot),stateRoot:getRuntimeStateRoot(),preflight:(checked:Parameters<typeof preflight>[0])=>preflight(checked,options.backupDatabaseUrl),rollback,createLocalAppDescriber,
       getInstalled:async()=>{const db:any=getPrismaClient();return db.installedModule.findMany({where:{OR:[{key:{startsWith:'app.'}},{key:{startsWith:'addon.'}}]},select:{key:true,version:true}});},
       beforeReplace:async(_checked:any,context:any)=>{if(context.before?.status==='ENABLED') {
         const result=await deactivateModulePackage(context.key);if(!result.ok)throw appIdError('APP_DEACTIVATION_FAILED');
       }
-      if(checkedModuleKind(_checked)==='app'&&context.database?.mode==='scoped-v1')await prepareInstalledAppDatabase(_checked.appRoot,_checked.manifest.appId,context.database.delegates,context.manifest);
+      if(checkedModuleKind(_checked)==='app'&&context.database?.mode==='scoped-v1') {
+        if(options.prepareDatabase)await options.prepareDatabase(_checked,context);
+        else await prepareInstalledAppDatabase(_checked.appRoot,_checked.manifest.appId,context.database.delegates,context.manifest);
+      }
       },
       install:async(_checked:any,context:any)=>{
         await ensureAppDatabaseRuntime(_checked.appRoot,context.key,context.manifest,true);
@@ -125,7 +128,9 @@ function service() {
         const activated=await activateModulePackage(context.key);
         return {...activated,backup:context.backup};
       }});
-  })();
+}
+function service() {
+  if(!servicePromise)servicePromise=createCoreAppInstaller();
   return servicePromise;
 }
 let checkerPromise:Promise<any>|null=null;

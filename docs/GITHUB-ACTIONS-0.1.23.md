@@ -1,5 +1,7 @@
 # Bonni Core v0.1.23 · GitHub-Vorprüfung
 
+Aktueller Nachfolger: Der installierbare Container verwendet jetzt [CORE-X-INSTALLABLE-GITHUB.md](CORE-X-INSTALLABLE-GITHUB.md). `core-x-verify.yml` stellt die gemeinsame vollständige Vorprüfung bereit; `core-x-container.yml` übernimmt die Push-Auslösung. Der hier beschriebene ursprüngliche Quellcode-Workflow ist inzwischen nur noch manuell aufrufbar. Die bereits veröffentlichten Quellcode-Assets bleiben erhalten.
+
 Ein Push auf den Zweig `x` startet `.github/workflows/core-x-release.yml`. Der Lauf ist auf `Bonni-Community/Bonni-Core` und `refs/heads/x` begrenzt. Es gibt keinen Pull-Request- oder `pull_request_target`-Auslöser. `workflow_dispatch` ist zusätzlich deklariert; GitHub bietet diesen manuellen Auslöser erst an, wenn der Workflow im Standardzweig registriert ist. Die erste Übertragung auf `x` verwendet den Push-Auslöser.
 
 Die Vorprüfung verwendet Node.js 24.24.0 und das vorhandene Lockfile. Sie prüft zuerst die Versionsangaben aller fünf Workspaces, interne Paketabhängigkeiten und die bytegleiche TypeScript-Herkunftsreferenz. Danach folgen `npm ci`, der vollständige Workspace-Bau, `typecheck:workspaces`, `npm test`, `test:integration`, `inventory` und `types:audit`. Der bestehende Unit-Lauf enthält auch Frontend- und Mirror-Journal-Tests. Der Integrationslauf richtet seine eigene vorübergehende PostgreSQL-Datenbank ein und entfernt sie anschließend. Produktionsdaten oder Produktionssignierschlüssel werden dafür nicht verwendet.
