@@ -138,17 +138,9 @@ type LocalSourceStatus = {
   releaseNotes?: LocalSourceReleaseNotes | null;
 };
 
-function visibleComponents(
-  components: Array<{ key: string; path: string; mode?: "managed" }>,
-  from: VersionPair,
-  to: VersionPair,
-) {
-  return components
-    .filter((component) => (
-      component.key !== "app.kontorapp"
-      || from.kontorAppVersion !== to.kontorAppVersion
-    ))
-    .map(({ key, path: componentPath }) => ({ key, path: componentPath }));
+function visibleComponents(components: Array<{ key: string; path: string }>) {
+  // A managed repair may change app files without changing the app version.
+  return components.map(({ key, path: componentPath }) => ({ key, path: componentPath }));
 }
 
 function predecessorLabel(updateId: string) {
@@ -345,13 +337,23 @@ function parseLocalSourceManifest(value: unknown): LocalSourceManifest {
   const components = value.components.map((entry) => {
     if (!isPlainObject(entry)
       || typeof entry.key !== "string"
+      || !/^[a-z0-9][a-z0-9._-]{1,79}$/u.test(entry.key)
       || !validManifestPath(entry.path)
+      || !["SYSTEM/backend", "SYSTEM/frontend", "SYSTEM/app/kontorapp"].includes(entry.path)
       || entry.mode !== "managed") throw new Error("LOCAL_SOURCE_COMPONENT_INVALID");
     return { key: entry.key, path: entry.path, mode: "managed" as const };
   });
+  if (
+    new Set(components.map((entry) => entry.key)).size !== components.length
+    || new Set(components.map((entry) => entry.path)).size !== components.length
+    || (from.coreVersion !== to.coreVersion && !components.some((entry) => entry.path === "SYSTEM/backend"))
+    || (from.kontorAppVersion !== to.kontorAppVersion && !managesKontor(components))
+  ) throw new Error("LOCAL_SOURCE_COMPONENTS_INVALID");
+  const managedFile = (file: unknown): file is string => validManifestPath(file)
+    && components.some((entry) => file.startsWith(`${entry.path}/`));
   const files = value.files.map((entry) => {
     if (!isPlainObject(entry)
-      || !validManifestPath(entry.path)
+      || !managedFile(entry.path)
       || !Number.isSafeInteger(entry.sizeBytes)
       || Number(entry.sizeBytes) < 0
       || typeof entry.sha256 !== "string"
@@ -370,7 +372,7 @@ function parseLocalSourceManifest(value: unknown): LocalSourceManifest {
   });
   const deletions = value.delete.map((entry) => {
     if (!isPlainObject(entry)
-      || !validManifestPath(entry.path)
+      || !managedFile(entry.path)
       || typeof entry.expectedSha256 !== "string"
       || !/^[a-f0-9]{64}$/u.test(entry.expectedSha256)
       || typeof entry.reason !== "string"
@@ -518,11 +520,7 @@ async function applyCompletedDetails(result: LocalSourceStatus, progress: Superv
   if (details.metadata) {
     result.from = details.metadata.from;
     result.to = details.metadata.to;
-    result.components = visibleComponents(
-      details.metadata.components,
-      details.metadata.from,
-      details.metadata.to,
-    );
+    result.components = visibleComponents(details.metadata.components);
     result.counts = details.metadata.counts;
     result.repair = details.metadata.repair;
   }
@@ -875,7 +873,7 @@ export async function getLocalSourceUpdateStatus(): Promise<LocalSourceStatus> {
       manifestSha256,
       from: manifest.from,
       to: manifest.to,
-      components: visibleComponents(manifest.components, manifest.from, manifest.to),
+      components: visibleComponents(manifest.components),
       counts: {
         files: manifest.payloadLayout === SOURCE_PAYLOAD_LAYOUT
           ? manifest.files.filter((entry) => entry.expectedPreviousSha256 !== entry.sha256).length

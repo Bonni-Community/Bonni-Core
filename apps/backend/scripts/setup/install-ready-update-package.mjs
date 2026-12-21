@@ -35,10 +35,16 @@ const SUPPORTED_COMPONENT_SET = new Set(SUPPORTED_COMPONENTS);
 const SYSTEM_PERSISTENT = Object.freeze({
   backend: [
     ".env", "archives", "backups", "config/keys", "config/secrets", "data",
-    "keys", "logs", "secrets", "storage", "uploads", "updates",
+    "keys", "logs", "run_system", "secrets", "storage", "uploads", "updates",
   ],
   frontend: ["uploads", "public/uploads"],
 });
+// The desktop loader reads these packages from SYSTEM, outside the Core slots.
+const MODULE_ROOTS = new Set([
+  "app", "apps", "add-on", "addon", "addons", "plug-in", "plugin", "plugins", "bridge", "bridges",
+]);
+// V2 nests mutable state in runtime/. Older installations also use direct roots.
+const RUN_PERSISTENT = new Set(["runtime", "extensions", "app-install", "storage", "system", "archiv"]);
 const RESERVED_PORTS = Object.freeze([
   4000, 4001, 4100, 4101, 4198, 4199, 4201, 4300, 4301, 4302, 4400, 4401, 4402,
 ]);
@@ -294,7 +300,7 @@ function windowsFold(relativePath) {
     .join("/");
 }
 
-async function inventoryTree(root, relativeDirectory = "") {
+async function inventoryTree(root, relativeDirectory = "", include = null) {
   const directory = relativeDirectory
     ? path.join(root, ...relativeDirectory.split("/"))
     : root;
@@ -311,6 +317,7 @@ async function inventoryTree(root, relativeDirectory = "") {
     for (const entry of entries) {
       const itemRelative = relative ? `${relative}/${entry.name}` : entry.name;
       const foldedPath = windowsFold(itemRelative);
+      if (include && !include(foldedPath)) continue;
       const prior = folded.get(foldedPath);
       if (prior && prior !== itemRelative) {
         fail("READY_UPDATE_INSTALL_WINDOWS_PATH_COLLISION", `${prior}:${itemRelative}`);
@@ -422,9 +429,22 @@ async function copyExactTree(source, target) {
   return expected;
 }
 
-async function preserveSystemData(liveSystem, candidateSystem) {
+async function preserveSystemData(liveSystem, candidateSystem, includedApps) {
   if (!await exists(liveSystem)) fail("READY_UPDATE_INSTALL_LIVE_SYSTEM_MISSING", liveSystem);
   await assertPlainDirectory(liveSystem);
+  // Keep the verified READY payload and developer base intact. Only the live
+  // candidate must omit unselected packages, even on a previously empty host.
+  for (const name of await fs.readdir(candidateSystem)) {
+    if (!MODULE_ROOTS.has(windowsFold(name))) continue;
+    const root = path.join(candidateSystem, name);
+    if (name !== "app" || !includedApps.size) {
+      await removeTree(root);
+      continue;
+    }
+    for (const app of await fs.readdir(root)) {
+      if (!includedApps.has(app)) await removeTree(path.join(root, app));
+    }
+  }
   for (const entry of (await fs.readdir(liveSystem, { withFileTypes: true }))
     .sort((left, right) => bytewiseCompare(left.name, right.name))) {
     if (["backend", "frontend", ".bonni-source-update"].includes(entry.name)) continue;
@@ -442,6 +462,35 @@ async function preserveSystemData(liveSystem, candidateSystem) {
         { optional: true, replace: true },
       );
     }
+  }
+}
+
+async function preserveRunData(productRoot, candidateRunSystem) {
+  const live = path.join(productRoot, "RUN_SYSTEM");
+  if (!await exists(live)) return;
+  await assertPlainDirectory(live);
+  await assertPlainDirectory(candidateRunSystem);
+  for (const name of await fs.readdir(live)) {
+    if (!RUN_PERSISTENT.has(windowsFold(name))) continue;
+    await copyTreeStrict(path.join(live, name), path.join(candidateRunSystem, name), { replace: true });
+  }
+}
+
+// A deferred Windows bootstrap can outlive a separate app installation. Use
+// the already verified candidate receipt to detect additions, edits and removals.
+async function verifyModuleState(root, name, receipt, includedApps) {
+  if (name === "WINDOWS") return;
+  function include(relative) {
+    const [directory, child] = relative.split("/", 2);
+    if (name === "RUN_SYSTEM") return RUN_PERSISTENT.has(directory);
+    if (directory === "backend") return !child || ["storage", "run_system"].includes(child);
+    if (directory === "app" && includedApps.has(child)) return false;
+    return MODULE_ROOTS.has(directory);
+  }
+  const expected = receipt.files.filter((file) => include(windowsFold(file.path)));
+  const actual = await exists(root) ? await inventoryTree(root, "", include) : [];
+  if (stableStringify(actual) !== stableStringify(expected)) {
+    fail("READY_UPDATE_INSTALL_MODULE_STATE_CHANGED", name);
   }
 }
 
@@ -704,8 +753,6 @@ async function prepareRunSystem({
   updateId,
 }) {
   await fs.mkdir(candidateRunSystem, { recursive: true, mode: 0o700 });
-  const liveRuntime = path.join(productRoot, "RUN_SYSTEM", "runtime");
-  await copyTreeStrict(liveRuntime, path.join(candidateRunSystem, "runtime"), { optional: true });
   const runcontainerFile = path.join(
     candidateSystem,
     "backend",
@@ -1070,7 +1117,8 @@ async function prepareTransaction({
           publishedByTransaction: false,
           reusedExisting: false,
         };
-        await preserveSystemData(path.join(productRoot, "SYSTEM"), target);
+        const includedApps = new Set((verified.manifest.signed.includedApps || []).map(windowsFold));
+        await preserveSystemData(path.join(productRoot, "SYSTEM"), target, includedApps);
         const candidateRunSystem = path.join(temporaryNext, "RUN_SYSTEM");
         if (typeof _testHooks.prepareSystemCandidate === "function") {
           await _testHooks.prepareSystemCandidate({
@@ -1090,6 +1138,7 @@ async function prepareTransaction({
             updateId: view.updateId,
           });
         }
+        await preserveRunData(productRoot, candidateRunSystem);
         candidates.SYSTEM = await treeReceipt(target);
         candidates.RUN_SYSTEM = await treeReceipt(candidateRunSystem);
       } else {
@@ -1441,7 +1490,7 @@ async function restoreLiveRoots(productRoot, journal) {
     if (await exists(hold)) {
       await removeTree(live);
       await renameAndSync(hold, live, productRoot);
-    } else if (journal.missingBefore.includes(name)) {
+    } else if (journal.missingBefore.includes(name) && !await exists(path.join(paths.nextRoot, name))) {
       await removeTree(live);
     }
   }
@@ -1663,7 +1712,8 @@ async function activatePreparedTransaction({
   const paths = fixedTransactionLocations(productRoot, journal);
   await verifyCandidates(paths, journal);
   await preflightDeveloperBase(productRoot, journal);
-  await reverifyBoundReady({ productRoot, journal, policy, runtime });
+  const { verified } = await reverifyBoundReady({ productRoot, journal, policy, runtime });
+  const includedApps = new Set((verified.manifest.signed.includedApps || []).map(windowsFold));
   await (_testHooks.assertStopped || assertBonniStopped)();
   await notifyPhase(onPhase, "preflight", { transactionId: journal.transactionId });
 
@@ -1671,6 +1721,9 @@ async function activatePreparedTransaction({
   let migrationsApplied = false;
   try {
     if (journal.binding.components.some((entry) => entry.component === "SYSTEM")) {
+      for (const name of ["SYSTEM", "RUN_SYSTEM"]) {
+        await verifyModuleState(path.join(productRoot, name), name, journal.candidates[name], includedApps);
+      }
       migrationController = _testHooks.migrationController
         || await createDefaultMigrationController({
           candidateSystem: path.join(paths.nextRoot, "SYSTEM"),
@@ -1720,6 +1773,7 @@ async function activatePreparedTransaction({
       if (await exists(live)) await renameAndSync(live, hold, productRoot);
       else if (!journal.missingBefore.includes(name)) fail("READY_UPDATE_INSTALL_LIVE_ROOT_MISSING", name);
       await _testHooks.afterOldHeld?.({ name, component, journal });
+      await verifyModuleState(hold, name, journal.candidates[name], includedApps);
       await renameAndSync(path.join(paths.nextRoot, name), live, productRoot);
       journal = await writeJournal(
         journalFile,

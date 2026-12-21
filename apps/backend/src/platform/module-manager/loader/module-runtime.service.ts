@@ -1,3 +1,5 @@
+import { getSystemRuntimeConfig } from "../../../system/runtime/runtime.config.js";
+import { planCoreUpgrade } from "../compatibility/index.js";
 import {createStagedCustomerAccessRuntime} from '../../../core/customer-access/module-customer-access.js';
 import { identityService, createModuleIdentityRuntime } from "../../security/identities/index.js";
 import {inventoryProfileGrants,syncInventoryProfileGrants} from "../../../core/hub/inventory-profile-grants.js";
@@ -63,6 +65,8 @@ import {
   moduleDatabaseDomain,
 } from "./module-database-runtime.js";
 import { createModuleLoadGenerations } from "./module-load-generation.js";
+import { bindRuntimeDependencies } from "./x-runtime-dependencies.js";
+import { bindRuntimeBundle, hasDisposedBundle } from "./x-runtime-bundle.js";
 
 export type RegisteredRuntimeModule = {
   key: string;
@@ -251,6 +255,8 @@ async function loadModule(
   }
 
   let registrationCleanup: RuntimeModuleCleanup | undefined;
+  let bundle: Awaited<ReturnType<typeof bindRuntimeBundle>>;
+  let dependencies: Awaited<ReturnType<typeof bindRuntimeDependencies>>;
   let published = false;
   try {
     if (module.key === 'app.stueberlapp' && manifest?.metadata?.coreLine !== 'x') {
@@ -284,7 +290,11 @@ async function loadModule(
     observe("loading", { entrySha256: codeHash, backendEntry: resolvedEntry.backendEntry });
     await ensureAppDatabaseRuntime(path.resolve(resolveBonniProjectRoot(),resolvedEntry.installPath),module.key,manifest);
     phase = "import-entry"; observe();
-    const entry = await import(pathToFileURL(resolvedEntry.entryPath).href+"?bonni="+codeHash);
+    if (module.key === "app.stueberlapp" || module.key === "addon.gourmet") {
+      bundle = await bindRuntimeBundle(module.key, manifest, resolvedEntry, codeHash);
+    }
+    dependencies = await bindRuntimeDependencies(module.key, manifest, resolvedEntry, getSystemRuntimeConfig().version);
+    const entry = await import(bundle?.url ?? (pathToFileURL(resolvedEntry.entryPath).href+"?bonni="+codeHash));
     const register = entry.registerModule || entry.default;
 
     if (typeof register !== "function") {
@@ -501,6 +511,15 @@ async function loadModule(
       } catch (error) {
         cleanupError ??= error;
       }
+      dependencies?.deregister();
+      dependencies = undefined;
+      // Only a completed explicit deactivation may replace a closed x entry.
+      // A failed teardown must also stay blocked on a second activation attempt.
+      if (bundle) {
+        if (cleanupError) bundle.close("restart");
+        else if (published) bundle.close(moduleCleanup && deactivationBarriers.has(module.key) ? "disposed" : "restart");
+        else bundle.close();
+      }
       if (cleanupError) throw cleanupError;
     });
 
@@ -537,6 +556,7 @@ async function loadModule(
       },
     );
     if (!published) return cancelledModuleLoad(module);
+    bundle?.published();
 
     phase = "ready";
     observe("loaded");
@@ -568,6 +588,11 @@ async function loadModule(
     logRuntimeError(error, { module: "module-manager", moduleId: module.key, phase, loadAttemptId,
       selectedVersion: loadedVersion, registryVersion: module.version, durationMs: Math.round(performance.now() - startedAt) });
     return result;
+  } finally {
+    if (!published) {
+      dependencies?.deregister();
+      bundle?.close();
+    }
   }
 }
 
@@ -596,7 +621,8 @@ async function ensureModuleLoaded(
       return recordRuntimeModule(previous.result);
     }
   }
-  if (previous?.configuration !== configuration && previous?.result.status === "loaded") {
+  if (previous?.configuration !== configuration && previous?.result.status === "loaded"
+      && !(hasDisposedBundle(module.key) && !dynamicRuntime.hasRoute(module.key))) {
     // Node caches the complete imported dependency graph. Re-importing only
     // the entry file would silently mix old and new package code, therefore a
     // version/path change is closed until the process starts with a clean
@@ -701,7 +727,15 @@ export async function registerModules(app: HttpSurface) {
   // A failed registry read must stop module startup with its real error. The
   // former empty-list fallback started a partial server and later exposed
   // every feature route as a misleading 404.
-  const modules = (await listInstalledModulesStrict()).filter((module) => module.enabled);
+  const rows = await listInstalledModulesStrict();
+  const runtime = getSystemRuntimeConfig();
+  // Repeat the check with the candidate's actual contracts and registry,
+  // including when the update was queued by a previous Core generation.
+  if (runtime.updateProbeMode) {
+    const plan = planCoreUpgrade(runtime.version, rows, await listModuleManifests());
+    if (!plan.ok) throw new Error("CORE_MODULE_INCOMPATIBLE:" + plan.incompatible.map(m => m.key).join(","));
+  }
+  const modules = rows.filter(module => module.installed && module.enabled);
   lastLoadedModules = [];
 
   if (!modules.some(m => m.key === "addon.hub") && process.env.SYSTEM_UPDATE_PROBE_MODE?.trim().toLowerCase() !== "true") {
@@ -715,6 +749,10 @@ export async function registerModules(app: HttpSurface) {
   modules.sort((a, b) => Number(b.key === "addon.hub") - Number(a.key === "addon.hub"));
   for (const module of modules) {
     const result = await ensureModuleLoaded(module, true);
+    if (runtime.updateProbeMode && (result.status === "error" || result.version !== module.version ||
+        (result.status === "skipped" && module.backendEntry))) {
+      throw new Error("CORE_MODULE_PROBE_FAILED:" + module.key);
+    }
     if (result.status === "error") {
       console.error(
         `[module:${module.key}] Modulstart fehlgeschlagen: ${result.error || "Unbekannter Fehler"}`,

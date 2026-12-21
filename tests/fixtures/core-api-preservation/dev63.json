@@ -1,0 +1,323 @@
+{
+  "source": "Bonni Core 0.1.22-x-DEV63",
+  "capabilities": [
+    "core.archive",
+    "core.auth",
+    "core.contacts",
+    "core.customer-access",
+    "core.data-adapters",
+    "core.domain-messages",
+    "core.event-bus",
+    "core.files",
+    "core.health-checks",
+    "core.hub-inventory",
+    "core.hub-inventory-management",
+    "core.hub-inventory-provider",
+    "core.hub-products",
+    "core.hub-provider",
+    "core.hub-tree",
+    "core.hub-tree-provider",
+    "core.identities",
+    "core.instance-identity",
+    "core.media",
+    "core.members",
+    "core.module-services",
+    "core.module-settings",
+    "core.network-requests",
+    "core.nfc",
+    "core.paypal-payments",
+    "core.permissions",
+    "core.private-data",
+    "core.protected-organization",
+    "core.protected-people",
+    "core.public-web",
+    "core.request-identity",
+    "core.service-accounts",
+    "core.system-monitoring",
+    "core.terminal-accounts",
+    "core.two-factor",
+    "core.two-factor-provider",
+    "core.video-conferencing"
+  ],
+  "runtimeContract": {
+    "schemaVersion": "bonni.feature-module-runtime/v2",
+    "ports": {
+      "database": "scoped-v1",
+      "requestIdentity": "bonni.request-identity/v1",
+      "terminalAccounts": "bonni.terminal-accounts/v2",
+      "files": "bonni.files/v1",
+      "media": "bonni.media/v1",
+      "members": "bonni.members/v1",
+      "instanceIdentity": "bonni.instance-identity/v1",
+      "moduleSettings": "bonni.module-settings/v1",
+      "archive": "bonni.archive/v1",
+      "domainMessages": "bonni.domain-messages/v1",
+      "nfc": "bonni.nfc/v1",
+      "twoFactor": "bonni.two-factor/v1",
+      "protectedPeople": "bonni.protected-people/v1",
+      "protectedOrganization": "bonni.protected-organization/v1",
+      "privateData": "bonni.private-data/v1"
+    }
+  },
+  "services": {
+    "archive": {
+      "contractVersion": "bonni.archive/v1",
+      "authorizeFile": "$function",
+      "filterReadable": "$function",
+      "getWorkspace": "$function",
+      "getFolder": "$function",
+      "createFolder": "$function"
+    },
+    "contacts": {
+      "contractVersion": "bonni.contacts/v1",
+      "groups": "$function",
+      "list": "$function",
+      "read": "$function",
+      "create": "$function",
+      "update": "$function",
+      "previewCsv": "$function",
+      "importCsv": "$function"
+    },
+    "countryProtection": {
+      "status": "$function",
+      "change": "$function"
+    },
+    "customerAccess": {
+      "contractVersion": "bonni.customer-access/v1",
+      "current": "$function",
+      "run": "$function"
+    },
+    "dataAdapters": {
+      "register": "$function",
+      "publish": "$function",
+      "list": "$function",
+      "snapshot": "$function",
+      "applyRemote": "$function",
+      "onLocalChange": "$function"
+    },
+    "domainMessages": {
+      "contractVersion": "bonni.domain-messages/v1",
+      "publish": "$function",
+      "subscribe": "$function",
+      "get": "$function",
+      "listByCorrelation": "$function",
+      "dispose": "$function"
+    },
+    "eventBus": {
+      "on": "$function",
+      "emit": "$function"
+    },
+    "files": {
+      "contractVersion": "bonni.files/v1",
+      "transaction": "$function"
+    },
+    "hubInventory": {
+      "contractVersion": "hub.inventory/v1",
+      "subscribe": "$function",
+      "mode": "$function",
+      "configure": "$function",
+      "snapshot": "$function",
+      "prepare": "$function",
+      "finish": "$function",
+      "adopt": "$function",
+      "adoptClaims": "$function",
+      "confirmReady": "$function",
+      "history": "$function",
+      "manage": "$function"
+    },
+    "hubInventoryProvider": {
+      "contractVersion": "hub.inventory/v1",
+      "register": "$function",
+      "publishInvalidation": "$function"
+    },
+    "hubProducts": {
+      "contractVersion": "hub.products/v2",
+      "connectionState": "$function",
+      "confirmStorageReady": "$function",
+      "subscribe": "$function",
+      "get": "$function",
+      "list": "$function",
+      "create": "$function",
+      "update": "$function",
+      "archive": "$function",
+      "restore": "$function",
+      "history": "$function",
+      "listComponents": "$function",
+      "setComponent": "$function",
+      "removeComponent": "$function",
+      "getStockItem": "$function",
+      "listStockItems": "$function",
+      "createStockItem": "$function",
+      "moveStockItem": "$function",
+      "archiveStockItem": "$function",
+      "stockItemHistory": "$function"
+    },
+    "hubProvider": {
+      "contractVersion": "hub.products/v2",
+      "register": "$function",
+      "publishInvalidation": "$function",
+      "publishChange": "$function"
+    },
+    "hubTree": {
+      "contractVersion": "hub.tree/v1",
+      "subscribe": "$function",
+      "snapshot": "$function",
+      "command": "$function"
+    },
+    "hubTreeProvider": {
+      "contractVersion": "hub.tree/v1",
+      "register": "$function",
+      "publishInvalidation": "$function"
+    },
+    "identities": {
+      "contractVersion": "bonni.identities/v1",
+      "identify": "$function",
+      "get": "$function"
+    },
+    "instanceIdentity": {
+      "contractVersion": "bonni.instance-identity/v1",
+      "get": "$function"
+    },
+    "media": {
+      "contractVersion": "bonni.media/v1",
+      "createMedia": "$function",
+      "readMedia": "$function",
+      "removeMedia": "$function"
+    },
+    "members": {
+      "contractVersion": "bonni.members/v1",
+      "devices": {
+        "contractVersion": "bonni.member-devices/v1",
+        "list": "$function",
+        "change": "$function"
+      },
+      "list": "$function",
+      "get": "$function",
+      "getByAccountId": "$function",
+      "create": "$function",
+      "update": "$function",
+      "setStatus": "$function",
+      "setAccessProfiles": "$function",
+      "resetLocalPassword": "$function",
+      "history": "$function",
+      "reconcileDeclaredAccess": "$function",
+      "exportLegacyFinancialProfiles": "$function"
+    },
+    "moduleServices": {
+      "contractVersion": "bonni.module-services/v1",
+      "helfer": {
+        "contractVersion": "bonni.helfer/v1",
+        "advise": "$function"
+      },
+      "features": {
+        "accountErasureCycle": "bonni.account-erasure/v2",
+        "retentionArchive": "bonni.retention/v1"
+      },
+      "register": "$function",
+      "connectionState": "$function",
+      "invoke": "$function"
+    },
+    "moduleSettings": {
+      "contractVersion": "bonni.module-settings/v1",
+      "getLegacyJson": "$function",
+      "putJson": "$function",
+      "deleteLegacyJson": "$function"
+    },
+    "networkRequests": {
+      "available": "$function",
+      "isAvailable": "$function",
+      "list": "$function",
+      "registerHandler": "$function",
+      "request": "$function",
+      "registerTransportProvider": "$function",
+      "dispatchInbound": "$function",
+      "dispose": "$function"
+    },
+    "nfc": {
+      "contractVersion": "bonni.nfc/v1",
+      "policy": {
+        "level": "IDENTIFICATION_ONLY",
+        "assurance": "identification-only",
+        "cloneResistant": false,
+        "replacesPassword": false,
+        "replacesTwoFactor": false,
+        "requiresAuthenticatedOperator": true
+      },
+      "identify": "$function"
+    },
+    "privateData": {
+      "contractVersion": "bonni.private-data/v1",
+      "encrypt": "$function",
+      "decrypt": "$function"
+    },
+    "protectedOrganization": {
+      "contractVersion": "bonni.protected-organization/v1",
+      "getCollectionIdentity": "$function",
+      "saveCollectionIdentity": "$function",
+      "listContracts": "$function",
+      "getContract": "$function",
+      "createContract": "$function",
+      "updateContract": "$function",
+      "getContractDocument": "$function",
+      "listDocuments": "$function",
+      "createDocument": "$function",
+      "getDocument": "$function",
+      "archiveDocument": "$function",
+      "deleteDocument": "$function"
+    },
+    "protectedPeople": {
+      "contractVersion": "bonni.protected-people/v1",
+      "issueAccessGrant": "$function",
+      "getPrimaryAddresses": "$function",
+      "upsertPrimaryAddress": "$function",
+      "getPaymentAccount": "$function",
+      "getPaymentReadiness": "$function",
+      "savePaymentAccount": "$function",
+      "listPaymentAccounts": "$function",
+      "listSepaMandates": "$function",
+      "createSepaMandate": "$function",
+      "getEmergencyContacts": "$function",
+      "replaceEmergencyContacts": "$function",
+      "listDocuments": "$function",
+      "createDocument": "$function",
+      "getDocument": "$function",
+      "archiveDocument": "$function",
+      "deleteDocument": "$function"
+    },
+    "publicWeb": {
+      "contractVersion": "bonni.public-web/v1",
+      "readPage": "$function"
+    },
+    "requestIdentity": {
+      "contractVersion": "bonni.request-identity/v1",
+      "current": "$function",
+      "identifyNfc": "$function",
+      "recordBookingSeen": "$function",
+      "requireProfiles": "$function"
+    },
+    "serviceAccounts": {
+      "ensure": "$function",
+      "get": "$function"
+    },
+    "terminalAccounts": {
+      "contractVersion": "bonni.terminal-accounts/v2",
+      "reconcileDeclared": "$function"
+    },
+    "twoFactor": {
+      "contractVersion": "bonni.two-factor/v1",
+      "status": "$function",
+      "createPrivateDataChallenge": "$function",
+      "verifyPrivateDataChallenge": "$function",
+      "consumePrivateDataChallenge": "$function"
+    },
+    "twoFactorProvider": {
+      "contractVersion": "bonni.two-factor-provider/v1",
+      "registerProvider": "$function"
+    },
+    "videoConferencing": {
+      "contractVersion": "bonni.video-conferencing/v1",
+      "status": "$function",
+      "issueJoin": "$function"
+    }
+  }
+}

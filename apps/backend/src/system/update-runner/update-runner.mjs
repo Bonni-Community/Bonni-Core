@@ -132,6 +132,27 @@ function healthMatches(status, role, version) {
   );
 }
 
+// Compare the runtime result, not registration order or the Core version.
+// The progress journal needs only this digest, not module names or paths.
+function moduleInventoryDigest(summary) {
+  const entries = summary?.modules;
+  const keys = new Set();
+  if (!Array.isArray(entries) || summary.counts?.total !== entries.length || summary.counts.error !== 0) {
+    throw new Error("Modulprüfung unvollständig oder fehlerhaft.");
+  }
+  const inventory = entries.map((entry) => {
+    if (typeof entry?.key !== "string" || !entry.key || keys.has(entry.key)
+      || typeof entry.version !== "string" || !entry.version
+      || !["loaded", "skipped"].includes(entry.status)) {
+      throw new Error("Modulprüfung enthält ungültige Einträge.");
+    }
+    keys.add(entry.key);
+    return [entry.key, entry.version, entry.status];
+  });
+  inventory.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  return crypto.createHash("sha256").update(JSON.stringify(inventory)).digest("hex");
+}
+
 function imageReference(release) {
   return `${release.artifact.imageIdentity.repository}@${release.artifact.imageIdentity.digest}`;
 }
@@ -1013,6 +1034,30 @@ export class UpdateRunner {
     throw new Error(`${label} wurde nicht dreimal fehlerfrei bestätigt: ${lastError}`);
   }
 
+  async waitForModuleHealth(role, version, label, expectedDigest) {
+    const candidate = role === "candidate";
+    const endpoint = candidate ? "update-probe" : "local-update-ready";
+    const result = await this.waitForHealth(async () => {
+      let status;
+      try {
+        status = await this.docker.health(SERVICES[role], `http://127.0.0.1:4000/api/health/${endpoint}`);
+      } catch (error) {
+        // Only a pre-existing Core without this endpoint can use the legacy
+        // readiness probe. Never ignore a failing module probe (HTTP 503).
+        if (!candidate && !expectedDigest && /\bHTTP 404\b/u.test(errorMessage(error))) {
+          return this.docker.health(SERVICES.active);
+        }
+        throw error;
+      }
+      const digest = moduleInventoryDigest(candidate ? status?.probe?.modules : status?.modules);
+      if (expectedDigest && digest !== expectedDigest) {
+        throw new Error("App- oder Modulversionen oder Ladestatus weichen vom bisherigen Stand ab.");
+      }
+      return { ...status, moduleInventorySha256: digest };
+    }, role, version, label);
+    return result.moduleInventorySha256;
+  }
+
   async waitForRoleHealth(probe, role, label) {
     let consecutive = 0;
     let lastError = "Keine Antwort";
@@ -1644,7 +1689,12 @@ export class UpdateRunner {
     }
     await this.commitActiveOverlay(request, progress, progress.newImageId, request.targetVersion);
     await this.startCanonicalActive(request.targetVersion, request.currentVersion);
-    await this.waitForHealth(() => this.docker.health(SERVICES.active), "active", request.targetVersion, "Wiederaufgenommener Active");
+    if (progress.moduleInventorySha256) {
+      await this.waitForModuleHealth("active", request.targetVersion, "Wiederaufgenommener Active", progress.moduleInventorySha256);
+    } else {
+      // Older committed transactions did not record an inventory.
+      await this.waitForHealth(() => this.docker.health(SERVICES.active), "active", request.targetVersion, "Wiederaufgenommener Active");
+    }
     progress.flags.activePromoted = true;
     await this.saveProgress(progress, "active-healthy", "Dauerhaft entschiedener Active ist nach Wiederanlauf vollständig bestätigt.");
     const lifecycle = await this.readDeploymentLifecycle();
@@ -1811,7 +1861,7 @@ export class UpdateRunner {
         // pinned canonical tag first; only then may that already-confirmed
         // version be recreated for the ordinary preflight health check.
         if (this.config.bootRecovery) await this.startCanonicalActive(request.currentVersion);
-        await this.waitForHealth(() => this.docker.health(SERVICES.active), "active", request.currentVersion, "Bisheriger Active");
+        progress.moduleInventorySha256 = await this.waitForModuleHealth("active", request.currentVersion, "Bisheriger Active");
         await this.saveProgress(progress, "current-active-verified", "Laufender Active entspricht exakt der Request-Ausgangsversion.");
       }
       if (await this.finishRecoveredPromotion(request, progress)) return progress;
@@ -1862,14 +1912,14 @@ export class UpdateRunner {
 
       await this.stepStatus(progress, "health", "running", "Candidate muss dreimal vollständig bereit sein.");
       await this.saveProgress(progress, "candidate-health", "Candidate wird dreifach geprüft.");
-      await this.waitForHealth(
-        () => this.docker.health(SERVICES.candidate, "http://127.0.0.1:4000/api/health/update-probe"),
+      progress.moduleInventorySha256 = await this.waitForModuleHealth(
         "candidate",
         request.targetVersion,
         "Candidate",
+        progress.moduleInventorySha256,
       );
       progress.flags.candidateHealthy = true;
-      await this.stepStatus(progress, "health", "completed", "Rolle, Zielversion und Datenbank dreimal bestätigt.");
+      await this.stepStatus(progress, "health", "completed", "Rolle, Zielversion, Datenbank und Module dreimal bestätigt.");
 
       if (request.release.migration.required && request.release.migration.strategy !== "offline") {
         if (request.release.migration.strategy !== "expand-contract"
@@ -1904,7 +1954,7 @@ export class UpdateRunner {
       }
       await this.commitActiveOverlay(request, progress, progress.newImageId, request.targetVersion);
       await this.startCanonicalActive(request.targetVersion, request.currentVersion);
-      await this.waitForHealth(() => this.docker.health(SERVICES.active), "active", request.targetVersion, "Neuer Active");
+      await this.waitForModuleHealth("active", request.targetVersion, "Neuer Active", progress.moduleInventorySha256);
       progress.flags.activePromoted = true;
       await this.saveProgress(progress, "active-healthy", "Neuer Active ist vollständig bereit.");
 

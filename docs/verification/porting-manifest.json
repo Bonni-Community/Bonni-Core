@@ -1,11 +1,11 @@
 {
-  "release": "Bonni-Core-0.1.22-x-DEV57",
+  "release": "Bonni-Core-0.1.24",
   "originalBackendSourceFiles": 451,
   "mappedSourceFiles": 451,
-  "changedSourceFiles": 125,
+  "changedSourceFiles": 138,
   "expressRuntimeInstalled": false,
   "standardStueberlAppCompatibilityRequired": false,
-  "sourceMappingSha256": "f5264982def01845ef6eb26e8df41a243e7c60fb6b31ae05c426abcf59bc9708",
+  "sourceMappingSha256": "811c7b83116f0919f725e2d40033a34e6c2a9b0bf551e0f36197bf04dba09657",
   "files": [
     {
       "source": "module-manager-server.ts",
@@ -60,7 +60,7 @@
     {
       "source": "system/update-runner/contract.mjs",
       "target": "system/update-runner/contract.mjs",
-      "changed": false
+      "changed": true
     },
     {
       "source": "system/update-runner/docker-cli.mjs",
@@ -115,7 +115,7 @@
     {
       "source": "system/update-runner/update-runner.mjs",
       "target": "system/update-runner/update-runner.mjs",
-      "changed": false
+      "changed": true
     },
     {
       "source": "system/update-release/canonical-release.ts",
@@ -165,7 +165,7 @@
     {
       "source": "system/update-release/semver.ts",
       "target": "system/update-release/semver.ts",
-      "changed": false
+      "changed": true
     },
     {
       "source": "system/update-release/update-request-auth.ts",
@@ -440,7 +440,7 @@
     {
       "source": "system/routes/control-api/update-center/local-source-inbox.service.ts",
       "target": "system/routes/control-api/update-center/local-source-inbox.service.ts",
-      "changed": false
+      "changed": true
     },
     {
       "source": "system/routes/control-api/update-center/local-source-lifecycle-policy.ts",
@@ -460,7 +460,7 @@
     {
       "source": "system/routes/control-api/update-center/update-center.service.ts",
       "target": "system/routes/control-api/update-center/update-center.service.ts",
-      "changed": false
+      "changed": true
     },
     {
       "source": "system/routes/control-api/update-center/update-schedule.ts",
@@ -615,7 +615,7 @@
     {
       "source": "system/routes/control-api/backup/backup.service.ts",
       "target": "system/routes/control-api/backup/backup.service.ts",
-      "changed": false
+      "changed": true
     },
     {
       "source": "system/routes/control-api/backup/index.ts",
@@ -1330,7 +1330,7 @@
     {
       "source": "platform/module-manager/install/prisma-assembly.service.ts",
       "target": "platform/module-manager/install/prisma-assembly.service.ts",
-      "changed": false
+      "changed": true
     },
     {
       "source": "platform/module-manager/install/runtime-activation-policy.ts",
@@ -1345,7 +1345,7 @@
     {
       "source": "platform/module-manager/distribution/app-database-runtime.ts",
       "target": "platform/module-manager/distribution/app-database-runtime.ts",
-      "changed": false
+      "changed": true
     },
     {
       "source": "platform/module-manager/distribution/app-distribution.routes.ts",
@@ -1355,7 +1355,7 @@
     {
       "source": "platform/module-manager/compatibility/index.ts",
       "target": "platform/module-manager/compatibility/index.ts",
-      "changed": false
+      "changed": true
     },
     {
       "source": "platform/module-manager/compatibility/module-compatibility.service.ts",
@@ -1365,7 +1365,7 @@
     {
       "source": "platform/module-manager/compatibility/module-version.ts",
       "target": "platform/module-manager/compatibility/module-version.ts",
-      "changed": false
+      "changed": true
     },
     {
       "source": "platform/auth/auth-provider.types.ts",
@@ -1875,7 +1875,7 @@
     {
       "source": "core/module-services/MODULE-SERVICES.md",
       "target": "core/module-services/MODULE-SERVICES.md",
-      "changed": false
+      "changed": true
     },
     {
       "source": "core/module-services/module-services-runtime.ts",
@@ -2145,7 +2145,7 @@
     {
       "source": "core/database/data-domain-routing.ts",
       "target": "core/database/data-domain-routing.ts",
-      "changed": false
+      "changed": true
     },
     {
       "source": "core/database/data-domains.ts",
@@ -2260,7 +2260,7 @@
     {
       "source": "core/archive/module-archive-runtime.ts",
       "target": "core/archive/module-archive-runtime.ts",
-      "changed": false
+      "changed": true
     }
   ]
 }

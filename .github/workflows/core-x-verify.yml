@@ -55,6 +55,9 @@ jobs:
       - name: Unit-, Frontend- und Mirror-Journal-Tests ausführen
         run: npm test 2>&1 | tee ci-output/logs/unit-frontend-mirror.log
 
+      - name: Veröffentlichte Schnittstellen und unabhängige Module prüfen
+        run: npm run test:compatibility 2>&1 | tee ci-output/logs/interface-module-compatibility.log
+
       - name: Vollständige HTTP- und PostgreSQL-Integration prüfen
         # The existing suite provisions and removes its own local database.
         # It never uses a production database or production signing key.
@@ -71,7 +74,7 @@ jobs:
       - name: Geprüftes Quellpaket für den Folgejob sichern
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
-          name: bonni-core-0.1.23-source-${{ github.sha }}-r${{ github.run_attempt }}
+          name: bonni-core-0.1.24-source-${{ github.sha }}-r${{ github.run_attempt }}
           path: ci-output/release/
           if-no-files-found: error
           retention-days: 30
@@ -81,7 +84,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
-          name: bonni-core-0.1.23-checks-${{ github.sha }}-r${{ github.run_attempt }}
+          name: bonni-core-0.1.24-checks-${{ github.sha }}-r${{ github.run_attempt }}
           path: |
             ci-output/logs/
             docs/verification/integrity-startup-result.json

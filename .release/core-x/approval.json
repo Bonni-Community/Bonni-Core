@@ -1,9 +1,0 @@
-{
-  "schema": "bonni.core-runtime-approval/v1",
-  "version": "0.1.23",
-  "preparedRunId": "50779551372",
-  "preparedRunAttempt": "1",
-  "preparedCommit": "f21c3b17f0b1b2789af2aa8fdad79204800e52a9",
-  "preparedMetadataSha256": "bc98c0b234bcf405931ecba609c9a7cede536c46079b44c7d87c7baba6a42799",
-  "signedManifestSha256": "a0867555275afa8fb73edb2d6e54e2ebc0e8ea0c19e6e0656002d05503ac8190"
-}

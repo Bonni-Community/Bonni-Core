@@ -151,3 +151,14 @@ test("the program host attaches to the actual desktop and releases its DOM slots
   assert.deepEqual(calls[1],["cleanup",true,true],"layout cleanup runs before React removes the workspace");
   assert.equal(host.querySelectorAll(".member-desktop-program-tasks").length,1);
 }));
+
+test("document archive entry opens exactly one real archive window and leaves personal documents accessible", async () => desktop(async ({host, render}) => {
+  await render({ initialOpen: "document-archive" });
+  assert.deepEqual(globalThis.__workspaceStorage.initialLocation, { documentArchive: true });
+  assert.equal(host.querySelectorAll("[data-storage]").length, 1);
+  await render({ initialOpen: "document-archive" });
+  assert.equal(host.querySelectorAll("[data-storage]").length, 1);
+  await render({ initialOpen: "documents" });
+  assert.equal(host.querySelectorAll("[data-storage]").length, 2);
+  assert.equal(globalThis.__workspaceStorage.initialLocation.documents, true);
+}));

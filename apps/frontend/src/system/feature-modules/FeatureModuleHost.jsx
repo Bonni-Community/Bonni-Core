@@ -290,7 +290,11 @@ export function FeatureModuleFrame({
       if (action === "open-control-center") handlers.onOpenControlCenter?.();
       if (action === "open-my-settings") handlers.onOpenMySettings?.();
       if (action === "open-dashboard") handlers.onOpenDashboard?.();
-      if (action === "open-my-documents") handlers.onOpenMyDocuments?.();
+      if (action === "open-my-documents") {
+        // Only a fixed destination is forwarded. No module-provided owner, folder or file.
+        if (data?.payload?.section === "document-archive") handlers.onOpenMyDocuments?.("document-archive");
+        else handlers.onOpenMyDocuments?.();
+      }
       if (action === "open-members") handlers.onOpenMembers?.();
       if (action === "change-workspace") handlers.onChangeWorkspace?.(data?.payload?.workspace);
       if (opaqueRpc && action === "navigate") {

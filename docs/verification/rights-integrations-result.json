@@ -33,6 +33,8 @@
     "file-references-real-pg-erasure-rollback-commit-retains-originals-and-other-owner",
     "document-archive-real-pg-membership-erasure-rollback-commit-isolated-from-originals-and-other-members",
     "archive-tools-real-pg-optional-per-user-authenticated-source-partial-retry-empty-member-single-copy-and-uninstall",
+    "document-archive-helper-personal-classification-private-original-no-auto-grant",
+    "document-archive-real-http-encrypted-original-personal-visibility-role-grant-revocation-reclassification",
     "works-full-field-five-personal-match",
     "works-registration-replacement-duplicates-removal",
     "user-manager-can-create-unprivileged-member",

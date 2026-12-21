@@ -195,9 +195,9 @@ async function releaseInstallation() {
     if (list.length < 100) break;
     assert.ok(page < 100, 'Incomplete release listing.');
   }
-  // The explicitly published source prerelease is the intended predecessor.
-  // Its existing tag and every source asset remain in place.
-  assert.equal(matches.length, 1, 'The existing v0.1.23 source release must be present.');
+  // The prepare workflow creates this version's owned, verified source draft.
+  // Its source commit and every existing source asset remain in place.
+  assert.equal(matches.length, 1, 'The existing v0.1.24 source release must be present.');
   let release = matches[0]; assertReleaseOwner(release);
   const alreadyInstallable = !release.draft && !release.prerelease && release.body.includes(MARKER);
   for (const name of [ZIP, ZIP + '.sha256', RECEIPT]) {
@@ -223,7 +223,7 @@ async function releaseInstallation() {
     + `Vorbereiteter Baucommit: [${receipt.preparedCommit}](https://github.com/${REPOSITORY}/tree/${receipt.preparedCommit}). `
     + `Öffentliche Signaturfreigabe: [${receipt.approvalCommit}](https://github.com/${REPOSITORY}/tree/${receipt.approvalCommit}). `
     + `[GitHub-Abnahme](${receipt.runUrl}).\n\n`
-    + 'Der bestehende v0.1.23-Quellcode-Tag und seine bisherigen Quelldateien bleiben erhalten. '
+    + 'Der v0.1.24-Tag und das Quellpaket gehören zum geprüften Vorbereitungscommit. Die veröffentlichten Dateien von v0.1.23 bleiben unverändert. '
     + 'Der neue Baucommit ist in diesem Nachweis ausdrücklich angegeben. Eine bestehende Installation wurde nicht verändert. '
     + 'Dieser Installer richtet eine eigene Core-x-Installation ein; eine Migration älterer Datenbanken ist eine getrennte Aufgabe.\n';
   release = await github('/releases/' + release.id, 'PATCH', { name: 'Bonni Core v' + VERSION,

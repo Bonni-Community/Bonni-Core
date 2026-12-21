@@ -1,5 +1,5 @@
 name: Bonni Core x - Vorprüfung und Quellpaket
-run-name: Bonni Core v0.1.23 - ${{ github.sha }}
+run-name: Bonni Core v0.1.24 - ${{ github.sha }}
 
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: bonni-core-x-source-v0.1.23
+  group: bonni-core-x-source-v0.1.24
   cancel-in-progress: false
 
 defaults:
@@ -50,7 +50,7 @@ jobs:
       - name: Ausschließlich das zuvor geprüfte Artefakt übernehmen
         uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
         with:
-          name: bonni-core-0.1.23-source-${{ github.sha }}-r${{ github.run_attempt }}
+          name: bonni-core-0.1.24-source-${{ github.sha }}-r${{ github.run_attempt }}
           path: ci-output/release/
 
       - name: Quellpaket in geschützten Release-Entwurf hochladen

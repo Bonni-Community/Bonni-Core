@@ -1,0 +1,32 @@
+✔ verified addon uses addon identity and registry listing includes apps plus addons only (83.385877ms)
+✔ legacy checked apps default to app while unrelated addons cannot prepare a database (17.383088ms)
+✔ cross-kind, changed version, wrong signed identity and mismatched module key are rejected (111.240264ms)
+✔ unrelated addon scoped database declaration is rejected before registry or backup access (61.155205ms)
+✔ failed new addon cleanup targets add-on assembly and preserves same-named app assembly (22.911867ms)
+✔ Gourmet receives just its five delegates and no access to the Stüberl database (13.016479ms)
+✔ certified Hub adapter accepts exactly its six delegates and no alternate schema or kind (11.970216ms)
+✔ Hub uses the existing separate addon envelope and both enrolled scopes (21.498917ms)
+✔ a valid APP:HUB signature cannot authorize an addon.hub package (4.954839ms)
+✔ Hub signatures use the addon signing domain (6.445939ms)
+✔ Hub cannot install through an untrusted addon signing identity (3.685228ms)
+✔ Hub cannot replay an already accepted release sequence (5.957872ms)
+✔ Hub payload changes after signing are refused (7.900125ms)
+✔ portable Hub runtime registers only its six models without opening a connection (521.95948ms)
+✔ Ressort can reactivate its private Prisma client without exposing other tables or running SQL (442.126249ms)
+✔ real verifier accepts separate certified addon envelope and explicit fixture trust (51.648618ms)
+✔ addon requires RELEASE plus ADDON scope and addon signing domain (37.99262ms)
+✔ certified addon payload key, kind, module version and package version must match (79.144666ms)
+✔ tampering, mixed identities/envelopes, replay and unlisted outer files are rejected (83.423698ms)
+✔ legacy app verify/install and same-ID addon retain separate directories and receipts (145.225507ms)
+✔ DEV confirmation is explicit and unsigned or malformed requests never reach adapters (57.081228ms)
+✔ actual archive extraction rejects unlisted files before installation and changed-sequence replay (61.290056ms)
+✔ failed addon replacement restores previous tree and leaves its receipt intact (46.453871ms)
+✔ addon receipts cannot collide with a legacy APP identifier beginning ADDON- (193.439047ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 935.845868

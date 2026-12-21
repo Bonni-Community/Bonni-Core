@@ -15,7 +15,7 @@ if (!allowedModes.has(mode) || (mode === 'install-app' ? process.argv.length !==
 }
 if (mode === 'install-app' && (!/^[A-Za-z0-9][A-Za-z0-9._+-]{0,199}\.zip$/u.test(process.argv[3] || '')
   || !/^[a-f0-9]{64}$/u.test(process.argv[4] || ''))) throw new Error('BONNI_CONTAINER_APP_SELECTION_INVALID');
-if (CORE_INTEGRITY_RECEIPT.version !== '0.1.23') throw new Error('BONNI_CONTAINER_VERSION_MISMATCH');
+if (CORE_INTEGRITY_RECEIPT.version !== '0.1.24') throw new Error('BONNI_CONTAINER_VERSION_MISMATCH');
 process.umask(0o077);
 
 async function readSecret(name, minimum) {
@@ -98,14 +98,14 @@ async function bootstrap() {
   delete process.env.DATABASE_URL;
   delete process.env.SERVER_DATABASE_URL;
   delete process.env.LOCAL_DATABASE_URL;
-  console.log('Bonni Core 0.1.23: database bootstrap and administrator verified.');
+  console.log('Bonni Core 0.1.24: database bootstrap and administrator verified.');
 }
 
 async function installApp() {
   const filename = process.argv[3];
   const expectedSha256 = process.argv[4];
-  const { isAppArchiveFilename } = await import('../../apps/app-filename.mjs');
-  if (!isAppArchiveFilename(filename)) throw new Error('APP_FILENAME_INVALID');
+  const { isAppArchiveFilename, isAddonArchiveFilename } = await import('../../apps/app-filename.mjs');
+  if (!isAppArchiveFilename(filename) && !isAddonArchiveFilename(filename)) throw new Error('APP_FILENAME_INVALID');
   const packageFile = '/run/bonni-install-package.zip';
   const mounted = await fs.lstat(packageFile).catch(error => {
     if (error.code === 'ENOENT') return null;

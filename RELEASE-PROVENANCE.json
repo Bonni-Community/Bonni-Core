@@ -1,39 +1,46 @@
 {
   "schema": "bonni.core-release-source-provenance/v1",
   "product": "Bonni Core",
-  "targetVersion": "0.1.23",
+  "targetVersion": "0.1.24",
   "sourceLine": "x",
-  "sourcePackage": "Bonni-Core-0.1.22-x-DEV57.zip",
-  "sourcePackageSha256": "cd67988e0e29bad873c6cdab281b402166500223acbeead779b88fe9ddbcfd5f",
-  "sourceVersion": "0.1.22-x-DEV57",
-  "preparedAt": "2026-12-20",
+  "sourcePackage": "Bonni-Core-0.1.22-x-DEV64.zip",
+  "sourcePackageSha256": "3d9818b6848aae711980be67d3754074aac885385b2100ac56b3298dc091e3eb",
+  "sourceVersion": "0.1.22-x-DEV64",
+  "preparedAt": "2026-12-21",
   "productionSigningPerformed": false,
   "productionDeploymentPerformed": false,
   "generatedRuntimeIncluded": false,
-  "validationStatus": "local build, typecheck, unit, frontend, backend, mirror and full integration passed; GitHub Actions pending",
+  "validationStatus": "local source build, types, unit/frontend/mirror, compatibility and HTTP/PostgreSQL checks passed; historical Git ancestry, GitHub CI, original-key signing, container and complete signed app/Hub acceptance pending",
   "historicalReferencePath": "migration/typescript",
   "historicalReferenceUnchanged": true,
+  "baseRelease": {
+    "version": "0.1.23",
+    "sourceCommit": "4cc39f2a3955ab16102eb6084cc8f9e54fe0aa8e",
+    "sourceTreeSha": "19886e01a38c1654ef382935847af5fd4a4bb43a",
+    "releaseTagCommit": "82ab18718088e6798a8ddf341bba0026ec040cd7",
+    "publishedAssetsPreserved": true
+  },
+  "featureMergeBase": {
+    "sourcePackage": "Bonni-Core-0.1.22-x-DEV57.zip",
+    "sourcePackageSha256": "cd67988e0e29bad873c6cdab281b402166500223acbeead779b88fe9ddbcfd5f",
+    "sourceVersion": "0.1.22-x-DEV57"
+  },
+  "historicalMainSyncAdvanced": false,
+  "historicalGitAncestryChecked": false,
   "localValidation": {
-    "node": "24.24.0",
-    "build": "passed",
+    "candidateBuild": "passed",
     "workspaceTypecheck": "passed",
-    "coreUnitTests": {
-      "passed": 383
-    },
-    "frontendTests": {
-      "passed": 337
-    },
-    "backendRegressionTests": {
-      "passed": 69
-    },
-    "mirrorJournalTests": {
-      "passed": 14
-    },
-    "fullHttpAndPostgresqlIntegration": "passed",
-    "inventory": "passed",
-    "activeSourceTypeAudit": "passed",
+    "unitFrontendAndMirror": "passed",
+    "publishedInterfacesAndModuleCompatibility": "passed",
+    "httpAndPostgresqlIntegration": "passed",
     "githubActions": "pending",
     "productionKeyUsed": false,
-    "productionDataAccessed": false
+    "productionDataAccessed": false,
+    "inventory": "passed",
+    "resourceDelivery": "passed",
+    "typescriptSourceCoverage": "passed; existing any declarations remain",
+    "actualStueberlDatabaseSchema": "passed; 249 models, 105 enums, primary and redundant PostgreSQL, not a complete signed app installation",
+    "stableDetachedRuntimeDependencies": "passed; original and stable 0.1.24 minimums; future 0.1.25 refused",
+    "receipt": "docs/verification/core-0.1.24-local-validation.json"
   }
 }

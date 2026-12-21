@@ -93,6 +93,49 @@ function resolvePublicRoot(packageRoot: string, configuredRoot: unknown) {
 }
 
 /**
+ * A separately installed Gourmet package may arrive after Core has finished
+ * registering its HTTP surface. Reserve only the known static mount. Resolve
+ * its directory from the enabled module record, never from a request value.
+ */
+export function registerLateGourmetFrontend(
+  app: HttpSurface, root: string, lookup = findInstalledModule,
+) {
+  const mount = "/feature-modules/gourmet";
+  registerPublicModuleAssetMount(app, mount);
+  const approved = new Set(["addons/gourmet", "add-on/gourmet", "addon/gourmet"]);
+  const handlers = new Map<string, ReturnType<typeof http.static>>();
+  app.use(mount, async (req, res, next) => {
+    try {
+      if (req.method !== "GET" && req.method !== "HEAD") return next();
+      const entry = await lookup("addon.gourmet");
+      const manifest = entry?.manifestJson as import("../types.js").ModuleManifestSummary | undefined;
+      const target = manifest?.metadata?.extensionTarget as Record<string,unknown> | undefined;
+      const folder = entry?.sourcePath;
+      if (!entry?.enabled || entry.key !== "addon.gourmet" || entry.kind !== "addon"
+          || !folder || !approved.has(folder) || manifest?.sourcePath !== folder
+          || manifest.key !== entry.key || manifest.version !== entry.version || manifest.metadata?.coreLine !== "x"
+          || target?.moduleKey !== "app.stueberlapp" || target.contract !== "stueberl.extension/v1"
+          || manifest.frontend?.integration !== "iframe" || manifest.frontend.transport !== "opaque-rpc-v1"
+          || manifest.frontend.mountPath !== mount || manifest.frontend.publicRoot !== "frontend/dist") return next();
+      const publicRoot = path.join(root,folder,"frontend/dist");
+      if (!existsSync(path.join(publicRoot,"index.html"))) return next();
+      let serve = handlers.get(folder);
+      if (!serve) {
+        serve = http.static(publicRoot, { index:"index.html", etag:false, lastModified:false, cacheControl:false,
+          setHeaders(response) {
+            response.setHeader("Cache-Control", "no-store");
+            setFrontendResourceHeaders(response, true);
+          },
+        });
+        handlers.set(folder,serve);
+      }
+      setFrontendResourceHeaders(res, true);
+      return serve(req,res,next);
+    } catch (error) { next(error); }
+  });
+}
+
+/**
  * Serves every enabled app from its own build directory. The Core frontend
  * never imports app source code; an installed app is addressed exclusively
  * through its manifest and can therefore be added or removed independently.
@@ -100,6 +143,7 @@ function resolvePublicRoot(packageRoot: string, configuredRoot: unknown) {
 export async function registerModuleFrontends(app: HttpSurface) {
   const root = resolveBonniProjectRoot();
   const manifests = await listModuleManifests();
+  if (!manifests.some(item => item.key === "addon.gourmet")) registerLateGourmetFrontend(app, root);
 
   for (const manifest of manifests) {
     const frontend = manifest?.frontend;

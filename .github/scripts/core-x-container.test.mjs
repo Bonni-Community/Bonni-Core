@@ -23,7 +23,7 @@ const prepared = () => ({ schema: 'bonni.core-prepared-runtime/v1', version: VER
 
 test('prepared transport binds exact repository, architecture, root trust, attempt, immutable images and archives', () => {
   validatePrepared(prepared());
-  for (const change of [{ repository: 'another/repo' }, { workflow: 'another.yml' }, { version: '0.1.24' },
+  for (const change of [{ repository: 'another/repo' }, { workflow: 'another.yml' }, { version: '0.1.23' },
     { arch: 'arm64' }, { nodeMajor: 22 }, { signerKeyId: 'bonni-build-unrelated' },
     { signerFingerprintSha256: hash }, { trustSourceSha256: hash }, { productionSigned: true },
     { images: { ...prepared().images, node: 'node:24' } },
@@ -38,7 +38,7 @@ test('public approval permits no secret, arbitrary file path, unbound attempt or
     preparedMetadataSha256: hash, signedManifestSha256: hash };
   validateApproval(approval);
   for (const change of [{ privateKey: 'not an input' }, { signedManifestPath: '/arbitrary/path' },
-    { preparedRunAttempt: '0' }, { preparedRunId: '../123' }, { version: '0.1.24' },
+    { preparedRunAttempt: '0' }, { preparedRunId: '../123' }, { version: '0.1.23' },
     { preparedCommit: 'x' }, { preparedMetadataSha256: 'not-a-hash' }]) {
     assert.throws(() => validateApproval({ ...approval, ...change }));
   }
@@ -51,7 +51,7 @@ test('public signature binding rejects another inventory, signer or runtime prof
   const raw = Buffer.from(JSON.stringify(manifest));
   assert.equal(validateSignatureBinding(manifest, raw, prepared()), digest(raw));
   for (const changed of [{ ...manifest, keyId: 'untrusted' },
-    { ...manifest, payload: { ...payload, version: '0.1.24' } },
+    { ...manifest, payload: { ...payload, version: '0.1.23' } },
     { ...manifest, payload: { ...payload, files: [] } },
     { ...manifest, payload: { ...payload, arch: 'arm64' } },
     { ...manifest, signature: 'invalid' }]) {
@@ -66,7 +66,7 @@ test('installable publication requires actual offline completion and binds the e
     runId: c.runId, runAttempt: c.attempt, keyId: SIGNER,
     signerFingerprintSha256: SIGNER_FINGERPRINT, runtimeIntegrityVerified: true,
     containerComposeSmokePassed: true, offlineInstallerSmokePassed: true, productionDeployed: false,
-    archive: { name: '64-Bit-Bonni-Core-v0.1.23-AMD64.zip', size: 12, sha256: hash },
+    archive: { name: '64-Bit-Bonni-Core-v0.1.24-AMD64.zip', size: 12, sha256: hash },
     images: Object.fromEntries(Object.entries({ core: 'ghcr.io/bonni-community/bonni-core',
       database: 'postgres', proxy: 'nginx' }).map(([name, reference]) => [name,
       { id: 'sha256:' + hash, reference: reference + '@sha256:' + hash }])) };
@@ -76,7 +76,9 @@ test('installable publication requires actual offline completion and binds the e
     { signerFingerprintSha256: 'c'.repeat(64) }]) {
     assert.throws(() => validateInstallationReceipt({ ...receipt, ...change }, c));
   }
-  assertReleaseOwner({ tag_name: 'v0.1.23', name: 'Bonni Core v0.1.23',
+  assertReleaseOwner({ tag_name: 'v0.1.24', name: 'Bonni Core v0.1.24',
     body: '<!-- bonni-core-x-verified-source-draft/v1 -->' });
-  assert.throws(() => assertReleaseOwner({ tag_name: 'v0.1.23', name: 'Bonni Core v0.1.23', body: 'foreign release' }));
+  assert.throws(() => assertReleaseOwner({ tag_name: 'v0.1.24', name: 'Bonni Core v0.1.24', body: 'foreign release' }));
+  assert.throws(() => assertReleaseOwner({ tag_name: 'v0.1.23', name: 'Bonni Core v0.1.23',
+    body: '<!-- bonni-core-x-installable-release/v1 -->' }));
 });

@@ -1092,6 +1092,18 @@
     "path": "/api/system/explorer/workspace/document-archive/uploads/:uploadId"
   },
   {
+    "method": "GET",
+    "path": "/api/system/explorer/workspace/document-archive/recognition"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/document-archive/files/:fileId/recognition"
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/explorer/workspace/document-archive/files/:fileId/business"
+  },
+  {
     "method": "POST",
     "path": "/api/system/explorer/workspace/document-archive/files"
   },

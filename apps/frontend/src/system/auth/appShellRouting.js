@@ -3,9 +3,10 @@ import {isRetiredLaunchTarget} from './accessPolicy.js';
 export const SYSTEM_UPDATE_ROUTE_INTENT = "system-update";
 export const SYSTEM_UPDATE_PATH = "/control-center/update";
 export const DASHBOARD_PATH = "/dashboard";
+export const DOCUMENT_ARCHIVE_PATH = "/dashboard/document-archive";
 
 export function isPersonalDesktopTarget(target) {
-  return target === "dashboard" || target === "my-documents";
+  return target === "dashboard" || target === "my-documents" || target === "document-archive";
 }
 
 export function getInitialRouteIntent(pathname) {
@@ -25,6 +26,7 @@ export function getInitialActiveTarget(pathname, launchTarget, hash = "") {
   if (isRetiredPortalLocation(pathname, hash)) return "home";
   const path = String(pathname || "").trim().replace(/\/+$/u, "") || "/";
   if (path === DASHBOARD_PATH) return "dashboard";
+  if (path === DOCUMENT_ARCHIVE_PATH) return "document-archive";
   if (path === "/my-documents") return "my-documents";
   if (getInitialRouteIntent(pathname) === SYSTEM_UPDATE_ROUTE_INTENT) return "control-center";
   return launchTarget;

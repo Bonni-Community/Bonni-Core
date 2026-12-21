@@ -1,5 +1,5 @@
 import {isAppArchiveFilename,isAddonArchiveFilename} from './app-filename.mjs';
-import {fail,sha256,versionParts,coreVersionParts} from './app-package.mjs';
+import {fail,sha256,versionParts,coreVersionParts,packageChannel} from './app-package.mjs';
 export function repository(value) {
   if(!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?\/[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(value||'')||value.endsWith('.'))fail('APP_REPOSITORY_INVALID');
   return value;
@@ -43,7 +43,7 @@ export function validateCatalog(entry,repo) {
     ||!/^[A-Za-z0-9._+-]+$/.test(entry.filename)||!/^[A-Za-z0-9._+-]+$/.test(entry.releaseTag))fail('APP_CATALOG_INVALID');
   if(entry.releaseNotes!==undefined&&(typeof entry.releaseNotes!=='string'||entry.releaseNotes.length>32000))fail('APP_CATALOG_INVALID');
   versionParts(entry.version);coreVersionParts(entry.minimumCoreVersion);
-  if(entry.channel!==(/-dev\./i.test(entry.version)?'dev':'stable'))fail('APP_CATALOG_CHANNEL_INVALID');
+  if(entry.channel!==packageChannel(entry.version))fail('APP_CATALOG_CHANNEL_INVALID');
   const expected='https://github.com/'+repo+'/releases/download/'+encodeURIComponent(entry.releaseTag)+'/'+encodeURIComponent(entry.filename);
   if(entry.downloadUrl!==expected)fail('APP_CATALOG_URL_INVALID');
   return addon?{...entry,moduleKind:'addon',moduleKey:'addon.'+id.toLowerCase()}:entry;

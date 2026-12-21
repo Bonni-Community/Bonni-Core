@@ -1,3 +1,31 @@
+# Erweiterungsstand · Bonni-Core-0.1.22-x-DEV64
+
+DEV64 verankert die Abwärtskompatibilität für Core, Apps und Add-ons in den gemeinsamen Entwicklungsregeln und ergänzt die [Prüfung der x-Schnittstellen](DEV64-SCHNITTSTELLEN.md). Ein neuer Abgleich mit dem Zweig main setzt dessen Git-Verlauf voraus. Dieser liegt dem Archiv nicht bei. Die historische TypeScript-Referenz und der dokumentierte Stand von main bleiben unverändert.
+
+# Erweiterungsstand · Bonni-Core-0.1.22-x-DEV63
+
+DEV63 ergänzt die Prüfung von Core-Updates auf der x-Linie. Die bisherigen Versionen kompatibler Apps und Add-ons bleiben dabei erhalten. Die historische TypeScript-Referenz und der dokumentierte Stand von main bleiben unverändert. Dieses Archiv enthält keinen lokalen Git-Verlauf für einen neuen Abgleich mit main. [Umfang und Prüfung](DEV63-APP-KOMPATIBILITAET.md).
+
+# Erweiterungsstand · Bonni-Core-0.1.22-x-DEV62
+
+DEV62 erweitert die Installationsprüfung und die Anbindung der eigenen Gourmet-Datenbank auf der x-Linie. Die historische TypeScript-Referenz bleibt unverändert. Dieses Archiv enthält keinen lokalen Git-Verlauf für einen neuen Abgleich mit main. [Umfang und Prüffälle](DEV62-GOURMET-X.md).
+
+# Erweiterungsstand · Bonni-Core-0.1.22-x-DEV61
+
+Die x-Linie ergänzt die zweiseitige Foto-PDF in der Dokumentenablage. Die historische TypeScript-Referenz bleibt unverändert. Ohne lokalen Git-Verlauf und bearbeitbaren main-Zweig steht der Abgleich mit main weiterhin aus. [Umfang und Prüfung](DEV61-ZWEISEITIGE-FOTO-PDF.md).
+
+# Erweiterungsstand · Bonni-Core-0.1.22-x-DEV60
+
+Die x-Linie ergänzt die lokale PDF-Erstellung aus Fotos in der Dokumentenablage. Die historische TypeScript-Referenz bleibt unverändert. Ohne lokalen Git-Verlauf und bearbeitbaren main-Zweig steht der Abgleich mit main weiterhin aus. [Umfang und Prüfung](DEV60-FOTO-PDF.md).
+
+# Erweiterungsstand · Bonni-Core-0.1.22-x-DEV59
+
+Die x-Linie erweitert die Dokumentenablage um die Auswertung von PDF-Text und deutschsprachigen Bildern. Die Herkunftsreferenz bleibt unverändert. Ohne Git-Verlauf und bearbeitbaren main-Zweig steht der Abgleich mit main weiterhin aus. [Bonni Helfer und Prüfstand](DEV59-BONNI-HELFER.md).
+
+# Erweiterungsstand · Bonni-Core-0.1.22-x-DEV58
+
+Die aktive x-Linie ergänzt die persönliche Dokumentenablage um die Zuordnung und Lesefreigabe einzelner Originale für StüberlApp und KontorApp. Die Herkunftsreferenz bleibt unverändert. Ohne Git-Verlauf und bearbeitbaren main-Zweig steht der Abgleich mit main weiterhin aus. [Umfang und Prüfung](DEV58-DOKUMENTENABLAGE.md).
+
 # Erweiterungsstand · Bonni-Core-0.1.22-x-DEV57
 
 DEV57 ergänzt einen engen Core-Aufruf des optionalen Archivdienstes im Docker-Add-on und die Archivansicht der Benutzerablage. Lesen und Speichern der Dokumente bleiben beim Core; die persönliche Programmauswahl wird im Add-on geprüft. Die Herkunftsreferenz bleibt unverändert. Ohne bearbeitbaren main-Zweig und Git-Verlauf wird kein neuer main-Abgleich behauptet. [Umfang und Prüfung](DEV57-OPTIONALES-7ZIP.md).

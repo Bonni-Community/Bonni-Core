@@ -67,8 +67,25 @@ export function getDataDomainJsonNulls(domain: DataDomain): DatabaseJsonNulls {
   return appClients.get(domain)?.jsonNulls || coreJsonNulls;
 }
 function modelsFor(domain:DataDomain) {return appClients.get(domain)?.models || MODEL_PROPERTIES;}
+export function assertRessortDatabaseModels(models: readonly { name: string; dbName?: string | null; schema?: string | null }[]) {
+  const model = models?.[0];
+  if (!Array.isArray(models) || models.length !== 1 || model?.name !== "RessortRecord"
+      || (model.dbName != null && model.dbName !== model.name)
+      || (model.schema != null && model.schema !== "ressort")) {
+    throw new Error("APP_DATABASE_DELEGATES_INVALID");
+  }
+}
+export function assertHubDatabaseModels(models: readonly {name: string; dbName?: string | null; schema?: string | null}[]) {
+  const expected = ['InventoryRecord', 'Mutation', 'Product', 'ProductComponent', 'StockItem', 'TreeRecord'];
+  if (!Array.isArray(models) || models.length !== expected.length
+      || models.map(model => model?.name).sort().some((name, index) => name !== expected[index])
+      || models.some(model => model.dbName != null && model.dbName !== model.name
+        || model.schema != null && model.schema !== 'hub')) throw new Error('APP_DATABASE_DELEGATES_INVALID');
+}
 export async function registerAppDatabaseClient(domain:DataDomain, constructor:any, models:any[], namespace?: { DbNull: unknown; JsonNull: unknown }) {
-  if(!['stueberl','hocket','kontor','meet','pos','works'].includes(domain))throw new Error('APP_DATABASE_DOMAIN_DENIED');
+  if(!['stueberl','hocket','kontor','meet','pos','works','gourmet','ressort','hub'].includes(domain))throw new Error('APP_DATABASE_DOMAIN_DENIED');
+  if (constructor && domain === "ressort") assertRessortDatabaseModels(models);
+  if (constructor && domain === 'hub') assertHubDatabaseModels(models);
   if (constructor && (!namespace?.DbNull || !namespace?.JsonNull)) throw new Error('APP_DATABASE_JSON_NULLS_REQUIRED');
   for(const [key,entry] of [...clients])if(key.endsWith(':'+domain)) {
     clients.delete(key);await Promise.allSettled([entry.client.$disconnect(),entry.pool.end()]);

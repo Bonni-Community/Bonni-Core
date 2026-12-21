@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync, statSync, renameSync, unlinkSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -260,4 +260,67 @@ export async function configureDataDomainRouting(input: {
   applyFile(payload);
   runtime.fileStamp = fileStamp(filePath);
   return getDataDomainRoutingStatus();
+}
+
+// Extend a verified installation without regenerating or removing any saved
+// domain credentials. Publish the new encrypted route before SQL commit so a
+// failed file operation still rolls back the freshly created role.
+export async function appendGourmetRouting(
+  routes: Partial<Record<DatabaseTarget | "local", string>>,
+  commit: () => Promise<void>,
+) {
+  const file = routingFilePath();
+  const temp = file + "." + randomBytes(12).toString("hex") + ".tmp";
+  const backup = temp + ".old";
+  await fs.mkdir(path.dirname(file), {recursive:true, mode:0o700});
+  const stamp = () => {
+    try { return fileStamp(file); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+      throw error;
+    }
+  };
+  const expected = stamp();
+  const original = expected === null ? null : readFileSync(file, "utf8");
+  const payload: DataDomainRoutingFile = original === null
+    ? {version:FILE_VERSION, mode:"isolated", updatedAt:"", connections:{}}
+    : JSON.parse(original);
+  if (payload.version !== FILE_VERSION || payload.mode !== "isolated" ||
+      !payload.connections || Array.isArray(payload.connections) || payload.connections.gourmet ||
+      (original === null && Object.keys(runtime.connections).length))
+    throw new Error("GOURMET_EXISTING_ROUTING_CONFLICT");
+  const encrypted: EncryptedDomainConnection = {};
+  for (const target of ["normal", "redundant", "local"] as const) {
+    const value = routes[target];
+    if (!value) continue;
+    const url = new URL(validateConnectionUrl(value, "gourmet:"+target));
+    if (url.username !== "gourmet_user" || !url.password || url.searchParams.get("schema") !== "gourmet")
+      throw new Error("GOURMET_DATABASE_ROUTING_REQUIRED");
+    encrypted[target] = encryptSecret(value);
+  }
+  if (!Object.keys(encrypted).length) throw new Error("GOURMET_DATABASE_ROUTING_REQUIRED");
+  payload.connections.gourmet = encrypted;
+  payload.updatedAt = new Date().toISOString();
+  const options = {mode:0o600, flag:"wx"} as const;
+  try {
+    await fs.writeFile(temp, JSON.stringify(payload,null,2)+"\n", options);
+    if (original !== null) await fs.writeFile(backup, original, options);
+    if (stamp() !== expected) throw new Error("GOURMET_EXISTING_ROUTING_CONFLICT");
+    renameSync(temp,file);
+    const published = stamp();
+    try { await commit(); }
+    catch (error) {
+      if (stamp() === published) {
+        if (original !== null) renameSync(backup,file);
+        else unlinkSync(file);
+        if (original === null) runtime.connections = {};
+        runtime.fileStamp = "";
+      }
+      throw error;
+    }
+    refreshFromDisk(true);
+  } finally {
+    await fs.rm(temp,{force:true}).catch(()=>undefined);
+    await fs.rm(backup,{force:true}).catch(()=>undefined);
+  }
 }

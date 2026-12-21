@@ -21,7 +21,8 @@ export function parseAddonReleaseArguments(argv) {
     if (command === 'sign' && flag === '--master-key-stdin') {
       if (stdin) fail('ADDON_PUBLISH_ARGUMENTS_INVALID'); stdin = true; continue;
     }
-    if (!flags.includes(flag) || values.has(flag) || !argv[i + 1] || argv[i + 1].startsWith('--')) fail('ADDON_PUBLISH_ARGUMENTS_INVALID');
+    const selectTarget = command === 'trust-candidate' && flag === '--addon-id';
+    if ((!flags.includes(flag) && !selectTarget) || values.has(flag) || !argv[i + 1] || argv[i + 1].startsWith('--')) fail('ADDON_PUBLISH_ARGUMENTS_INVALID');
     values.set(flag, argv[++i]);
   }
   if (flags.some(flag => !values.has(flag)) || command === 'sign' && !stdin) fail('ADDON_PUBLISH_ARGUMENTS_INVALID');
@@ -32,7 +33,7 @@ export function parseAddonReleaseArguments(argv) {
 }
 export async function runAddonReleaseCli(argv, input = process.stdin) {
   const { command, values: v } = parseAddonReleaseArguments(argv);
-  if (command === 'trust-candidate') return prepareAddonTrustCandidate({ existingTrustFile: v.get('--existing-trust'),
+  if (command === 'trust-candidate') return prepareAddonTrustCandidate({ addonId: v.get('--addon-id'), existingTrustFile: v.get('--existing-trust'),
     expectedExistingSha256: v.get('--existing-trust-sha256'), publicTrustFile: v.get('--public-trust'),
     expectedPublicSha256: v.get('--public-trust-sha256'), outputFile: v.get('--output') });
   if (command === 'prepare') {

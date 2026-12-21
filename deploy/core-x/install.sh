@@ -67,7 +67,7 @@ if [[ "$mode" == offline ]]; then
     [[ "$identity" =~ ^sha256:[a-f0-9]{64}$ ]] || { printf 'Ungültige Offline-Image-Identität.\n' >&2; exit 1; }
     actual=$(docker image inspect --format '{{.Id}}' "$identity")
     [[ "$actual" == "$identity" ]] || { printf 'Offline-Image stimmt nicht mit dem Release überein.\n' >&2; exit 1; }
-    tag="bonni-offline-$component:0.1.23"
+    tag="bonni-offline-$component:0.1.24"
     docker tag "$identity" "$tag"
     printf '%s=%s\n' "$target" "$tag" >> .resolved-images.env
   done
@@ -82,6 +82,6 @@ fi
 "${compose[@]}" up -d --wait database
 "${compose[@]}" run --rm bootstrap
 "${compose[@]}" up -d --wait core proxy
-printf 'Bonni Core v0.1.23 ist gestartet. Benutzer: admin.\n'
+printf 'Bonni Core v0.1.24 ist gestartet. Benutzer: admin.\n'
 printf 'Adresse und laufende Dienste: docker compose --env-file .env --env-file release.env ps\n'
 printf 'Die Ordner .secrets und die Docker-Volumes bei Sicherung und Updates erhalten.\n'

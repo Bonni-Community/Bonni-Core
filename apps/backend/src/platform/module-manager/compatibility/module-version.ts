@@ -60,6 +60,11 @@ function comparePrerelease(left: string[], right: string[]): VersionComparison {
   if (!left.length && right.length) return 1;
   if (left.length && !right.length) return -1;
 
+  // Keep the x counter aligned with the release service and standalone runner.
+  const x = /^x-DEV\.?([0-9]+)$/i.exec(left.join("."));
+  const y = /^x-DEV\.?([0-9]+)$/i.exec(right.join("."));
+  if (x && y) return compareNumericIdentifiers(x[1], y[1]);
+
   const length = Math.max(left.length, right.length);
   for (let index = 0; index < length; index += 1) {
     const leftPart = left[index];

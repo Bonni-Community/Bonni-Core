@@ -6,7 +6,22 @@ export const canonical = x => Array.isArray(x) ? `[${x.map(canonical).join(',')}
   : x && typeof x === 'object' ? `{${Object.keys(x).sort().map(k=>`${JSON.stringify(k)}:${canonical(x[k])}`).join(',')}}` : JSON.stringify(x);
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 export function fail(code) { throw Object.assign(new Error(code), {code}); }
+const xModuleVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)-x-DEV([1-9]\d*)(?:\+([a-z]))?$/;
+export function isXModuleVersion(value) {
+  return typeof value==='string' && xModuleVersion.test(value);
+}
+export function packageChannel(value) {
+  return isXModuleVersion(value)||/-dev\./i.test(value)?'dev':'stable';
+}
 export function versionParts(value) {
+  if(isXModuleVersion(value)){
+    const x=xModuleVersion.exec(value),parts=x.slice(1,5).map(Number);
+    if(parts.some(n=>!Number.isSafeInteger(n)))fail('APP_VERSION_INVALID');
+    return [...parts.slice(0,3),0,-2,parts[3],x[5]?.charCodeAt(0)||0];
+  }
+  return legacyVersionParts(value);
+}
+function legacyVersionParts(value) {
   const m = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\+([a-z]))?(?:-dev\.([1-9]\d*))?$/i.exec(value || '');
   if (!m || [...m.slice(1,4),m[5]||'0'].some(x=>!Number.isSafeInteger(Number(x)))) fail('APP_VERSION_INVALID');
   return [...m.slice(1,4).map(Number),m[4]?.toLowerCase().charCodeAt(0)||0,m[4]?Number(m[5]||0):(m[5]?-1:0),m[4]?0:Number(m[5]||0)];
@@ -16,10 +31,10 @@ export function compareVersions(a,b) {
   for(let i=0;i<aa.length;i++) if(aa[i]!==bb[i])return aa[i]>bb[i]?1:-1;
   return 0;
 }
-// Core-x uses a deliberate line/development suffix; package versions keep their legacy grammar.
+// Core-x has no app revision suffix. Preserve its separate grammar.
 export function coreVersionParts(value) {
   const match=/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)-x-DEV([1-9]\d*)$/.exec(value||'');
-  if(!match)return versionParts(value);
+  if(!match)return legacyVersionParts(value);
   const parts=match.slice(1).map(Number);if(parts.some(x=>!Number.isSafeInteger(x)))fail('APP_VERSION_INVALID');
   return [...parts.slice(0,3),0,-2,parts[3]];
 }
@@ -91,7 +106,7 @@ export async function verifyApp({root,trustedKeys,coreVersion,lastSequence=0}) {
   if(!s||Object.keys(manifest).sort().join(',')!=='signatures,signed'
     ||Object.keys(s).sort().join(',')!==signedKeys
     ||s.schema!==(addon?'bonni.standalone-addon/v1':'bonni.standalone-app/v1')
-    ||s.channel!==(/-dev\./i.test(s.version)?'dev':'stable')||!/^APP:[A-Z][A-Z0-9._-]{1,63}$/.test('APP:'+s[idField])
+    ||s.channel!==packageChannel(s.version)||!/^APP:[A-Z][A-Z0-9._-]{1,63}$/.test('APP:'+s[idField])
     ||['SYSTEM','WINDOWS','CONTAINER','LINUX'].includes(s[idField])||s.directory!==s[idField].toLowerCase()
     ||!/^[a-z0-9][a-z0-9._-]{1,63}$/.test(s.directory)||s.directory.endsWith('.')
     ||!Array.isArray(s.files)||!s.files.length||s.files.length>10000||!Number.isSafeInteger(s.releaseSequence)||s.releaseSequence<1

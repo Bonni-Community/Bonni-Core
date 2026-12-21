@@ -118,10 +118,16 @@ export function isBonniDevelopmentVersion(value: unknown): value is string {
  * compliant for every other subsystem.
  */
 export function compareBonniReleaseVersion(leftValue: string, rightValue: string): -1 | 0 | 1 {
-  const standardComparison = compareStrictSemVer(leftValue, rightValue);
-  if (standardComparison !== 0) return standardComparison;
   const left = parseStrictSemVer(leftValue);
   const right = parseStrictSemVer(rightValue);
+  // Only compare x counters within one base version. Equal counters still
+  // use the ordinary Bonni revision tie-breaker, including its validation.
+  const x = /^x-DEV\.?([0-9]+)$/i.exec(left.prerelease.join("."));
+  const y = /^x-DEV\.?([0-9]+)$/i.exec(right.prerelease.join("."));
+  const comparison = x && y && left.major === right.major && left.minor === right.minor && left.patch === right.patch
+    ? compareBigInt(BigInt(x[1]), BigInt(y[1]))
+    : compareStrictSemVer(leftValue, rightValue);
+  if (comparison !== 0) return comparison;
   const leftRevision = bonniRevision(left);
   const rightRevision = bonniRevision(right);
   const revisionComparison = compareBigInt(leftRevision.value, rightRevision.value);

@@ -1,5 +1,5 @@
 name: Bonni Core x - installierbarer Container
-run-name: Bonni Core v0.1.23 - finale Runtime / ${{ github.sha }}
+run-name: Bonni Core v0.1.24 - finale Runtime / ${{ github.sha }}
 
 on:
   push:
@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: bonni-core-x-installable-0.1.23
+  group: bonni-core-x-installable-0.1.24
   cancel-in-progress: false
 
 defaults:
@@ -57,9 +57,36 @@ jobs:
     if: needs.plan.outputs.phase == 'prepare'
     uses: ./.github/workflows/core-x-verify.yml
 
+  source_draft:
+    name: Geprüften neuen Versionsentwurf sichern
+    needs: [plan, verify]
+    if: needs.plan.outputs.phase == 'prepare'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - name: Ausschließlich das zuvor geprüfte Quellartefakt übernehmen
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: bonni-core-0.1.24-source-${{ github.sha }}-r${{ github.run_attempt }}
+          path: ci-output/release/
+      - name: Nur den eigenen v0.1.24-Entwurf bereitstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/core-x-source.mjs draft
+
   prepare:
     name: Finale Linux-x64-/Node-24-Runtime zum vorhandenen Schlüssel vorbereiten
-    needs: [plan, verify]
+    needs: [plan, verify, source_draft]
     if: needs.plan.outputs.phase == 'prepare'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -85,11 +112,11 @@ jobs:
             --file deploy/core-x/Dockerfile \
             --build-arg NODE_IMAGE="$NODE_IMAGE" \
             --build-arg POSTGRES_IMAGE="$DATABASE_IMAGE" \
-            --tag "bonni-core-unsigned:0.1.23-$GITHUB_SHA" .
-          docker image inspect "bonni-core-unsigned:0.1.23-$GITHUB_SHA" >/dev/null
+            --tag "bonni-core-unsigned:0.1.24-$GITHUB_SHA" .
+          docker image inspect "bonni-core-unsigned:0.1.24-$GITHUB_SHA" >/dev/null
           set +e
           docker run --rm --network none --read-only --entrypoint node \
-            "bonni-core-unsigned:0.1.23-$GITHUB_SHA" tools/core-integrity.ts verify >ci-core/unsigned-check.log 2>&1
+            "bonni-core-unsigned:0.1.24-$GITHUB_SHA" tools/core-integrity.ts verify >ci-core/unsigned-check.log 2>&1
           code=$?
           set -e
           test "$code" -ne 0
@@ -97,11 +124,11 @@ jobs:
       - name: Exakte Runtime und ursprüngliches Image unverändert exportieren
         run: |
           mkdir -p ci-core/runtime ci-core/signing ci-core/image
-          container=$(docker create "bonni-core-unsigned:0.1.23-$GITHUB_SHA")
+          container=$(docker create "bonni-core-unsigned:0.1.24-$GITHUB_SHA")
           trap 'docker rm "$container" >/dev/null 2>&1 || true' EXIT
           docker cp "$container:/opt/bonni/core/." "$PWD/ci-core/runtime/"
           tar -C ci-core -czf ci-core/signing/runtime.tar.gz runtime
-          docker save "bonni-core-unsigned:0.1.23-$GITHUB_SHA" | gzip -1 >ci-core/image/unsigned-image.tar.gz
+          docker save "bonni-core-unsigned:0.1.24-$GITHUB_SHA" | gzip -1 >ci-core/image/unsigned-image.tar.gz
       - name: Export gegen vorbereitete Referenz und unveränderten Prüfschlüssel prüfen
         id: prepared
         run: node .github/scripts/core-x-container.mjs record-prepared
@@ -174,9 +201,9 @@ jobs:
           docker build --platform linux/amd64 --pull=false --network=none \
             --file deploy/core-x/Dockerfile.signed \
             --build-arg BONNI_UNSIGNED_IMAGE="$UNSIGNED_IMAGE" \
-            --tag bonni-core:0.1.23-amd64 ci-core/signed-context/
+            --tag bonni-core:0.1.24-amd64 ci-core/signed-context/
           docker run --rm --network none --read-only --entrypoint node \
-            bonni-core:0.1.23-amd64 tools/core-integrity.ts verify
+            bonni-core:0.1.24-amd64 tools/core-integrity.ts verify
       - name: Signierten Container mit Datenbank, Proxy, Anmeldung und Neustart prüfen
         env:
           DATABASE_IMAGE: ${{ steps.prepared.outputs.database_image }}
@@ -184,7 +211,7 @@ jobs:
         run: |
           docker pull --platform=linux/amd64 "$DATABASE_IMAGE"
           docker pull --platform=linux/amd64 "$PROXY_IMAGE"
-          bash deploy/core-x/smoke.sh bonni-core:0.1.23-amd64 "$DATABASE_IMAGE" "$PROXY_IMAGE" "${{ steps.loaded.outputs.unsigned_image }}"
+          bash deploy/core-x/smoke.sh bonni-core:0.1.24-amd64 "$DATABASE_IMAGE" "$PROXY_IMAGE" "${{ steps.loaded.outputs.unsigned_image }}"
       - name: Container veröffentlichen und installierbares Paket vorbereiten
         env:
           GH_TOKEN: ${{ github.token }}
@@ -194,14 +221,14 @@ jobs:
       - name: Vollständig geprüftes Installationspaket für Veröffentlichung sichern
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
-          name: bonni-core-installable-0.1.23-${{ github.sha }}-r${{ github.run_attempt }}
+          name: bonni-core-installable-0.1.24-${{ github.sha }}-r${{ github.run_attempt }}
           path: ci-core/release/
           compression-level: 0
           if-no-files-found: error
           retention-days: 30
 
   publish:
-    name: Geprüftes installierbares Bonni Core v0.1.23 bereitstellen
+    name: Geprüftes installierbares Bonni Core v0.1.24 bereitstellen
     needs: [plan, finish]
     if: needs.plan.outputs.phase == 'finish'
     runs-on: ubuntu-24.04
@@ -219,7 +246,7 @@ jobs:
           package-manager-cache: false
       - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
         with:
-          name: bonni-core-installable-0.1.23-${{ github.sha }}-r${{ github.run_attempt }}
+          name: bonni-core-installable-0.1.24-${{ github.sha }}-r${{ github.run_attempt }}
           path: ci-core/release/
       - name: Geprüfte Installationsdateien im passenden Release veröffentlichen
         env:

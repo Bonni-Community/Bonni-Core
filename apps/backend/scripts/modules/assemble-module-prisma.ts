@@ -1,12 +1,10 @@
-import { promises as fs } from "node:fs";
-import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-import { assembleModulePrisma } from "../../src/platform/module-manager/install/prisma-assembly.service.js";
+import { rebuildModulePrisma } from "../../src/platform/module-manager/install/prisma-assembly.service.js";
 import {
   listModuleManifests,
   validateModuleManifest,
 } from "../../src/platform/module-manager/manifests/manifest.service.js";
-import { resolveBonniProjectRoot } from "../../src/platform/module-manager/project-root.js";
 
 const manifests = await listModuleManifests({ strict: true });
 const relevantManifests = manifests.filter((manifest) => (
@@ -22,29 +20,14 @@ for (const manifest of relevantManifests) {
   }
 }
 
-// `assembled/**` is a derived build tree. Rebuild it from the complete,
-// validated manifest set so removed/renamed modules can never leave stale
-// Prisma models active in the generated Core client.
-const assemblyRoot = path.join(
-  resolveBonniProjectRoot(),
-  "backend",
-  "prisma",
-  "domains",
-  "assembled",
-);
-await fs.rm(assemblyRoot, { recursive: true, force: true });
-await fs.mkdir(assemblyRoot, { recursive: true });
-
-let assembledModules = 0;
+const backendRoot = fileURLToPath(new URL("../../", import.meta.url));
+const results = await rebuildModulePrisma(backendRoot, relevantManifests);
 let assembledFiles = 0;
-for (const manifest of relevantManifests) {
-  const result = await assembleModulePrisma(manifest);
-  if (!result) continue;
-  assembledModules += 1;
+for (const result of results) {
   assembledFiles += result.files;
-  console.info(`[prisma-assembly] ${manifest.key}: ${result.files} Prisma-Datei(en) -> ${result.target}`);
+  console.info(`[prisma-assembly] ${result.key}: ${result.files} Prisma-Datei(en) -> ${result.target}`);
 }
 
 console.info(
-  `[prisma-assembly] ${assembledModules} Modul(e), ${assembledFiles} Prisma-Datei(en) assembliert.`,
+  `[prisma-assembly] ${results.length} Modul(e), ${assembledFiles} Prisma-Datei(en) assembliert.`,
 );

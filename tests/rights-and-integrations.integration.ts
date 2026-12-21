@@ -1182,6 +1182,96 @@ try {
       const removedProvider = await request('/api/system/explorer/workspace/archive-tools', ownerToken);
       assert.equal((await removedProvider.json()).available, false);
       checks.push('archive-tools-real-pg-optional-per-user-authenticated-source-partial-retry-empty-member-single-copy-and-uninstall');
+
+      // Verify the exact owner HTTP path and privileged Core port against the
+      // same encrypted archive object. The receiver identity is scoped to this test.
+      const content = Buffer.from('%PDF-1.6\nTest invoice archive\n%%EOF');
+      const uploaded = await uploadIntake('Rechnung-Club.pdf','application/pdf',ownerToken,archiveEndpoint+'/files',{},content);
+      assert.equal(uploaded.status,201);
+      const item = await uploaded.json();
+      assert.equal(item.documentArchivePath,'documents/invoices');
+      assert.deepEqual(item.file.business,{kind:'INVOICE',revision:0,stueberl:false,kontor:false,suggested:true});
+      const originalId = item.file.id as string;
+      const endpoint = archiveEndpoint + '/files/' + originalId + '/business';
+      const originalUrl = '/api/system/explorer/workspace/files/' + originalId + '/download';
+      const selection = {kind:'INVOICE',revision:0,stueberl:true,kontor:false};
+      await status(endpoint,404,otherToken,'POST',selection);
+      await status(endpoint,400,ownerToken,'POST',{...selection,ownerAccountId:otherOwner.id});
+      const general = await grantArchiveFolderAccess(owner.id,personal.id,{granteeAccountId:viewer.id,preset:'read'});
+      assert.equal((await folderFiles(personal.id,viewerToken)).some(file=>file.id===originalId),false);
+      await status(originalUrl,404,viewerToken);
+      const {createModuleArchiveRuntime} = await import('../apps/backend/dist/core/archive/module-archive-runtime.js');
+      const {runWithVerifiedRequestIdentity} = await import('../apps/backend/dist/platform/auth/request-identity/request-identity-context.js');
+      const port = createModuleArchiveRuntime('app.kontorapp',prisma);
+      const reviewer = {accountId:viewer.id,loginName:viewer.loginName,personId:viewer.personId,memberId:null,type:'MEMBER' as const,
+        roles:[],permissions:['module.app-stueberlapp.expense-reviewer'],allowedApps:['app.stueberlapp'],credentialRevision:0};
+      const readGranted = () => runWithVerifiedRequestIdentity(reviewer,()=>port.readSharedDocument!({target:'stueberl',documentId:originalId}));
+      const itemsGranted = () => runWithVerifiedRequestIdentity(reviewer,()=>port.listSharedDocuments!({target:'stueberl'}));
+      const snapshot = await storageSnapshot(), beforeRelease = await archiveRows();
+      assert.equal((await itemsGranted()).documents.length,0);
+      await assert.rejects(readGranted(),{statusCode:404});
+      await status(endpoint,200,ownerToken,'POST',selection);
+      await status(endpoint,409,ownerToken,'POST',selection);
+      assert.deepEqual((await itemsGranted()).documents.map(row=>row.id),[originalId]);
+      const shared = await readGranted();
+      assert.deepEqual(shared.data,content);
+      assert.equal(shared.fileName,'Rechnung-Club.pdf');
+      await status(originalUrl,404,viewerToken);
+      await assert.rejects(runWithVerifiedRequestIdentity(reviewer,()=>port.authorizeFile(originalId)),{statusCode:404});
+      await status(endpoint,200,ownerToken,'POST',{...selection,revision:1,stueberl:false,kind:'CONTRACT'});
+      await assert.rejects(readGranted(),{statusCode:404});
+      assert.equal((await itemsGranted()).documents.length,0);
+      assert.deepEqual((await walkProjection('documents/contracts')).files.map(file=>file.id),[originalId]);
+      assert.deepEqual(Buffer.from(await (await request(originalUrl,ownerToken)).arrayBuffer()),content);
+      assert.deepEqual(await archiveRows(),beforeRelease);
+      assert.deepEqual(await storageSnapshot(),snapshot);
+      // Verify an ordinary authenticated upload with the real storage, identity, registry and HTTP routes.
+      const recognition = archiveEndpoint+'/recognition';
+      assert.deepEqual(await (await request(recognition,ownerToken)).json(),{ok:true,available:false});
+      const docVersion = 'bonni.document-classification/v1';
+      const helperStage = moduleServicesRegistry.stage('addon.bonni-helfer', {
+        key:'addon.bonni-helfer',dependsOn:['core.module-services'],
+        metadata:{moduleServices:{provides:[{id:'documentClassification',version:docVersion,operations:['classify']}]}}
+      });
+      helperStage.runtime.register('documentClassification',{version:docVersion,async invoke(operation,input,context){
+        context.assertActive();
+        assert.equal(context.sourceModule,'core.document-archive');
+        assert.equal(context.actorAccountId,owner.id);
+        assert.equal(operation,'classify');
+        assert.deepEqual(input,{pages:[3285]});
+        return {kind:'TILL',reason:'clear'};
+      }});
+      helperStage.activate();
+      try {
+        assert.deepEqual(await (await request(recognition,ownerToken)).json(),{ok:true,available:true});
+        await status(recognition+'?owner=bob',400,ownerToken);
+        const upload = await uploadIntake('IMG_0101.pdf','application/pdf',ownerToken,archiveEndpoint+'/files',{},
+          Buffer.from('%PDF-1.6\nSynthetic neutral upload\n%%EOF'));
+        assert.equal(upload.status,201);
+        const {file}=await upload.json();
+        const analyze = archiveEndpoint+'/files/'+file.id+'/recognition';
+        const features={revision:0,pages:[3285]};
+        const stored=await storageSnapshot();
+        await status(analyze,404,viewerToken,'POST',features);
+        await status(analyze,400,ownerToken,'POST',{...features,kontor:true});
+        await status(analyze,400,ownerToken,'POST',{...features,text:'no free text'});
+        const classified=await request(analyze,ownerToken,'POST',features);
+        assert.equal(classified.status,200);
+        assert.equal(classified.headers.get('cache-control'),'no-store');
+        assert.deepEqual(await classified.json(),{ok:true,outcome:'classified',documentArchivePath:'documents/receipts',
+          business:{kind:'TILL',revision:1,source:'helper',stueberl:false,kontor:false}});
+        await status(analyze,409,ownerToken,'POST',features);
+        assert.deepEqual((await walkProjection('documents/receipts')).files.map(f=>f.id),[file.id]);
+        assert.equal((await itemsGranted()).documents.length,0);
+        await status('/api/system/explorer/workspace/files/'+file.id+'/download',404,viewerToken);
+        assert.deepEqual(await storageSnapshot(),stored);
+        checks.push('document-archive-helper-personal-classification-private-original-no-auto-grant');
+      } finally {helperStage.dispose();}
+      assert.deepEqual(await (await request(recognition,ownerToken)).json(),{ok:true,available:false});
+      await prisma.archiveFolderGrant.delete({where:{id:general.grant.id}});
+      await prisma.$transaction(tx=>erasePersonalDocumentArchiveMemberships(tx,[owner.id]));
+      checks.push('document-archive-real-http-encrypted-original-personal-visibility-role-grant-revocation-reclassification');
+
     } finally {
       try { await prisma.systemSetting.deleteMany({ where: { OR: [...scope.OR, ...membershipScope.OR] } }); }
       finally {
@@ -1405,7 +1495,7 @@ try {
   const releaseInfo = await (await request('/api/core')).json();
   assert.deepEqual({ product: releaseInfo.product, branch: releaseInfo.branch, version: releaseInfo.version,
     framework: releaseInfo.framework, httpAdapter: releaseInfo.httpAdapter },
-  { product: 'Bonni Core', branch: 'x', version: '0.1.23', framework: 'NestJS', httpAdapter: 'Fastify' });
+  { product: 'Bonni Core', branch: 'x', version: '0.1.24', framework: 'NestJS', httpAdapter: 'Fastify' });
   const handshake = await new CoreXClient(origin).inspect();
   assert.equal(handshake.reachable, true, JSON.stringify(handshake));
   assert.equal(handshake.protocolCompatible, false, JSON.stringify(handshake));
