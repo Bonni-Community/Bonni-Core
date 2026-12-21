@@ -1,0 +1,117 @@
+name: Bonni Core x · interner Containerbau
+run-name: Bonni Core x / ${{ inputs.job_id || 'Selbsttest' }}
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        type: string
+        description: Kennung der Bauübergabe
+        required: true
+      transfer_id:
+        type: string
+        description: Unveröffentlichter Entwurf
+        required: true
+      version:
+        type: string
+        description: Exakte x-Version
+        required: true
+      asset_sha256:
+        type: string
+        description: SHA-256 der Core-Quellen
+        required: true
+      modules_sha256:
+        type: string
+        description: SHA-256 der optionalen Moduldefinitionen
+        required: false
+      build_secret:
+        type: string
+        description: Name des auf diesen Auftrag begrenzten Bonni-Bauschlüssels
+        required: true
+  push:
+    paths:
+      - '.github/workflows/core-x-internal.yml'
+      - '.github/core-x-internal/**'
+permissions:
+  contents: read
+jobs:
+  checks:
+    if: github.repository == 'Bonni-Community/Bonni-Core'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      secret_name: ${{ steps.validate.outputs.secret_name }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/core-x-internal
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - name: Bauvertrag und Transport ohne Zugangsdaten prüfen
+        working-directory: .github/core-x-internal
+        run: |
+          node --test protocol.test.mjs transfer.test.mjs container.test.mjs
+          python3 -m unittest test_extract
+          bash -n smoke.sh
+          bash -n container.sh
+      - name: Öffentlichen x-Referenzstand ohne Schlüssel bis zur Startsperre bauen
+        if: github.event_name == 'push'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 011f1de0b5db4b214d774f8103229c1e5ff9cc7e
+          path: reference
+          persist-credentials: false
+      - name: Bestehende x-Quellen mit dem neuen Bauweg prüfen
+        if: github.event_name == 'push'
+        run: |
+          git -C reference archive --format=zip --prefix=Bonni-Core-v0.1.23/ HEAD > source.zip
+          echo 0.1.23 > version.txt
+          bash .github/core-x-internal/container.sh prepare || { tail -n 40 "$RUNNER_TEMP/bonni-reference.log" || true; exit 1; }
+      - id: validate
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        env:
+          REQUEST: ${{ toJSON(inputs) }}
+        run: node .github/core-x-internal/runner.mjs plan
+  internal:
+    needs: checks
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'Bonni-Community/Bonni-Core' && needs.checks.outputs.secret_name != ''
+    environment: bonni-core-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    permissions:
+      contents: write
+    concurrency:
+      group: bonni-core-x-${{ inputs.job_id }}
+      cancel-in-progress: false
+    env:
+      REQUEST: ${{ toJSON(inputs) }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/core-x-internal
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - name: Bauauftrag, Quellstand und Freigabe prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_SIGNING_BUNDLE: ${{ secrets[needs.checks.outputs.secret_name] }}
+        run: node .github/core-x-internal/runner.mjs receive
+      - name: Datenmodelle zusammenführen, x bauen und prüfen
+        run: bash .github/core-x-internal/container.sh prepare
+      - name: Geprüftes Inventar mit dem lokalen Herausgeber abgleichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_SIGNING_BUNDLE: ${{ secrets[needs.checks.outputs.secret_name] }}
+        run: node .github/core-x-internal/runner.mjs confirm
+      - name: Exakten Container mit PostgreSQL, Anmeldung und Neustart prüfen
+        run: bash .github/core-x-internal/container.sh finish
+      - name: Geprüftes Image signiert an Bonni zurückgeben
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_SIGNING_BUNDLE: ${{ secrets[needs.checks.outputs.secret_name] }}
+        run: node .github/core-x-internal/runner.mjs deliver

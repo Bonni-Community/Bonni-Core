@@ -1,0 +1,114 @@
+name: bonni-core
+
+services:
+  database:
+    image: ${BONNI_DATABASE_IMAGE:?Pinned PostgreSQL image missing from release.env}
+    pull_policy: ${BONNI_PULL_POLICY:-missing}
+    environment:
+      POSTGRES_DB: bonni_core
+      POSTGRES_USER: bonni_bootstrap
+      POSTGRES_PASSWORD_FILE: /run/secrets/database_password
+    secrets:
+      - database_password
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U bonni_bootstrap -d bonni_core]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    networks: [bonni]
+
+  bootstrap:
+    profiles: [maintenance]
+    image: ${BONNI_CORE_IMAGE:?Signed Core image missing from release.env}
+    pull_policy: ${BONNI_PULL_POLICY:-missing}
+    command: [bootstrap]
+    healthcheck:
+      disable: true
+    environment:
+      BONNI_DATABASE_HOST: database
+      BONNI_DATABASE_NAME: bonni_core
+      BONNI_DATABASE_USER: bonni_bootstrap
+      BONNI_SYSTEM_NAME: ${BONNI_SYSTEM_NAME:-Bonni}
+    secrets:
+      - database_password
+      - master_key
+      - initial_admin_password
+    volumes:
+      - bonni:/var/lib/bonni
+      - modules:/opt/bonni/core/modules
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=512m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      database:
+        condition: service_healthy
+    networks: [bonni]
+
+
+  core:
+    image: ${BONNI_CORE_IMAGE:?Signed Core image missing from release.env}
+    pull_policy: ${BONNI_PULL_POLICY:-missing}
+    command: [start]
+    init: true
+    environment:
+      BONNI_SYSTEM_NAME: ${BONNI_SYSTEM_NAME:-Bonni}
+      # Actual runtime connections come only from the encrypted per-domain
+      # routing written by bootstrap. This deliberately unusable fallback is
+      # never the PostgreSQL administrative identity.
+      DATABASE_URL: postgresql://bonni_no_fallback@database:5432/bonni_core?schema=core
+      PUBLIC_BASE_URL: ${BONNI_PUBLIC_BASE_URL:-}
+    secrets:
+      - master_key
+    volumes:
+      - bonni:/var/lib/bonni
+      - modules:/opt/bonni/core/modules
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=512m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    ports:
+      - ${BONNI_HTTP_BIND:-127.0.0.1}:${BONNI_HTTP_PORT:-8080}:8080
+    depends_on:
+      database:
+        condition: service_healthy
+    networks: [bonni]
+
+  proxy:
+    image: ${BONNI_PROXY_IMAGE:?Pinned nginx image missing from release.env}
+    pull_policy: ${BONNI_PULL_POLICY:-missing}
+    entrypoint: [nginx, -g, daemon off;]
+    user: 101:101
+    # Keep Core's loopback-only binding. Only this explicitly configured
+    # reverse proxy shares that namespace and exposes its public HTTP surface.
+    network_mode: service:core
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=64m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      core:
+        condition: service_healthy
+
+secrets:
+  database_password:
+    file: ./.secrets/database-password
+  master_key:
+    file: ./.secrets/master-key
+  initial_admin_password:
+    file: ./.secrets/admin-password
+
+volumes:
+  database:
+  bonni:
+  modules:
+
+networks:
+  bonni:
