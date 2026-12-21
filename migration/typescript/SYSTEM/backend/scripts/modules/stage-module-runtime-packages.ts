@@ -3,7 +3,6 @@ import path from "node:path";
 
 import { listModuleManifests, validateModuleManifest } from "../../src/platform/module-manager/manifests/manifest.service.js";
 import { resolveBonniProjectRoot } from "../../src/platform/module-manager/project-root.js";
-import { readAppSchemaUpgrade } from "../apps/app-schema-contract.mjs";
 
 const projectRoot = resolveBonniProjectRoot();
 const outputRoot = path.resolve(process.argv[2] || path.join(projectRoot, "runtime-packages"));
@@ -59,16 +58,6 @@ for (const manifest of manifests) {
   if (manifest.frontend?.publicRoot) required.add(manifest.frontend.publicRoot);
   if (manifest.frontend?.rpcContractPath) required.add(manifest.frontend.rpcContractPath);
   if (manifest.prisma?.source) required.add(manifest.prisma.source);
-  // The declarative migration is part of the module contract. Validate its
-  // fingerprints without executing module code, then retain its exact closure.
-  const migration = await readAppSchemaUpgrade(packageRoot, manifest.key, manifest.metadata?.database);
-  if (migration) {
-    const database = manifest.metadata?.database;
-    if (database?.mode !== "scoped-v1" || !database.schemaUpgrade) throw new Error("MODULE_RUNTIME_STAGE_MIGRATION_INVALID");
-    required.add(database.schemaUpgrade.file);
-    required.add(migration.plan.contract.file);
-    required.add(migration.plan.source.directory);
-  }
   const excluded = new Set<string>(manifest.legal
     ? [manifest.legal.notices, ...manifest.legal.payloadRoots]
     : []);
