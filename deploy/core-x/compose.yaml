@@ -124,6 +124,8 @@ services:
     depends_on:
       core:
         condition: service_healthy
+        # Rejoin Core's network namespace after an explicit Compose restart.
+        restart: true
 
 secrets:
   database_password:
