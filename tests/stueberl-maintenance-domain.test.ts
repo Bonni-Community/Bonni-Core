@@ -51,6 +51,48 @@ test('Stüberl schema accepts only its generated tables, enums and local foreign
   ]) assert.equal(isStueberlInstallSql(malicious, tables, enums), false);
 });
 
+test('Stüberl foreign-key validation handles whitespace and keyword case without treating quoted text as SQL', () => {
+  const reference = 'REFERENCES "StueberlInstallFixture"("id")';
+  for (const value of [
+    'REFERENCES "StueberlInstallFixture" ("id")',
+    'references\n "StueberlInstallFixture"\n("id")',
+    'ReFeReNcEs\t"StueberlInstallFixture"\t("id")',
+  ]) assert.equal(isStueberlInstallSql(sql.replace(reference, value), tables, enums), true, value);
+  assert.equal(isStueberlInstallSql(sql.replace('"value" TEXT', '"REFERENCES" TEXT'), tables, enums), true);
+  assert.equal(isStueberlInstallSql(sql.replace("'OPEN'", "'REFERENCES \"CoreAccount\"('"), tables, enums), true);
+});
+
+test('every Stüberl reference target must be an unqualified quoted allowed table before any transaction', async () => {
+  const reference = 'REFERENCES "StueberlInstallFixture"("id")';
+  const rejected = [
+    'REFERENCES "CoreAccount"("id")',
+    'REFERENCES "CoreAccount" ("id")',
+    'references\n"CoreAccount"\n("id")',
+    'ReFeReNcEs\t"CoreAccount"\t("id")',
+    'REFERENCES CoreAccount("id")',
+    'references CoreAccount ("id")',
+    'REFERENCES StueberlInstallFixture("id")',
+    'REFERENCES "stueberlinstallfixture"("id")',
+    'REFERENCES "core"."CoreAccount"("id")',
+    'REFERENCES "core" . "CoreAccount" ("id")',
+    'REFERENCES core."CoreAccount"("id")',
+    'REFERENCES core.CoreAccount("id")',
+    'REFERENCES "StueberlInstallFixture"."CoreAccount"("id")',
+    'REFERENCES\n"StueberlInstallFixture"\n.\n"CoreAccount"("id")',
+    'REFERENCES ONLY "StueberlInstallFixture"("id")',
+  ];
+  for (const value of rejected) {
+    const changed = sql.replace(reference, value);
+    assert.notEqual(changed, sql);
+    assert.equal(isStueberlInstallSql(changed, tables, enums), false, value);
+    let queries = 0;
+    await assert.rejects(prepareStueberlSchema({client: {query: async () => {queries++;}},
+      data: {appId: 'STUEBERLAPP', domain: 'stueberl', modelsSha256: 'a'.repeat(64), sql: changed}, tables, enums}),
+    {code: 'APP_DATABASE_SQL_NOT_ISOLATED'});
+    assert.equal(queries, 0, value);
+  }
+});
+
 test('malformed Stüberl DDL is rejected before opening a schema transaction', async () => {
   let queries = 0;
   await assert.rejects(prepareStueberlSchema({client: {query: async () => {queries++;}}, data: {appId: 'STUEBERLAPP', domain: 'stueberl', modelsSha256: 'a'.repeat(64), sql: 'DROP SCHEMA core CASCADE;'}, tables, enums}), {code: 'APP_DATABASE_SQL_NOT_ISOLATED'});

@@ -100,6 +100,44 @@ test('real Hub DDL provenance is fixed and declarations fail before a SQL transa
   }
 });
 
+test('real Hub SQL preserves local foreign keys with spaced targets and mixed-case keywords', () => {
+  const spaced = sql.replace(/(\bREFERENCES "[A-Za-z][A-Za-z0-9_]*")\(/gu, '$1 \n(');
+  const mixed = spaced.replace(/\bREFERENCES\b/gu, 'rEfErEnCeS\n\t');
+  assert.notEqual(spaced, sql);
+  assert.notEqual(mixed, spaced);
+  assert.equal(isHubInstallSql(spaced), true);
+  assert.equal(isHubInstallSql(mixed), true);
+});
+
+test('Hub rejects every foreign or unquoted or qualified reference before opening a transaction', async () => {
+  const reference = 'REFERENCES "Product"("id")';
+  for (const value of [
+    'REFERENCES "CoreAccount"("id")',
+    'REFERENCES "CoreAccount" ("id")',
+    'references\n"CoreAccount"\n("id")',
+    'ReFeReNcEs\t"CoreAccount"\t("id")',
+    'REFERENCES CoreAccount("id")',
+    'references CoreAccount ("id")',
+    'REFERENCES Product("id")',
+    'REFERENCES "product"("id")',
+    'REFERENCES "core"."CoreAccount"("id")',
+    'REFERENCES "hub" . "Product" ("id")',
+    'REFERENCES hub."Product"("id")',
+    'REFERENCES hub.Product("id")',
+    'REFERENCES "Product"."CoreAccount"("id")',
+    'REFERENCES\n"Product"\n.\n"CoreAccount"("id")',
+    'REFERENCES ONLY "Product"("id")',
+  ]) {
+    const changed = sql.replace(reference, value);
+    assert.notEqual(changed, sql);
+    assert.equal(isHubInstallSql(changed), false, value);
+    let queries = 0;
+    await assert.rejects(prepareHubSchema({client: {query: async () => {queries++;}}, data: {...data, sql: changed}}),
+      {code: 'APP_DATABASE_SQL_NOT_ISOLATED'});
+    assert.equal(queries, 0, value);
+  }
+});
+
 test('Hub database-kit metadata and content hashes are checked without evaluating a generated client', async t => {
   const root = await mkdtemp(path.join(tmpdir(), 'bonni-hub-database-kit-'));
   t.after(() => rm(root, {recursive: true, force: true}));

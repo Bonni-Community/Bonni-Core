@@ -11,6 +11,7 @@ import { extractUpdateZip } from '../setup/safe-update-zip.mjs';
 import { keyForScope, unlockBonniKeystore } from './bonni-keystore.mjs';
 import { buildDeterministicUpdateZip } from './certified-github-release.mjs';
 import { parsePublicCertificationSource } from '../setup/public-certification-store.mjs';
+import {assertHubManifest, validateHubAddonPayload} from './hub-addon-release-contract.mjs';
 
 export const ADDON_SIGNING_INPUT_SCHEMA = 'bonni.addon-signing-input/v1';
 export const ADDON_SIGNING_INPUT_FILE = 'ADDON-SIGNING-INPUT.json';
@@ -36,7 +37,16 @@ const GOURMET = Object.freeze({
   directories: ['backend/dist', 'frontend/dist', 'frontend/src', 'contracts', 'database/migrations',
     'database/client', 'prisma/domains/gourmet', 'licenses'],
 });
+const HUB = Object.freeze({
+  id: 'HUB', directory: 'hub', moduleKey: 'addon.hub', minimumCore: '0.1.24',
+  files: ['package.json', 'package-lock.json', 'module.manifest.json', 'APP-DATABASE.json',
+    'README.md', 'INSTALLATION.md', 'REGELWERK.md', 'VERTRAG.md',
+    'prisma/inventory.prisma', 'prisma/products.prisma', 'prisma/tree.prisma',
+    'database/install.sql', 'database/models.prisma', 'database/PRISMA-LICENSE.txt'],
+  directories: ['backend/dist', 'contracts', 'database/client'],
+});
 function resolveTarget(addonId) {
+  if (addonId === HUB.id) return HUB;
   if (addonId === GOURMET.id) return GOURMET;
   if (addonId === DOCKER.id) return DOCKER;
   fail('ADDON_PUBLISH_TARGET_UNSUPPORTED');
@@ -85,6 +95,7 @@ async function copyRuntimeDirectory(source, target) {
 function assertIdentity(pkg, module, target, minimumCoreVersion) {
   if (module?.key !== target.moduleKey || module?.kind !== 'addon' || pkg?.version !== module?.version) fail('ADDON_PUBLISH_IDENTITY_MISMATCH');
   versionParts(pkg.version);
+  if (target === HUB) { assertHubManifest(pkg, module, minimumCoreVersion); return; }
   if (target !== GOURMET) return;
   const front = module.frontend, meta = module.metadata, ext = meta?.extensionTarget;
   if (pkg.name !== 'bonni-addon-gourmet' || !isXModuleVersion(pkg.version) || meta?.coreLine !== 'x'
@@ -215,6 +226,11 @@ export async function prepareAddonSigningInput({ sourceRoot, outputDirectory, ad
   const copiedModule = JSON.parse(await readFile(path.join(payload, 'module.manifest.json')));
   const copiedPkg = JSON.parse(await readFile(path.join(payload, 'package.json')));
   if (canonical(module) !== canonical(copiedModule) || canonical(pkg) !== canonical(copiedPkg)) fail('ADDON_PUBLISH_SOURCE_CHANGED');
+  if (target === HUB) {
+    if (tree.files.some(({path: file}) => !HUB.files.includes(file) && !HUB.directories.some(dir => file.startsWith(dir + '/')))) fail('ADDON_PUBLISH_HUB_RUNTIME_INCOMPLETE');
+    for (const {path: file} of tree.files) checkRuntimeFile(file, await readFile(path.join(payload, file), 64 * 1024 * 1024));
+    await validateHubAddonPayload(payload, tree, pkg, module);
+  }
   if (target === GOURMET) await validateGourmetPayload(payload, tree, pkg, module);
   const signed = { schema: 'bonni.standalone-addon/v1', addonId, directory: target.directory,
     version: pkg.version, channel: packageChannel(pkg.version), minimumCoreVersion,
@@ -250,6 +266,7 @@ export async function signAddonRelease({ inputDirectory, expectedInputSha256, ke
   versionParts(signed.version); coreVersionParts(signed.minimumCoreVersion); coreVersionParts(coreVersion);
   if (compareCoreVersions(signed.minimumCoreVersion, target.minimumCore) < 0) fail('ADDON_PUBLISH_CORE_TOO_OLD');
   if (compareCoreVersions(coreVersion, signed.minimumCoreVersion) < 0) fail('APP_CORE_TOO_OLD');
+  if (target === HUB && coreVersion !== HUB.minimumCore) fail('ADDON_PUBLISH_HUB_CORE_VERSION_UNSUPPORTED');
   if (signed.channel !== packageChannel(signed.version)
     || !Number.isSafeInteger(signed.releaseSequence) || signed.releaseSequence < 1
     || typeof signed.createdAt !== 'string' || !Number.isFinite(Date.parse(signed.createdAt))
@@ -263,6 +280,11 @@ export async function signAddonRelease({ inputDirectory, expectedInputSha256, ke
   const pkg = JSON.parse(await readFile(path.join(payload, 'package.json')));
   const module = JSON.parse(await readFile(path.join(payload, 'module.manifest.json')));
   assertIdentity(pkg, module, target, signed.minimumCoreVersion);
+  if (target === HUB) {
+    if (tree.files.some(({path: file}) => !HUB.files.includes(file) && !HUB.directories.some(dir => file.startsWith(dir + '/')))) fail('ADDON_PUBLISH_HUB_RUNTIME_INCOMPLETE');
+    for (const {path: file} of tree.files) checkRuntimeFile(file, await readFile(path.join(payload, file), 64 * 1024 * 1024));
+    await validateHubAddonPayload(payload, tree, pkg, module);
+  }
   if (target === GOURMET) await validateGourmetPayload(payload, tree, pkg, module);
   if (pkg.version !== signed.version) fail('ADDON_PUBLISH_IDENTITY_MISMATCH');
   const trustBytes = await readFile(trustFile);

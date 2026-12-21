@@ -22,8 +22,12 @@ export function isStueberlInstallSql(sql, tables, enums = []) {
     const enumeration = /^CREATE TYPE "([A-Za-z][A-Za-z0-9_]{0,62})" AS ENUM \(/u.exec(statement);
     if (table ? !allowedTables.has(table[1] || table[2] || table[3])
       : !enumeration || !allowedEnums.has(enumeration[1])) return false;
-    for (const reference of statement.matchAll(/\bREFERENCES "([A-Za-z][A-Za-z0-9_]{0,62})"\(/gu)) {
-      if (!allowedTables.has(reference[1])) return false;
+    // Locate every actual keyword without mistaking a quoted column name or
+    // enum value for SQL. Keep offsets so targets are read from the original.
+    const keywords = statement.replace(/"(?:[^"]|"")*"|'(?:[^']|'')*'/gu, value => ' '.repeat(value.length));
+    for (const reference of keywords.matchAll(/\bREFERENCES\b/giu)) {
+      const target = /^REFERENCES\s+"([A-Za-z][A-Za-z0-9_]{0,62})"\s*\(/iu.exec(statement.slice(reference.index));
+      if (!target || !allowedTables.has(target[1])) return false;
     }
     const masked = statement.replace(/"(?:[^"]|"")*"|'(?:[^']|'')*'/gu, '_');
     return /^[^;]+;$/u.test(masked)

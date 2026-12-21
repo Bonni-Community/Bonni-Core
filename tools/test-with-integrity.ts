@@ -34,6 +34,7 @@ if ((mode !== 'unit' && mode !== 'integration') || rest.length) {
       await run('unit-tests', process.execPath, ['--import', 'tsx', '--test', ...tests.map(name => 'tests/' + name)]);
       await run('hub-installation-tests', process.execPath, ['--import', 'tsx', '--test',
         'apps/backend/tests/hub-addon-signature.test.mjs', 'apps/backend/tests/hub-database-runtime.test.mjs',
+        'apps/backend/tests/certified-hub-prepare.test.mjs',
         'apps/backend/tests/addon-distribution-adapter.test.mjs', 'apps/backend/tests/standalone-addon-package.test.mjs',
         'apps/backend/tests/ressort-database-runtime.test.mjs']);
       await run('mirror-journal-tests', process.execPath, ['tools/test-mirror-journal.ts']);
