@@ -63,6 +63,9 @@ test('Git excludes a runtime path list larger than the default stdout buffer and
     writeFileSync(join(directory, 'foreign-ignored.bin'), 'foreign bytes');
     assert.throws(() => assertNoUnexpectedUntracked(readGit), /Unexpected untracked build input/u);
     rmSync(join(directory, 'foreign-ignored.bin'));
+    writeFileSync(join(directory, ' '), 'foreign bytes');
+    assert.throws(() => assertNoUnexpectedUntracked(readGit), /Unexpected untracked build input/u);
+    rmSync(join(directory, ' '));
     const sibling = join(directory, 'ci-output/pr-runtime-other'); mkdirSync(sibling);
     writeFileSync(join(sibling, 'foreign.txt'), 'foreign bytes');
     assert.throws(() => assertNoUnexpectedUntracked(readGit), /Unexpected untracked build input/u);

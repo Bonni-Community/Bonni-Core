@@ -13,7 +13,7 @@ export const VERSION = '0.1.24';
 export const CHECKPOINT_SCHEMA = 'bonni.core-pr-unsigned-runtime-checkpoint/v1';
 export const BASE_IMAGES = Object.freeze({ node: 'node:24.24.0-bookworm-slim', postgres: 'postgres:16.14-bookworm' });
 const OUT = 'ci-output/pr-runtime';
-const UNTRACKED_INPUT_ARGS = Object.freeze(['ls-files', '--others', '--', ':(top,glob,exclude)ci-output/pr-runtime/**']);
+const UNTRACKED_INPUT_ARGS = Object.freeze(['ls-files', '--others', '-z', '--', ':(top,glob,exclude)ci-output/pr-runtime/**']);
 const SHA = /^[a-f0-9]{40}$/u, HASH = /^[a-f0-9]{64}$/u, IMAGE = /^sha256:[a-f0-9]{64}$/u;
 const stable = value => JSON.stringify(value, null, 2) + '\n';
 const digest = value => createHash('sha256').update(value).digest('hex');
