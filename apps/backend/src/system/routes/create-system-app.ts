@@ -1,3 +1,4 @@
+import { CoreNativeModule } from '../native/core-native.module.js';
 import { assertCoreRuntimeBindings } from "../integrity/core-integrity-bootstrap.js";
 import {boundedCustomerJson} from '../../core/customer-access/module-customer-access.js';
 import { erasureStatusRouter } from "../../platform/auth/users/erasure-status.routes.js";
@@ -126,6 +127,13 @@ export async function createPlatformApp(): Promise<HttpSurface> {
 
   app.use("/api/privacy/erasure", erasureStatusRouter);
   registerCoreAuth(app);
+  // Snapshot only common ingress, before any business routes are registered.
+  // Native controllers retain Core's origin, parser, database and identity gates.
+  const nativeIngress = http.Router();
+  nativeIngress.layers = [...app.layers];
+  app.locals.nativeIngress = nativeIngress;
+  app.locals.nativeErrorHandler = errorHandler;
+  app.locals.nativeModules = [CoreNativeModule];
   registerCoreRoutes(app);
 
   const { registerModules } = await import(

@@ -47,11 +47,20 @@ try {
   assert.ok(capabilities.items.some((item: any) => item.id === 'database'));
   await expected('/api/core/capabilities?state=unknown', 400);
   await expected('/api/system/settings', 401);
+  await expected('/api/contracts/openapi.json', 401);
   const login = await request('/api/auth/login', 'POST', { login: 'admin', password: process.env.BONNI_BOOTSTRAP_ADMIN_PASSWORD });
   const session = await login.json();
   assert.equal(login.status, 200, JSON.stringify(session));
   token = session.accessToken;
   assert.equal(typeof token, 'string'); assert.ok(token.length > 30); completed.push('real-database-login');
+  const contracts = JSON.parse(await expected('/api/contracts/openapi.json', 200, true));
+  assert.equal(contracts.openapi, '3.0.3');
+  assert.equal(contracts.paths['/api/core'].get.operationId, 'coreInfo');
+  const identified = await request('/api/core', 'GET', undefined, false, { 'Request-Id': 'caller-controlled' });
+  assert.match(identified.headers.get('Request-Id') || '', /^[a-f0-9-]{36}$/);
+  assert.notEqual(identified.headers.get('Request-Id'), 'caller-controlled');
+  completed.push('native-contracts-live-session-and-server-request-id');
+
   const me = JSON.parse(await expected('/api/auth/me', 200, true));
   assert.equal(me.user?.loginName ?? me.account?.loginName ?? me.loginName, 'admin');
   for (const path of ['/api/contacts', '/api/system/user/identities', '/api/system/settings', '/api/system/modules', '/api/system/overview', '/api/system/security/overview', '/api/system/backup', '/api/system/integrations/jitsi', '/api/system/integrations/web/drupal', '/api/system/integrations/matrix']) {

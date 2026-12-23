@@ -1,0 +1,61 @@
+# Optional document stack. Use with compose.yaml and immutable image digests.
+# Release gate: the PDF image must pass its network/filesystem isolation test.
+services:
+  core:
+    environment:
+      BONNI_REDIS_URL: redis://pdf-queue:6379/0
+      BONNI_PDF_SANDBOX_SOCKET: /run/bonni-pdf/pdf.sock
+    volumes:
+      - pdf-ipc:/run/bonni-pdf
+    networks: [pdf-queue]
+    depends_on:
+      pdf-queue:
+        condition: service_healthy
+      pdf-sandbox:
+        condition: service_started
+
+  pdf-queue:
+    image: ${BONNI_REDIS_IMAGE:?Immutable Redis image missing}
+    user: 999:999
+    command: [redis-server, --appendonly, 'yes', --maxmemory, 128mb, --maxmemory-policy, noeviction]
+    volumes:
+      - pdf-redis:/data
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    pids_limit: 32
+    networks: [pdf-queue]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 2s
+      retries: 10
+    restart: unless-stopped
+
+  pdf-sandbox:
+    image: ${BONNI_PDF_SANDBOX_IMAGE:?Immutable isolated PDF image missing}
+    user: 1000:1000
+    init: true
+    network_mode: none
+    volumes:
+      - pdf-ipc:/ipc
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=128m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 32
+    mem_limit: 512m
+    cpus: 1
+    restart: unless-stopped
+
+volumes:
+  pdf-ipc:
+  pdf-redis:
+
+networks:
+  pdf-queue:
+    internal: true

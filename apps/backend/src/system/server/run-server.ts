@@ -1,3 +1,4 @@
+import { barRealtime } from '../../core/realtime/bar-realtime.js';
 import "../integrity/core-integrity-bootstrap.js";
 import {startAppUpdateChecker,stopAppUpdateChecker} from "../../platform/module-manager/distribution/app-distribution.routes.js";
 import { startErasureCycleWorker } from "../../platform/auth/users/erasure-cycle.service.js";
@@ -86,6 +87,7 @@ async function shutdown(signal: ShutdownTrigger, requestId?: string) {
   shuttingDown = true;
   stopSystemResourceHistory();
   await stopAppUpdateChecker();
+  barRealtime.dispose();
   await stopWebBridgeWorker();
 
   const metadata = {
@@ -326,11 +328,11 @@ try {
     }
   };
 
-  registerServer(
+  barRealtime.attach(registerServer(
     env.SYSTEM_SERVER_BIND
       ? app.listen(env.PORT, env.SYSTEM_SERVER_BIND, onPlatformStarted)
       : app.listen(env.PORT, onPlatformStarted),
-  );
+  ));
 } catch (error) {
   const metadata = {
     surface: "platform",

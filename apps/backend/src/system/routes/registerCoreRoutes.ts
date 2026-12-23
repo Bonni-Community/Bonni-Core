@@ -1,5 +1,4 @@
 import { operationReportRouter } from "../../core/logger/operation-report.routes.js";
-import { CORE_CAPABILITIES, CORE_X_VERSION } from '@bonni/core-contracts';
 import type { HttpSurface } from '@bonni/core-http';
 import { presenceBridgeRouter } from "../../platform/security/presence/routes.js";
 import { contactsRouter } from "../../core/modules/organization/contacts/routes.js";
@@ -35,14 +34,6 @@ import { systemRouter } from "./system.routes.js";
  * später über module-manager Manifest, Installation und Registry dazu.
  */
 export function registerCoreRoutes(app: HttpSurface) {
-  app.get('/api/core', (_req, res) => res.json({ product: 'Bonni Core', branch: 'x', version: CORE_X_VERSION,
-    language: 'TypeScript', framework: 'NestJS', httpAdapter: 'Fastify', stage: 'ported', featureParity: false, verificationStatus: 'baseline-tested' }));
-  app.get('/api/core/capabilities', (req, res) => {
-    if (Object.keys(req.query).some(key => key !== 'state') || (req.query.state !== undefined && !['native', 'pending'].includes(req.query.state))) {
-      res.status(400).json({ error: 'CAPABILITY_QUERY_INVALID' }); return;
-    }
-    res.json({ items: CORE_CAPABILITIES.filter(item => req.query.state === undefined || item.state === req.query.state) });
-  });
   app.use("/api/health", healthRouter);
   app.use("/api/contacts", contactsRouter);
   app.use("/api/bridge/presence", presenceBridgeRouter);

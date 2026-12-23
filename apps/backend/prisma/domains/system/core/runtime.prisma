@@ -208,3 +208,26 @@ model DomainMessageAttempt {
   @@unique([messageId, attemptNumber])
   @@index([decision, createdAt])
 }
+
+// Core queue metadata only. Document contents and artifacts stay in Kontor's
+// existing protected storage; Redis receives only this record's opaque ID.
+model BackgroundPdfTask {
+  id              String   @id
+  requestedBy     String
+  account         Account  @relation(fields: [requestedBy], references: [id], onDelete: Cascade)
+  documentId      String
+  sourceVersion   String
+  operation       String
+  status          String   @default("PENDING")
+  attemptCount    Int      @default(0)
+  leaseToken      String?
+  leaseUntil      DateTime?
+  resultRef       String?
+  lastErrorCode   String?
+  originRequestId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([status, leaseUntil, createdAt])
+  @@index([requestedBy, createdAt])
+}

@@ -34,3 +34,4 @@ export const CORE_CAPABILITIES: readonly CoreCapability[] = Object.freeze([
   { id: 'integrations', label: 'Messenger, Web-Bridge und weitere Anbindungen', state: 'native' },
   { id: 'frontend', label: 'Bestehende Oberfläche mit vollständiger API-Anbindung', state: 'native' },
 ].map((capability) => Object.freeze(capability as CoreCapability)));
+export * from './api.js';

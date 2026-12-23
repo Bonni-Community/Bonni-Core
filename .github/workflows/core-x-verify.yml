@@ -46,7 +46,7 @@ jobs:
       - name: Abhängigkeiten aus dem Lockfile installieren
         run: npm ci --no-audit --no-fund 2>&1 | tee ci-output/logs/npm-ci.log
 
-      - name: Alle fünf aktiven Workspaces bauen
+      - name: Alle aktiven Workspaces bauen
         run: npm run build 2>&1 | tee ci-output/logs/build.log
 
       - name: Workspace- und Testtypen prüfen

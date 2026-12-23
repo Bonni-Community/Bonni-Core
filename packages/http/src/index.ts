@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { randomUUID } from 'node:crypto';
 import { All, Controller, HttpCode, Module, Req, Res, RequestMapping, RequestMethod } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter } from '@nestjs/platform-fastify';
@@ -15,6 +16,8 @@ import { dirname, extname, isAbsolute, relative, resolve, sep } from 'node:path'
 
 export type NextFunction = (error?: unknown) => void;
 const parsedBody = Symbol('parsedBody');
+const transportRequestId = Symbol('transportRequestId');
+export const getTransportRequestId = (request: Request): string | undefined => (request as any)[transportRequestId];
 export type CookieOptions = { path?: string; httpOnly?: boolean; secure?: boolean; sameSite?: string; maxAge?: number };
 export interface Request<P = Record<string, string>, _R = unknown, B = any, Q = Record<string, any>> extends IncomingMessage {
   originalUrl: string; baseUrl: string; path: string; method: string;
@@ -241,6 +244,7 @@ function requestFacade(request: FastifyRequest, reply: Response, surface: Router
   req.params = {}; req.body = undefined; req.query = request.query as Request['query'];
   req.protocol = request.protocol; req.secure = request.protocol === 'https'; req.ip = request.ip;
   req.app = surface; req.res = reply;
+  (req as any)[transportRequestId] = request.id;
   req.get = req.header = name => { const val = request.headers[name.toLowerCase()]; return Array.isArray(val) ? val.join(', ') : val === undefined ? undefined : String(val); };
   req.is = type => { const content = String(req.get('content-type') || '').split(';')[0]!; return content === type || (type.endsWith('/*') && content.startsWith(type.slice(0, -1))) ? content : false; };
   return req;
@@ -258,6 +262,29 @@ export async function createNestApplication(surface: Router, providedAdapter?: F
   // The bounded parser stages below read the native payload stream only after
   // origin/IP guards. Credentials never cross a permissive global body parser.
   fastify.addContentTypeParser('*', (_request, payload, done) => done(null, payload));
+  fastify.addHook('onRequest', (request, reply, done) => {
+    request.id = randomUUID();
+    reply.header('Request-Id', request.id);
+    done();
+  });
+  fastify.addHook('preHandler', (request, reply, done) => {
+    if (!(request.routeOptions.config as any)?.bonniNative) { done(); return; }
+    const ingress = surface.locals.nativeIngress as Router | undefined;
+    if (!ingress) { reply.code(503).send({ error: 'NATIVE_INGRESS_UNAVAILABLE' }); return; }
+    const response = responseFacade(reply);
+    const req = requestFacade(request, response, surface);
+    req.route = { path: request.routeOptions.url || '[native]' };
+    ingress(req, response, error => {
+      if (error) {
+        const handler = surface.locals.nativeErrorHandler as ErrorRequestHandler | undefined;
+        if (handler) handler(error, req, response, () => { if (!reply.sent) reply.code(500).send({ error: 'INTERNAL_SERVER_ERROR' }); });
+        else reply.code(500).send({ error: 'INTERNAL_SERVER_ERROR' });
+        return;
+      }
+      if (!reply.sent) done();
+    });
+  });
+
   class SurfaceController {
     dispatch(request: FastifyRequest, reply: FastifyReply) {
       const response = responseFacade(reply);
@@ -319,7 +346,7 @@ export async function createNestApplication(surface: Router, providedAdapter?: F
   surface.locals.nativeRouteCount = routeKeys.size;
   surface.locals.nativeControllerCount = byDomain.size;
   surface.locals.nativeModuleCount = domainModules.length + 1;
-  Module({ imports: domainModules, controllers, providers: [{ provide: 'CORE_HTTP_SURFACE', useValue: surface }] })(SurfaceModule);
+  Module({ imports: [...domainModules, ...(surface.locals.nativeModules || [])], controllers, providers: [{ provide: 'CORE_HTTP_SURFACE', useValue: surface }] })(SurfaceModule);
   const app = await NestFactory.create<NestFastifyApplication>(SurfaceModule, adapter, { logger: false, bodyParser: false, abortOnError: false });
   await app.register(helmet, surface.settings.helmet || {});
   await app.init();

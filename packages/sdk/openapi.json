@@ -1,0 +1,251 @@
+{
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Bonni Core x contracts",
+    "version": "0.1.23",
+    "description": "Only explicitly migrated contracts are listed. Existing app routes retain their authorization and are not claimed as fully documented."
+  },
+  "paths": {
+    "/api/core": {
+      "get": {
+        "operationId": "coreInfo",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Validated response",
+            "headers": {
+              "Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Server-generated technical request identifier"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "product": {
+                      "type": "string",
+                      "enum": [
+                        "Bonni Core"
+                      ]
+                    },
+                    "branch": {
+                      "type": "string",
+                      "enum": [
+                        "x"
+                      ]
+                    },
+                    "version": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "language": {
+                      "type": "string",
+                      "enum": [
+                        "TypeScript"
+                      ]
+                    },
+                    "framework": {
+                      "type": "string",
+                      "enum": [
+                        "NestJS"
+                      ]
+                    },
+                    "httpAdapter": {
+                      "type": "string",
+                      "enum": [
+                        "Fastify"
+                      ]
+                    },
+                    "stage": {
+                      "type": "string",
+                      "enum": [
+                        "ported"
+                      ]
+                    },
+                    "featureParity": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "verificationStatus": {
+                      "type": "string",
+                      "enum": [
+                        "baseline-tested"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "product",
+                    "branch",
+                    "version",
+                    "language",
+                    "framework",
+                    "httpAdapter",
+                    "stage",
+                    "featureParity",
+                    "verificationStatus"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          }
+        }
+      }
+    },
+    "/api/core/capabilities": {
+      "get": {
+        "operationId": "capabilities",
+        "security": [],
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "native",
+                "pending"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated response",
+            "headers": {
+              "Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Server-generated technical request identifier"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "native",
+                              "pending"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "state"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          }
+        }
+      }
+    },
+    "/api/realtime/stueberl/ticket": {
+      "post": {
+        "operationId": "barTicket",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Validated response",
+            "headers": {
+              "Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Server-generated technical request identifier"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ticket": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{43}$"
+                    },
+                    "path": {
+                      "type": "string",
+                      "enum": [
+                        "/api/realtime/stueberl"
+                      ]
+                    },
+                    "leaseMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "exclusiveMinimum": true,
+                      "maximum": 30000
+                    }
+                  },
+                  "required": [
+                    "ticket",
+                    "path",
+                    "leaseMs"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,3 +1,5 @@
+import { createModulePdfJobs } from '../../../core/background-jobs/module-pdf-jobs.js';
+import { barRealtime } from '../../../core/realtime/bar-realtime.js';
 import {createStagedCustomerAccessRuntime} from '../../../core/customer-access/module-customer-access.js';
 import { identityService, createModuleIdentityRuntime } from "../../security/identities/index.js";
 import {inventoryProfileGrants,syncInventoryProfileGrants} from "../../../core/hub/inventory-profile-grants.js";
@@ -313,6 +315,7 @@ async function loadModule(
     const domainMessageRuntime = declaredDependencies.has("core.domain-messages")
       ? createStagedModuleDomainMessageRuntime(module.key, corePrisma)
       : null;
+    const pdfJobs = module.key === 'app.kontorapp' ? createModulePdfJobs(module.key, corePrisma) : null;
     let customerAccessRuntime: ReturnType<typeof createStagedCustomerAccessRuntime> | undefined;
     let identityCapabilityActive = false;
     let coreCapabilitiesDisposed = false;
@@ -322,10 +325,11 @@ async function loadModule(
       }
     };
     const disposeCoreCapabilities = () => {
+      if (module.key === 'app.stueberlapp') barRealtime.setEnabled(false);
       identityCapabilityActive = false;
       coreCapabilitiesDisposed = true;
       let firstError: unknown;
-      for (const runtime of [customerAccessRuntime, hubRuntime, hubTreeRuntime, hubInventoryRuntime, moduleServicesRuntime, domainMessageRuntime, networkRequestRuntime, twoFactorProviderRuntime]) {
+      for (const runtime of [pdfJobs, customerAccessRuntime, hubRuntime, hubTreeRuntime, hubInventoryRuntime, moduleServicesRuntime, domainMessageRuntime, networkRequestRuntime, twoFactorProviderRuntime]) {
         try { runtime?.dispose(); }
         catch (error) { firstError ??= error; }
       }
@@ -340,6 +344,7 @@ async function loadModule(
       async assertPersonAvailable(identityId){await assertAccountNotErasing(identityId);const person=await corePrisma.person.findUnique({where:{id:identityId},select:{id:true}});if(!person)throw Object.assign(new Error('CUSTOMER_IDENTITY_UNAVAILABLE'),{code:'CUSTOMER_IDENTITY_UNAVAILABLE',statusCode:403});},
     }) : undefined;
     const rawServices = {
+      ...(pdfJobs ? { backgroundPdfJobs: pdfJobs.runtime } : {}),
       ...(customerAccessRuntime?{customerAccess:customerAccessRuntime.runtime}:{}),
       ...(declaredDependencies.has("core.contacts") ? { contacts: createModuleContactsRuntime() } : {}),
       ...(moduleServicesRuntime ? {moduleServices:moduleServicesRuntime.runtime} : {}),
@@ -461,6 +466,12 @@ async function loadModule(
 
 
     const moduleRouter = Router();
+    if (module.key === 'app.stueberlapp') moduleRouter.use((req, res, next) => {
+      if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.path.startsWith('/api/apps/stueberlapp/')) {
+        res.once('finish', () => { if (res.statusCode >= 200 && res.statusCode < 300) barRealtime.invalidate(); });
+      }
+      next();
+    });
     const logModule = (level: string, message: string, metadata?: unknown) => {
       coreLogger.log(level, message, {
         module: module.key,
@@ -526,6 +537,8 @@ async function loadModule(
       () => {
         if (coreCapabilitiesDisposed) throw Object.assign(new Error("IDENTITY_MODULE_INACTIVE"), { code: "IDENTITY_MODULE_INACTIVE", statusCode: 503 });
         identityCapabilityActive = true;
+        if (module.key === 'app.stueberlapp') barRealtime.setEnabled(true);
+        pdfJobs?.activate();
         customerAccessRuntime?.activate();
         hubRuntime?.activate();
     hubTreeRuntime?.activate();
