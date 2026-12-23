@@ -133,9 +133,9 @@ Abnahmebeispiel: Ein Upload befindet sich zwischen temporärer Speicherung und D
 
 ### Durchgängige technische Vorgangskennung
 
-Jede eingehende Fastify-Anfrage erhält vor der Fachverarbeitung eine serverseitig erzeugte eindeutige technische correlationId/requestId. Core gibt sie als X-Request-Id zurück und übernimmt sie automatisch in den asynchronen Anfragekontext und in die zugehörigen Winston-Logs.
+Jede eingehende Fastify-Anfrage erhält vor der Fachverarbeitung eine serverseitig erzeugte eindeutige technische correlationId/requestId. Core gibt sie als Request-Id zurück und übernimmt sie automatisch in den asynchronen Anfragekontext und in die zugehörigen Winston-Logs.
 
-Ein beliebiger eingehender X-Request-Id-Header darf die interne Kennung nicht ungeprüft ersetzen. Externe Kennungen werden allenfalls begrenzt und validiert als separate Referenz erfasst. Eine Kennung ist weder Berechtigungsnachweis noch Geheimnis.
+Ein beliebiger eingehender Request-Id-Header darf die interne Kennung nicht ungeprüft ersetzen. Externe Kennungen werden allenfalls begrenzt und validiert als separate Referenz erfasst. Eine Kennung ist weder Berechtigungsnachweis noch Geheimnis.
 
 Bei Outbox-/BullMQ-Aufträgen wird die technische Ursprungskennung dauerhaft gespeichert und an Worker-/HTTP-/IPC-Verarbeitung weitergegeben. Wiederholungen behalten diese Ursprungsreferenz und erhalten zusätzlich eine eigene attemptId. Diagnosekontexte werden pro Anfrage beziehungsweise Auftrag getrennt geführt, damit parallele Vorgänge keine Kennungen vermischen.
 
