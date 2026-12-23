@@ -12,11 +12,42 @@ Die eigene Projektstruktur besteht aus Programmeinstieg, Backend, Frontend, HTTP
 | apps/frontend | Bestehende React-Oberfläche mit demselben Ursprung wie die API |
 | packages/contracts | Version und gemeinsame transportunabhängige Datentypen |
 
-Der HTTP-Baustein erzeugt für bekannte Routengruppen echte Nest-Module und Controller mit nativer Methoden-/Pfad-Metadatenregistrierung. Beim Plattformstart sind das 346 Methoden-/Pfadkombinationen, 20 Domänencontroller und 21 Nest-Module. Hinterlegte Guards, Validierung und Fachcontroller werden in ihrer Reihenfolge ausgeführt. Regex-Einstiege und später veröffentlichte App-Routen erreichen den abschließenden Nest-Dispatcher.
+Der HTTP-Baustein erzeugt für bekannte Routengruppen Nest-Module und Controller mit Methoden-/Pfad-Metadatenregistrierung. Der historische Portierungsprüfstand umfasste 346 Methoden-/Pfadkombinationen, 20 Domänencontroller und 21 Nest-Module; diese Zahlen sind keine fortlaufend gültige Bestandsangabe. Die Fachhandler werden dabei weiterhin über die Übergangsschicht aufgerufen. Hinterlegte Guards, Validierung und Fachcontroller werden in ihrer Reihenfolge ausgeführt. Regex-Einstiege und später veröffentlichte App-Routen erreichen den abschließenden Nest-Dispatcher.
 
 Die bestehenden funktionalen Controller werden über eigene typisierte Request-/Response-Adapter auf Fastify abgebildet. Der Adapter unterstützt die vom Core verwendeten Antwortformen einschließlich JSON, Binärdaten, Cookies, Dateien und asynchroner Fehlerweitergabe. Die Fachlogik bleibt an ihren Services und Prisma-Transaktionsgrenzen. Es gibt keine Express-Laufzeitabhängigkeit.
 
 NestJS/Fastify wird entsprechend dem offiziellen Adaptermodell eingesetzt: https://docs.nestjs.com/techniques/performance. Die Modulgraphen werden dynamisch aufgebaut: https://docs.nestjs.com/fundamentals/dynamic-modules.
+
+## Verbindlicher Migrationspfad aus der HTTP-Übergangsschicht
+
+Die funktionalen Altcontroller und die daraus erzeugten Nest-Controller sind ein Migrationspfad, keine dauerhafte zweite Framework-Architektur. Ein generierter Nest-Controller, der nur an den bisherigen Router weiterleitet, gilt noch nicht als fachlich nativ portiert.
+
+Neue Domänen werden direkt als native Nest-Module mit fachlichen Controllern, injizierten Services und expliziten Ein-/Ausgabe-DTOs aus Zod aufgebaut. Dafür ist eine passende Integration wie nestjs-zod zu verwenden und auf die eingesetzte Nest-/Zod-Version zu prüfen. OpenAPI und SDK bleiben aus denselben Verträgen abgeleitet. Neue dauerhafte Fachabstraktionen werden nicht in den Legacy-Router eingebaut.
+
+Eine neue native Route darf die bestehenden Schutzmaßnahmen nicht überspringen: Origin-/IP-/Body-Grenzen, authentifizierte Identität und Sitzung, App-/Datenrechte, Diagnosekontext, Fehlerbehandlung und finanzielle Transaktionsgrenzen müssen vor der Freigabe gleichwertig wirksam sein. Ein direkter Controller-Einstieg ohne diese Einbindung ist kein zulässiger Migrationsschritt.
+
+Für jede Domäne wird der Stand in einem Migrationsregister geführt: verantwortlicher Bereich, vorhandene Routen, Status (Adapter/native/in Abnahme/entfernt), betroffene Verbraucher, Prüfungen und konkrete nächste Aufgabe. Eine Übergangslösung in laufenden Arbeiten bleibt ausdrücklich offen, bis ihr nativer Ersatz geprüft ist; sie darf nicht allein wegen einer generierten Controllerklasse als abgeschlossen markiert werden.
+
+Die Migration erfolgt je Domäne:
+
+1. Bestehende Verträge, Status-/Fehlercodes, Berechtigungen und tatsächliches Frontend-Verhalten erfassen; konkrete Abnahmetests festlegen.
+2. Fachlogik in injizierbare Services überführen und native Nest-Controller mit den gemeinsamen Zod-DTOs anbinden.
+3. Alte und neue Umsetzung auf Fachverhalten, unerlaubte Zugriffe, Wiederholungen und Ausfälle vergleichen. Vergleichende Tests dürfen keine produktiven Finanzoperationen doppelt ausführen.
+4. Die Routen eindeutig auf die native Umsetzung umschalten; URL, unterstützte Verträge und Frontend bleiben erhalten, soweit keine ausdrückliche fachliche Änderung beschlossen wurde.
+5. Überflüssige funktionale Routen, generierte Hüllen und zugehörigen Adaptercode entfernen. Es bleiben nicht dauerhaft zwei produktive Implementierungen derselben Route bestehen.
+
+Die Abnahme verlangt nachgewiesene fachliche und sicherheitsbezogene Gleichwertigkeit, ein unverändertes vereinbartes Frontend sowie das Entfernen des ersetzten Adapterpfads. Blockieren fehlende Schutzmaßnahmen oder abweichende Buchungsergebnisse die Gleichwertigkeit, wird die Umschaltung gestoppt; der bisherige Pfad bleibt bis zur Korrektur maßgeblich.
+
+Der Abbaufortschritt wird aus dem tatsächlichen Routenbestand abgeleitet. Neben der Anzahl nativer Domänen wird die Zahl verbleibender Adapter-Routen ausgewiesen; historische Zählwerte werden nicht als aktueller Erfolg fortgeschrieben. Wenn keine produktiven Verbraucher mehr auf die Übergangsschicht angewiesen sind, werden Dispatcher, Request-/Response-Fassade und Modulgenerierung aus dem produktiven Laufzeitpfad entfernt. Die Bonni-App-Verwaltung und ihre Rechte-/Lebenszyklusregeln bleiben davon unabhängig erhalten.
+
+### Offene Übergangsaufgaben der laufenden Architekturarbeit
+
+| Bereich | Konkrete Aufgabe vor vollständiger Fertigmeldung |
+| --- | --- |
+| Core-Info und Fähigkeiten | Bestehende funktionale Routen mit ihren Zod-Verträgen auf native Controller umstellen; Antwortformate und Fehlercodes vergleichen |
+| OpenAPI-Dokumentation | Native Dokumentationsregistrierung und geschützte Spezifikation aus denselben DTOs bereitstellen; nicht pauschal alle Alt-Routen als dokumentiert ausgeben |
+| Echtzeit-Ticket | Nativen Controller mit vollständiger Core-Identitäts-, Origin- und App-Rechteprüfung abnehmen; eine temporäre Router-Anbindung gilt nicht als native Fertigstellung |
+| Übrige Bestandsdomänen | Routeninventar und domänenweise Reihenfolge anhand tatsächlicher Kopplungen und vorhandener Abnahmetests erstellen; keine erfundene vollständige Portierung behaupten |
 
 ## Schutzregeln
 
