@@ -1,5 +1,7 @@
 # Bonni Core x · NestJS/Fastify
 
+> Vollständiger konsolidierter Bauplan: [Fassung vom 23.12.2026](bauplan/Bonni-Core-x-Bauplan-20261223.md). Diese datierte Fassung enthält auch die neueren Regeln zu Worker-Sandbox, Outbox-Vereinheitlichung, WebSocket-Revisionen, Expand-and-Contract und Abnahmeschwellen. Die folgenden Architekturangaben dokumentieren den bisherigen Stand; bei Planabweichungen ist die konsolidierte Fassung maßgeblich.
+
 Die eigene Projektstruktur besteht aus Programmeinstieg, Backend, Frontend, HTTP-Transport und gemeinsamen Verträgen. Das bisherige Backend ist vollständig in apps/backend aktiv. Die unveränderte Herkunftsreferenz bleibt separat erhalten.
 
 ## Laufzeit
