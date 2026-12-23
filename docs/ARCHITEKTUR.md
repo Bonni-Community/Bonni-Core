@@ -96,3 +96,49 @@ Winston bleibt zentraler Logger. Zusätzlich sind mindestens Warteschlangenläng
 ### Nachweis vor Fertigmeldung
 
 Die neuen Zielbausteine gelten erst nach Implementierung und passenden Integrationsprüfungen als umgesetzt. Zu prüfen sind insbesondere Wiederanlauf nach Prozessabbruch, fehlendes Redis, unterbrochene WebSockets, doppelte Zustellung, unberechtigte Zugriffe und Ausfall der Control Plane. Aussagen zum produktiven Linux-Stand erfordern zusätzlich eine Prüfung der installierten Version und tatsächlich eingerichteten Rechte.
+
+## Ergänzende Zielvorgaben: Vertrauensgrenzen, Uploads und Vorgangsverfolgung (23.12.2026)
+
+Die folgenden Punkte sind vereinbart, aber durch ihre Aufnahme in den Bauplan noch nicht als implementiert nachgewiesen. Sie ergänzen die laufende Architekturarbeit.
+
+### Vertrauenswürdige Apps und externe Erweiterungen
+
+Core und ausdrücklich freigegebene First-Party-Apps dürfen im Hauptprozess laufen. Die Vertrauensklasse wird durch die vertrauenswürdige Installations-/Freigabepolitik festgelegt; ein Add-on darf sich diesen Status nicht selbst durch einen Manifestwert geben. Eine gültige Herkunftssignatur allein erteilt keine zusätzlichen Datenrechte.
+
+Externe Erweiterungen laufen außerhalb des Core-Hauptprozesses und sprechen ausschließlich über definierte, versionierte HTTP-/IPC-Verträge mit Core. Sie erhalten weder Prisma-Clients noch Core-Datenbankzugänge, private Schlüssel oder uneingeschränkte Core-Serviceobjekte.
+
+Worker-Threads können vertrauenswürdige CPU-Arbeit auslagern, sind aber keine ausreichende Sicherheitsisolation für nicht vertrauenswürdigen Code. Für externe Erweiterungen sind mindestens eigene eingeschränkte Prozesse oder Container mit begrenzten Dateisystem-, Netzwerk-, Ressourcen- und Dienstrechten erforderlich. Ein Child-Process mit denselben uneingeschränkten Betriebssystemrechten ist ebenfalls noch keine belastbare Sicherheitsgrenze.
+
+Bei Deaktivierung einer Erweiterung werden ihre Fähigkeiten und HTTP-/IPC-Zugriffe widerrufen, ausstehende neue Aufträge gesperrt und die zugehörigen Prozesse kontrolliert beendet. Betriebssystem- und Containergrenzen sind getrennt von den API-Berechtigungen zu prüfen.
+
+Abnahmebeispiel: Eine externe Erweiterung kann ihren freigegebenen Dienst aufrufen, erhält aber weder durch einen veränderten Dateipfad noch durch eine manipulierte IPC-Nachricht Zugriff auf fremde Belege oder eine direkte Datenbankverbindung.
+
+### Upload-Prüfung vor OCR und PDF-Verarbeitung
+
+Dateiendung und vom Client angegebener MIME-Typ gelten nicht als Inhaltsnachweis. Vor dem Aufruf eines OCR-/PDF-Parsers prüft der zuständige Upload-Dienst Dateigröße, erlaubten Typ und echte Dateisignatur (Magic Bytes). Eine widersprüchliche oder unbekannte Signatur wird abgewiesen beziehungsweise als nicht verarbeitbar isoliert; sie wird nicht probeweise an OCR weitergegeben.
+
+Magic Bytes ersetzen keine vollständige Sicherheitsprüfung. Die weitere Verarbeitung erfolgt mit begrenzten Parsern und Limits für Seiten, Bildabmessungen, dekomprimierte Daten, Speicher und Zeit. Freigegebene Dateitypen bekommen ausdrücklich definierte Prüfregeln; ein erkanntes PDF ist nicht automatisch ein ungefährliches PDF.
+
+Abnahmebeispiel: Eine als rechnung.pdf bezeichnete ausführbare Datei wird vor dem Worker-Aufruf abgewiesen. Ein gültiger Header mit anschließend beschädigtem Inhalt führt zu einem begrenzten Parserfehler und nicht zu einer ungeprüften Freigabe.
+
+### Geplante Dateibereinigung und Orphan-Cleanup
+
+Ein regelmäßiger Abgleich prüft beide Richtungen: gespeicherte Dateien ohne gültige Datenbankreferenz sowie Datenbankreferenzen auf fehlende Dateien. Er erfasst nur ausdrücklich verwaltete Ablagebereiche. Fremde Dateien und Inhalte außerhalb dieser Bereiche bleiben unberührt; symbolischen Links wird nicht nach außen gefolgt.
+
+Bei nicht erreichbarer Datenbank, unvollständiger Sicht, nicht erreichbarem Speicher oder unklarer Zuordnung erfolgen keine Löschungen. Aktive Uploads, laufende Aufträge, Dateiversionen, Aufbewahrungsfristen und Löschsperren werden berücksichtigt. Referenzen sind unmittelbar vor einer zulässigen Bereinigung erneut zu prüfen, damit parallele Uploads keine falschen Waisen erzeugen.
+
+Unzugeordnete Dateien werden zunächst mit Fundzeit, Grund und Referenz dokumentiert und nach einer definierten Schonfrist gegebenenfalls in einen geschützten Quarantänebereich verschoben. Endgültige Löschregeln und Fristen müssen vor Aktivierung ausdrücklich festgelegt sein; diese Vorgabe erteilt keine pauschale Löschfreigabe. Fehlende Dateien werden als Wiederherstellungs-/Integritätsproblem gemeldet; ihre Datenbankeinträge werden nicht automatisch entfernt.
+
+Abnahmebeispiel: Ein Upload befindet sich zwischen temporärer Speicherung und Datenbankabschluss. Der Bereinigungslauf erkennt den laufenden Vorgang und löscht die Datei nicht. Bei Datenbankausfall protokolliert der Lauf den Abbruch ohne Dateiveränderung.
+
+### Durchgängige technische Vorgangskennung
+
+Jede eingehende Fastify-Anfrage erhält vor der Fachverarbeitung eine serverseitig erzeugte eindeutige technische correlationId/requestId. Core gibt sie als X-Request-Id zurück und übernimmt sie automatisch in den asynchronen Anfragekontext und in die zugehörigen Winston-Logs.
+
+Ein beliebiger eingehender X-Request-Id-Header darf die interne Kennung nicht ungeprüft ersetzen. Externe Kennungen werden allenfalls begrenzt und validiert als separate Referenz erfasst. Eine Kennung ist weder Berechtigungsnachweis noch Geheimnis.
+
+Bei Outbox-/BullMQ-Aufträgen wird die technische Ursprungskennung dauerhaft gespeichert und an Worker-/HTTP-/IPC-Verarbeitung weitergegeben. Wiederholungen behalten diese Ursprungsreferenz und erhalten zusätzlich eine eigene attemptId. Diagnosekontexte werden pro Anfrage beziehungsweise Auftrag getrennt geführt, damit parallele Vorgänge keine Kennungen vermischen.
+
+Bestehende fachliche correlationId-, messageId- und Idempotenzfelder bleiben in ihrer Bedeutung erhalten. Die technische Anfragekennung darf insbesondere keinen bestehenden Idempotenzschlüssel ersetzen und keine fachliche Korrelation überschreiben. Wo bestehende correlationId-Felder bereits fachlich belegt sind, wird die technische Kennung separat als requestId/originRequestId gespeichert.
+
+Abnahmebeispiel: Ein Belegupload, dessen Outbox-Versand und zwei PDF-Verarbeitungsversuche lassen sich über dieselbe originRequestId finden; die beiden Versuche bleiben über ihre attemptId unterscheidbar. Zwei gleichzeitige Uploads erhalten unterschiedliche technische Kennungen.
