@@ -3,7 +3,7 @@
   "version": "0.1.23",
   "private": true,
   "type": "module",
-  "description": "Bonni Core – eigenständiger Entwicklungszweig x mit NestJS und Fastify",
+  "description": "Bonni Core \u2013 eigenst\u00e4ndiger Entwicklungszweig x mit NestJS und Fastify",
   "engines": {
     "node": ">=24"
   },
@@ -12,10 +12,11 @@
     "packages/contracts",
     "packages/http",
     "apps/backend",
-    "apps/frontend"
+    "apps/frontend",
+    "packages/sdk"
   ],
   "scripts": {
-    "build": "npm run build -w @bonni/core-contracts && npm run build:http && npm run build:backend && npm run build -w @bonni/core-api-x && npm run build:frontend && node tools/stage-frontend.ts && node tools/normalize-runtime-dependencies.ts",
+    "build": "npm run build -w @bonni/core-contracts && npm run build -w @bonni/sdk && node tools/generate-openapi.ts && npm run build:http && npm run build:backend && npm run build -w @bonni/core-api-x && npm run build:frontend && node tools/stage-frontend.ts && node tools/normalize-runtime-dependencies.ts",
     "typecheck": "npm run build -w @bonni/core-contracts && npm run build:http && npm run build:backend && npm run typecheck:workspaces",
     "typecheck:workspaces": "tsc -b apps/api && tsc -p apps/frontend/tsconfig.json && tsc -p tsconfig.tests.json",
     "start": "node apps/api/dist/main.js",
@@ -35,7 +36,8 @@
     "types:audit": "node tools/audit-types.ts",
     "integrity:prepare": "node tools/core-integrity.ts prepare",
     "integrity:verify": "node tools/core-integrity.ts verify",
-    "integrity:sign": "node tools/core-integrity.ts sign"
+    "integrity:sign": "node tools/core-integrity.ts sign",
+    "test:contracts": "node --import tsx --test tests/contracts-sdk.test.ts"
   },
   "devDependencies": {
     "@sparticuz/chromium": "158.0.1",

@@ -1,3 +1,4 @@
+import { connectBarRealtime } from './barRealtime.js';
 import {openWorksLicense} from "./worksLicense.ts";
 import { PROGRAM_SESSION_CAPABILITY } from "./programSessionsHost.js";
 import { MODULE_DIAGNOSTIC_MESSAGE, MODULE_DIAGNOSTIC_CAPABILITY, createModuleDiagnosticReporter } from "../diagnostics/moduleDiagnostics.js";
@@ -105,6 +106,12 @@ export function FeatureModuleFrame({
   const contextRef = useRef(null);
   const actionHandlersRef = useRef(null);
   const lastContextSignatureRef = useRef("");
+  useEffect(() => {
+    if (moduleId !== 'app.stueberlapp' || !token) return;
+    return connectBarRealtime({ token, onInvalidate: () => {
+      frameRef.current?.contentWindow?.postMessage({ type: 'bonni:module-invalidated', moduleId }, '*');
+    } });
+  }, [moduleId, token]);
   const opaqueRpc = transport === OPAQUE_RPC_TRANSPORT;
   const accountId = String(user?.accountId || user?.id || '');
   const rpcSessionId = useMemo(() => createOpaqueRpcSessionId(), [entry, moduleId, accountId]);

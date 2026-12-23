@@ -1,3 +1,4 @@
+import { getTransportRequestId } from '@bonni/core-http';
 import type { Request, Response, NextFunction } from '@bonni/core-http';
 import { logger } from "./logger.js";
 import { safeLogPath, safeRequestId } from "./http-log-context.js";
@@ -15,7 +16,7 @@ function isRoutineStatusRequest(originalUrl: string) {
 }
 
 export function requestLogger(req: Request, res: Response, next: NextFunction) {
-  const requestId = safeRequestId();
+  const requestId = getTransportRequestId(req) || safeRequestId();
   const startedAt = Date.now();
   const legacyApp = /^\/api\/apps\/(stueberlapp|kontorapp|hocketapp|messenger|messengerapp|bonnimessenger|meetapp)(?:[/?]|$)/.exec(req.originalUrl)?.[1];
   const context = {
@@ -25,7 +26,7 @@ export function requestLogger(req: Request, res: Response, next: NextFunction) {
     get path() { return safeLogPath(req.route?.path); },
   };
 
-  res.setHeader("x-request-id", requestId);
+  res.setHeader("Request-Id", requestId);
 
   res.on("finish", () => {
     if (req.method === "GET" && res.statusCode === 200 && !context.operationId && isRoutineStatusRequest(req.originalUrl)) {

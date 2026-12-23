@@ -1,0 +1,30 @@
+name: Bonni x contracts and SDK
+on:
+  pull_request:
+    branches: [x]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.24.0
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npm run typecheck:workspaces
+      - run: node tools/inventory-native-migration.ts
+      - run: git diff --exit-code -- packages/sdk/openapi.json
+      - run: npm test
+      - run: npm run test:integration
+      - run: mkdir -p ci-output/sdk && npm pack -w @bonni/core-contracts -w @bonni/sdk --pack-destination ci-output/sdk
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        with:
+          name: bonni-sdk-${{ github.sha }}
+          path: ci-output/sdk
+          if-no-files-found: error

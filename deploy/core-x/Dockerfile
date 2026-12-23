@@ -42,6 +42,7 @@ COPY apps/backend/package.json ./apps/backend/package.json
 COPY apps/frontend/package.json ./apps/frontend/package.json
 COPY packages/contracts/package.json ./packages/contracts/package.json
 COPY packages/http/package.json ./packages/http/package.json
+COPY packages/sdk/package.json ./packages/sdk/package.json
 RUN npm ci --no-audit --no-fund
 COPY apps ./apps
 COPY packages ./packages

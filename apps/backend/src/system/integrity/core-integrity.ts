@@ -34,6 +34,7 @@ export const CORE_INTEGRITY_ROOTS = Object.freeze([
   'apps/backend/dist',
   'packages/contracts/dist',
   'packages/http/dist',
+  'packages/sdk/dist',
   'apps/backend/public/system',
   'apps/frontend/dist',
   'apps/backend/scripts',
@@ -44,6 +45,7 @@ export const CORE_INTEGRITY_ROOTS = Object.freeze([
   'apps/frontend/src',
   'packages/contracts/src',
   'packages/http/src',
+  'packages/sdk/src',
   'node_modules',
 ] as const);
 
@@ -53,6 +55,7 @@ export const CORE_INTEGRITY_OPTIONAL_ROOTS = Object.freeze([
   'apps/frontend/node_modules',
   'packages/contracts/node_modules',
   'packages/http/node_modules',
+  'packages/sdk/node_modules',
 ] as const);
 
 export const CORE_INTEGRITY_FIXED_FILES = Object.freeze([
@@ -63,6 +66,7 @@ export const CORE_INTEGRITY_FIXED_FILES = Object.freeze([
   'apps/frontend/package.json',
   'packages/contracts/package.json',
   'packages/http/package.json',
+  'packages/sdk/package.json',
   'apps/APP-INSTALL-TRUST.json',
   'tsconfig.base.json',
   'apps/api/tsconfig.json',
@@ -70,12 +74,13 @@ export const CORE_INTEGRITY_FIXED_FILES = Object.freeze([
   'apps/frontend/tsconfig.json',
   'packages/contracts/tsconfig.json',
   'packages/http/tsconfig.json',
+  'packages/sdk/tsconfig.json',
   'apps/backend/prisma.config.ts',
   'apps/frontend/vite.config.js',
 ] as const);
 
 const WORKSPACE_DIRECTORIES = Object.freeze([
-  'apps/api', 'apps/backend', 'apps/frontend', 'packages/contracts', 'packages/http',
+  'apps/api', 'apps/backend', 'apps/frontend', 'packages/contracts', 'packages/http', 'packages/sdk',
 ] as const);
 const ALL_ROOTS: readonly string[] = [...CORE_INTEGRITY_ROOTS, ...CORE_INTEGRITY_OPTIONAL_ROOTS];
 const MAX_ENTRIES = 100_000;

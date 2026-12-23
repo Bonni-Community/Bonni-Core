@@ -15,7 +15,9 @@
     },
     "ignoreDeprecations": "6.0",
     "rootDir": "src",
-    "declaration": true
+    "declaration": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true
   },
   "include": [
     "src/**/*.ts",

@@ -1,7 +1,6 @@
 {
   "name": "@bonni/core-contracts",
   "version": "0.1.23",
-  "private": true,
   "type": "module",
   "exports": {
     ".": {
@@ -14,5 +13,13 @@
   ],
   "scripts": {
     "build": "tsc -b"
-  }
+  },
+  "dependencies": {
+    "zod": "4.4.3"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
+  "private": true
 }

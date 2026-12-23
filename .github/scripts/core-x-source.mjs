@@ -63,7 +63,7 @@ async function precheck() {
   assert.equal(lock.version, VERSION);
   assert.equal(lock.packages[''].version, VERSION);
   assert.deepEqual([...root.workspaces].sort(),
-    ['apps/api', 'apps/backend', 'apps/frontend', 'packages/contracts', 'packages/http']);
+    ['apps/api', 'apps/backend', 'apps/frontend', 'packages/contracts', 'packages/http', 'packages/sdk']);
   const names = new Set([root.name]);
   const manifests = [];
   for (const workspace of root.workspaces) {

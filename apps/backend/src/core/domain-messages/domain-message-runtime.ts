@@ -1,3 +1,4 @@
+import { barRealtime } from '../realtime/bar-realtime.js';
 import {
   createCipheriv,
   createDecipheriv,
@@ -410,6 +411,7 @@ async function deliverMessage(
           },
         });
       });
+      if (initial.targetDomain === 'stueberl') barRealtime.invalidate();
     } catch (error) {
       const code = String((error as { code?: unknown })?.code || (error as Error)?.message || "DOMAIN_MESSAGE_HANDLER_FAILED").slice(0, 180);
       const rejected = Number((error as { statusCode?: unknown })?.statusCode || 0) >= 400

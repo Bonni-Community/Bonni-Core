@@ -40,6 +40,7 @@ async function expected(path: string, status = 200, authenticated = false) {
 try {
   assert.equal(app.getHttpAdapter().getType(), 'fastify');
   assert.ok(group.locals.nativeRouteCount > 100, 'Original API endpoints must be registered as native Nest routes');
+  await expected('/api/health');
   await expected('/api/health/live'); await expected('/api/health/ready');
   const info = JSON.parse(await expected('/api/core'));
   assert.equal(info.version, CORE_X_VERSION); assert.equal(info.stage, 'ported');
@@ -47,11 +48,20 @@ try {
   assert.ok(capabilities.items.some((item: any) => item.id === 'database'));
   await expected('/api/core/capabilities?state=unknown', 400);
   await expected('/api/system/settings', 401);
+  await expected('/api/contracts/openapi.json', 401);
   const login = await request('/api/auth/login', 'POST', { login: 'admin', password: process.env.BONNI_BOOTSTRAP_ADMIN_PASSWORD });
   const session = await login.json();
   assert.equal(login.status, 200, JSON.stringify(session));
   token = session.accessToken;
   assert.equal(typeof token, 'string'); assert.ok(token.length > 30); completed.push('real-database-login');
+  const contracts = JSON.parse(await expected('/api/contracts/openapi.json', 200, true));
+  assert.equal(contracts.openapi, '3.0.3');
+  assert.equal(contracts.paths['/api/core'].get.operationId, 'coreInfo');
+  const identified = await request('/api/core', 'GET', undefined, false, { 'Request-Id': 'caller-controlled' });
+  assert.match(identified.headers.get('Request-Id') || '', /^[a-f0-9-]{36}$/);
+  assert.notEqual(identified.headers.get('Request-Id'), 'caller-controlled');
+  completed.push('native-contracts-live-session-and-server-request-id');
+
   const me = JSON.parse(await expected('/api/auth/me', 200, true));
   assert.equal(me.user?.loginName ?? me.account?.loginName ?? me.loginName, 'admin');
   for (const path of ['/api/contacts', '/api/system/user/identities', '/api/system/settings', '/api/system/modules', '/api/system/overview', '/api/system/security/overview', '/api/system/backup', '/api/system/integrations/jitsi', '/api/system/integrations/web/drupal', '/api/system/integrations/matrix']) {
@@ -207,6 +217,10 @@ try {
   } finally { await browser.close(); }
   await expected('/assets/does-not-exist.js', 404); await expected('/api/unknown-route', 404);
   const localGroup = await createLocalSystemApp(); const local = await localGroup.createNestApplication();
+  for (const url of ['/api/health', '/api/health/', '/api/health/live', '/API/HEALTH/LIVE/']) {
+    const response = await local.inject({ method: 'GET', url });
+    assert.equal(response.statusCode, 200); assert.equal(response.json().state, 'live');
+  }
   await local.listen(0, '127.0.0.1');
   try {
     const port = (local.getHttpServer().address() as { port: number }).port;
@@ -215,6 +229,10 @@ try {
     completed.push('isolated-local-surface');
   } finally { await local.close(); }
   const emergencyGroup = await createRedundantSystemApp(); const emergency = await emergencyGroup.createNestApplication();
+  for (const url of ['/api/health', '/api/health/', '/api/health/live', '/API/HEALTH/LIVE/']) {
+    const response = await emergency.inject({ method: 'GET', url });
+    assert.equal(response.statusCode, 200); assert.equal(response.json().state, 'live');
+  }
   await emergency.listen(0, '127.0.0.1');
   try {
     const port = (emergency.getHttpServer().address() as { port: number }).port;
