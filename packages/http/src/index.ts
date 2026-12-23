@@ -157,7 +157,7 @@ export function Router(options: { mergeParams?: boolean } = {}): Router {
   };
   group.createNestApplication = () => createNestApplication(group);
   group.listen = (port, hostOrCallback, callback) => {
-    const adapter = new FastifyAdapter({ bodyLimit: 50 * 1024 * 1024, trustProxy: group.settings['trust proxy'] || false,
+    const adapter = new FastifyAdapter({ routerOptions: { caseSensitive: false, ignoreTrailingSlash: true }, bodyLimit: 50 * 1024 * 1024, trustProxy: group.settings['trust proxy'] || false,
       requestTimeout: 120000, connectionTimeout: 15000, keepAliveTimeout: 5000 });
     const server = adapter.getInstance().server;
     const host = typeof hostOrCallback === 'string' ? hostOrCallback : '127.0.0.1';
@@ -251,7 +251,7 @@ function requestFacade(request: FastifyRequest, reply: Response, surface: Router
 }
 
 export async function createNestApplication(surface: Router, providedAdapter?: FastifyAdapter): Promise<NestFastifyApplication> {
-  const adapter = providedAdapter || new FastifyAdapter({ bodyLimit: 50 * 1024 * 1024, trustProxy: surface.settings['trust proxy'] || false });
+  const adapter = providedAdapter || new FastifyAdapter({ routerOptions: { caseSensitive: false, ignoreTrailingSlash: true }, bodyLimit: 50 * 1024 * 1024, trustProxy: surface.settings['trust proxy'] || false });
   const fastify = adapter.getInstance();
   fastify.server.headersTimeout = 15_000;
   fastify.server.requestTimeout = 120_000;

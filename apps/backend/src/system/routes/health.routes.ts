@@ -1,20 +1,11 @@
 import { Router } from '@bonni/core-http';
 
-import { getRuntimeLiveStatus, getRuntimeReadyStatus } from "../runtime/index.js";
+import { getRuntimeReadyStatus } from "../runtime/index.js";
 import { getRuntimeModuleSummary } from "../../platform/module-manager/loader/index.js";
 
 export const healthRouter = Router();
 
-// Backward-compatible health endpoint. Prefer /api/health/live and
-// /api/health/ready for runtime/proxy checks.
-healthRouter.get("/", (_req, res) => {
-  res.json(getRuntimeLiveStatus());
-});
-
-healthRouter.get("/live", (_req, res) => {
-  res.json(getRuntimeLiveStatus());
-});
-
+// Liveness moved to RuntimeHealthModule on all three listeners.
 healthRouter.get("/ready", async (_req, res, next) => {
   try {
     const status = await getRuntimeReadyStatus();

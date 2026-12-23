@@ -18,6 +18,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npm run typecheck:workspaces
+      - run: node tools/inventory-native-migration.ts
       - run: git diff --exit-code -- packages/sdk/openapi.json
       - run: npm test
       - run: npm run test:integration

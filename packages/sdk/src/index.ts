@@ -16,6 +16,7 @@ export function createBonniClient(baseUrl: string, fetcher: typeof fetch = fetch
     return contract.response.parse(await response.json());
   }
   return {
+    healthLive: async (signal?: AbortSignal) => apiContracts.healthLive.response.parse(await invoke('healthLive', {}, signal)),
     issueBarTicket: async (signal?: AbortSignal) => apiContracts.barTicket.response.parse(await invoke('barTicket', {}, signal)),
     coreInfo: async (signal?: AbortSignal) => apiContracts.coreInfo.response.parse(await invoke('coreInfo', {}, signal)),
     capabilities: async (query: { state?: 'native' | 'pending' } = {}, signal?: AbortSignal) =>

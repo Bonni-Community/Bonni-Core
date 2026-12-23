@@ -5,6 +5,15 @@ export const coreInfoSchema = z.object({
   language: z.literal('TypeScript'), framework: z.literal('NestJS'), httpAdapter: z.literal('Fastify'),
   stage: z.literal('ported'), featureParity: z.literal(false), verificationStatus: z.literal('baseline-tested'),
 });
+export const runtimeLiveSchema = z.object({
+  ok: z.literal(true), state: z.literal('live'),
+  runtime: z.object({
+    slotName: z.string(), slotRole: z.enum(['active', 'emergency', 'candidate', 'previous', 'idle', 'installer']),
+    version: z.string(), imageVersion: z.string().nullable(), updateProbeMode: z.boolean(),
+    emergencyHoldDays: z.number(), bootKeyRequired: z.boolean(), startedAt: z.iso.datetime(),
+    uptimeSeconds: z.number().int().nonnegative(), pid: z.number().int().positive(),
+  }).strict(), checkedAt: z.iso.datetime(),
+}).strict();
 export const capabilitySchema = z.object({ id: z.string(), label: z.string(), state: z.enum(['native', 'pending']) });
 export const capabilityQuerySchema = z.object({ state: z.enum(['native', 'pending']).optional() }).strict();
 export const capabilityListSchema = z.object({ items: z.array(capabilitySchema) });
@@ -20,6 +29,8 @@ export const pdfJobSchema = z.object({
 // Transport schemas must remain JSON-Schema representable. Domain transforms
 // and authorization stay server-side; consumers import these Zod objects directly.
 export const apiContracts = {
+  health: { auth: false, method: 'GET', path: '/api/health', query: z.object({}).strict(), response: runtimeLiveSchema },
+  healthLive: { auth: false, method: 'GET', path: '/api/health/live', query: z.object({}).strict(), response: runtimeLiveSchema },
   coreInfo: { auth: false, method: 'GET', path: '/api/core', query: z.object({}).strict(), response: coreInfoSchema },
   capabilities: { auth: false, method: 'GET', path: '/api/core/capabilities', query: capabilityQuerySchema, response: capabilityListSchema },
   barTicket: { auth: true, method: 'POST', path: '/api/realtime/stueberl/ticket', query: z.object({}).strict(), response: realtimeTicketSchema },

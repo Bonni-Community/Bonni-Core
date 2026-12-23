@@ -1,3 +1,4 @@
+import { RuntimeHealthModule } from '../native/runtime-health.module.js';
 import { CoreNativeModule } from '../native/core-native.module.js';
 import { assertCoreRuntimeBindings } from "../integrity/core-integrity-bootstrap.js";
 import {boundedCustomerJson} from '../../core/customer-access/module-customer-access.js';
@@ -100,6 +101,15 @@ function createBaseExpressApp(surface: "platform" | "local" = "platform"): HttpS
 }
 
 
+function registerNativeSurface(app: HttpSurface, modules: unknown[]) {
+  // Capture the protections appropriate to this listener, before business routes.
+  const ingress = http.Router();
+  ingress.layers = [...app.layers];
+  app.locals.nativeIngress = ingress;
+  app.locals.nativeErrorHandler = errorHandler;
+  app.locals.nativeModules = modules;
+}
+
 function registerErrorHandling(app: HttpSurface) {
   app.use(notFound);
   app.use(errorHandler);
@@ -127,13 +137,7 @@ export async function createPlatformApp(): Promise<HttpSurface> {
 
   app.use("/api/privacy/erasure", erasureStatusRouter);
   registerCoreAuth(app);
-  // Snapshot only common ingress, before any business routes are registered.
-  // Native controllers retain Core's origin, parser, database and identity gates.
-  const nativeIngress = http.Router();
-  nativeIngress.layers = [...app.layers];
-  app.locals.nativeIngress = nativeIngress;
-  app.locals.nativeErrorHandler = errorHandler;
-  app.locals.nativeModules = [CoreNativeModule];
+  registerNativeSurface(app, [CoreNativeModule, RuntimeHealthModule]);
   registerCoreRoutes(app);
 
   const { registerModules } = await import(
@@ -174,6 +178,7 @@ export async function createRedundantSystemApp(options: {
   app.use(emergencyReadOnlyMethodGuard);
   (options.registerBranding || registerSnapshotBrandingReadRoutes)(app);
   app.use(currentUserMiddleware);
+  registerNativeSurface(app, [RuntimeHealthModule]);
   app.use("/api", localRouter);
 
   registerClosedSystemFrontend(app);
@@ -191,6 +196,7 @@ export async function createLocalSystemApp(options: {
   // only core runtime and System routes, not application modules.
   (options.registerBranding || registerSnapshotBrandingReadRoutes)(app);
   app.use(currentUserMiddleware);
+  registerNativeSurface(app, [RuntimeHealthModule]);
   app.use("/api", localRouter);
 
   registerErrorHandling(app);

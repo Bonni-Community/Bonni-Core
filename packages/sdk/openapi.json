@@ -14,6 +14,248 @@
     "description": "Only explicitly migrated contracts are listed. Existing app routes retain their authorization and are not claimed as fully documented."
   },
   "paths": {
+    "/api/health": {
+      "get": {
+        "operationId": "health",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Validated response",
+            "headers": {
+              "Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Server-generated technical request identifier"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "live"
+                      ]
+                    },
+                    "runtime": {
+                      "type": "object",
+                      "properties": {
+                        "slotName": {
+                          "type": "string"
+                        },
+                        "slotRole": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "emergency",
+                            "candidate",
+                            "previous",
+                            "idle",
+                            "installer"
+                          ]
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "imageVersion": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "updateProbeMode": {
+                          "type": "boolean"
+                        },
+                        "emergencyHoldDays": {
+                          "type": "number"
+                        },
+                        "bootKeyRequired": {
+                          "type": "boolean"
+                        },
+                        "startedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                        },
+                        "uptimeSeconds": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "pid": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "exclusiveMinimum": true,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "slotName",
+                        "slotRole",
+                        "version",
+                        "imageVersion",
+                        "updateProbeMode",
+                        "emergencyHoldDays",
+                        "bootKeyRequired",
+                        "startedAt",
+                        "uptimeSeconds",
+                        "pid"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "checkedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "state",
+                    "runtime",
+                    "checkedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          }
+        }
+      }
+    },
+    "/api/health/live": {
+      "get": {
+        "operationId": "healthLive",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Validated response",
+            "headers": {
+              "Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Server-generated technical request identifier"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "live"
+                      ]
+                    },
+                    "runtime": {
+                      "type": "object",
+                      "properties": {
+                        "slotName": {
+                          "type": "string"
+                        },
+                        "slotRole": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "emergency",
+                            "candidate",
+                            "previous",
+                            "idle",
+                            "installer"
+                          ]
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "imageVersion": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "updateProbeMode": {
+                          "type": "boolean"
+                        },
+                        "emergencyHoldDays": {
+                          "type": "number"
+                        },
+                        "bootKeyRequired": {
+                          "type": "boolean"
+                        },
+                        "startedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                        },
+                        "uptimeSeconds": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "pid": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "exclusiveMinimum": true,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "slotName",
+                        "slotRole",
+                        "version",
+                        "imageVersion",
+                        "updateProbeMode",
+                        "emergencyHoldDays",
+                        "bootKeyRequired",
+                        "startedAt",
+                        "uptimeSeconds",
+                        "pid"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "checkedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "state",
+                    "runtime",
+                    "checkedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          }
+        }
+      }
+    },
     "/api/core": {
       "get": {
         "operationId": "coreInfo",
