@@ -1,0 +1,37 @@
+{
+  "schema": "bonni.hub-schema-test-fixture/v1",
+  "sourceArchive": "Hub-Addon-0.0.1-x-DEV.10.zip",
+  "sourceArchiveSha256": "d723d22467f417ad57113f5b783e8fd1d03616cf8f1dd4b34239f451187b4e74",
+  "sourceFiles": [
+    {
+      "path": "prisma/products.prisma",
+      "sha256": "8892c65d72c7ba9bf5c97ac29a166f65e5c08f116998ecda75f139db8e0edd2a"
+    },
+    {
+      "path": "prisma/tree.prisma",
+      "sha256": "99a4c3868631ca8d3bd962c87240424e02ad9fae1c8dba065fe12f3dea1e844b"
+    },
+    {
+      "path": "prisma/inventory.prisma",
+      "sha256": "bedd60af16a034b900b7e255f81b9284e75c0c1e04c948ec738d897d818de63e"
+    }
+  ],
+  "prismaVersion": "6.19.3",
+  "generator": {
+    "provider": "prisma-client-js",
+    "engineType": "client"
+  },
+  "ddlCommand": "prisma migrate diff --from-empty --to-schema-datamodel schema.prisma --script",
+  "normalization": "Remove only the exact CreateSchema/public preamble; the operator sets the isolated hub search_path.",
+  "modelsSha256": "bffb598fd82b13de8df1999b6c8c38a193f08f1f8323733d75a2e985c5dc5672",
+  "sqlSha256": "f99c6e7438c865da0c1dbe74bde3278ea275daea70a142bfec5402605571207c",
+  "tables": [
+    "Product",
+    "Mutation",
+    "ProductComponent",
+    "StockItem",
+    "TreeRecord",
+    "InventoryRecord"
+  ],
+  "enums": []
+}

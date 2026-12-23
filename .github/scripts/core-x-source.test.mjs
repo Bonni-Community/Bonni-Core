@@ -7,7 +7,7 @@ import test from 'node:test';
 import { findOwnedDraftRelease } from './core-x-source.mjs';
 
 const marker = '<!-- bonni-core-x-verified-source-draft/v1 -->';
-const owned = { id: 88, draft: true, tag_name: 'v0.1.23', body: marker };
+const owned = { id: 88, draft: true, tag_name: 'v0.1.24', body: marker };
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 
 test('authenticated listing rejects ambiguous, foreign and published release targets', async () => {
@@ -16,6 +16,8 @@ test('authenticated listing rejects ambiguous, foreign and published release tar
     await assert.rejects(findOwnedDraftRelease(async () => releases));
   }
   assert.equal(await findOwnedDraftRelease(async () => []), null);
+  assert.equal(await findOwnedDraftRelease(async () => [{ id: 77, draft: false,
+    tag_name: 'v0.1.23', body: '<!-- bonni-core-x-installable-release/v1 -->' }]), null);
 });
 
 test('retry finds an existing draft on page two and never creates another release or reuploads matching assets', async t => {
@@ -35,14 +37,14 @@ test('retry finds an existing draft on page two and never creates another releas
     GITHUB_REF: 'refs/heads/x', GITHUB_SHA: 'a'.repeat(40), GITHUB_RUN_ID: '123',
     GITHUB_RUN_ATTEMPT: '2', GH_TOKEN: 'synthetic-ci-token' });
   delete process.env.GITHUB_STEP_SUMMARY;
-  const archiveName = 'Bonni-Core-v0.1.23-Quellcode.zip';
-  const receiptName = 'Bonni-Core-v0.1.23-CI-Pruefung.json';
+  const archiveName = 'Bonni-Core-v0.1.24-Quellcode.zip';
+  const receiptName = 'Bonni-Core-v0.1.24-CI-Pruefung.json';
   const archive = Buffer.from('synthetic source archive bytes');
   const receipt = Buffer.from(JSON.stringify({ schema: 'bonni.core-ci-source-verification/v1',
-    version: '0.1.23', repository: 'Bonni-Community/Bonni-Core', commit: process.env.GITHUB_SHA,
+    version: '0.1.24', repository: 'Bonni-Community/Bonni-Core', commit: process.env.GITHUB_SHA,
     runId: '123', runAttempt: '2', runtimeSigned: false, productionDeployed: false,
     archiveSha256: sha256(archive), checks: ['source-metadata-and-reference', 'locked-dependencies',
-      'full-workspace-build', 'workspace-and-test-types', 'unit-frontend-and-mirror',
+      'full-workspace-build', 'workspace-and-test-types', 'unit-frontend-and-mirror', 'published-interface-and-module-compatibility',
       'http-and-disposable-postgresql', 'source-inventory', 'active-source-type-coverage']
       .map(name => ({ name, result: 'passed' })) }));
   const sums = Buffer.from(`${sha256(archive)}  ${archiveName}\n${sha256(receipt)}  ${receiptName}\n`);
@@ -61,7 +63,7 @@ test('retry finds an existing draft on page two and never creates another releas
     assert.equal(options.headers.authorization, 'Bearer synthetic-ci-token');
     const response = (status, value) => new Response(JSON.stringify(value), { status });
     if (parsed.pathname.endsWith('/git/ref/heads/x')) return response(200, { object: { sha: process.env.GITHUB_SHA } });
-    if (parsed.pathname.endsWith('/git/ref/tags/v0.1.23')) return response(404, {});
+    if (parsed.pathname.endsWith('/git/ref/tags/v0.1.24')) return response(404, {});
     if (parsed.pathname.endsWith('/releases') && parsed.searchParams.get('page') === '1') {
       return response(200, Array.from({ length: 100 }, (_, index) => ({ id: index + 200,
         tag_name: 'historical-' + index, draft: false })));

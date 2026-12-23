@@ -16,6 +16,7 @@ export const dataDomains = Object.freeze([
   "capture",
   "paypal",
   "works",
+  "ressort",
 ]);
 
 const sourceDirectories = Object.freeze({
@@ -27,6 +28,7 @@ const sourceDirectories = Object.freeze({
   organization: ["prisma/domains/organization"],
   privacy: ["prisma/domains/system/privacy"],
   works: ["prisma/domains/assembled/app/worksapp"],
+  ressort: ["prisma/domains/assembled/app/ressortapp"],
   hocket: ["prisma/domains/assembled/app/hocketapp"],
   kontor: ["prisma/domains/assembled/app/kontorapp"],
   meet: ["prisma/domains/assembled/app/meetapp"],
@@ -40,6 +42,7 @@ const moduleDomainPackages = Object.freeze({
   capture: Object.freeze({ packageDirectory: "capture", required: false }),
   paypal: Object.freeze({ packageDirectory: "paypal", required: false }),
   works: Object.freeze({ packageDirectory: "worksapp", required: false }),
+  ressort: Object.freeze({ packageDirectory: "ressortapp", required: false }),
   hocket: Object.freeze({ packageDirectory: "hocketapp", required: false }),
   kontor: Object.freeze({ packageDirectory: "kontorapp", required: false }),
   meet: Object.freeze({ packageDirectory: "meetapp", required: false }),
@@ -55,7 +58,10 @@ async function optionalState(target) {
 }
 
 async function packageRoots(projectRoot, packageDirectory, domain) {
-  const systemRoot = path.resolve(projectRoot, "..");
+  // Candidate Core and installed packages can live in different slots.
+  const packages = process.env.BONNI_MODULE_PACKAGE_ROOT?.trim();
+  if (packages && !path.isAbsolute(packages)) throw new Error("BONNI_MODULE_PACKAGE_ROOT_ABSOLUTE_REQUIRED");
+  const systemRoot = packages || path.resolve(projectRoot, "..");
   const roots = [];
   for (const parent of (["hub", "gourmet", "capture", "paypal"].includes(domain) ? ["addons", "add-on", "addon"] : ["app", "apps"])) {
     const relative = `${parent}/${packageDirectory}`;
@@ -198,4 +204,43 @@ export async function buildDomainPrismaSchema(projectRoot, domain) {
       "",
     ]),
   ].join("\n");
+}
+
+// App-owned migrations run after installation. Keep their two Core-owned
+// ledgers only where they already exist, and only in this temporary db push
+// schema. They are never exposed via the generated application client.
+export async function preserveMigrationLedgers(source, schema, client) {
+  const { rows } = await client.query(`
+    SELECT c.relname AS name, c.relkind AS kind,
+           json_agg(json_build_array(a.attname, format_type(a.atttypid, a.atttypmod),
+             a.attnotnull, a.atthasdef) ORDER BY a.attname) AS columns
+    FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+    JOIN pg_attribute a ON a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped
+    WHERE n.nspname=$1 AND c.relname IN ('_BonniRuntimeMigration','_bonni_app_schema')
+    GROUP BY c.oid, c.relname, c.relkind ORDER BY c.relname`, [schema]);
+  for (const row of rows) {
+    const migration = row.name === '_BonniRuntimeMigration';
+    const expected = migration
+      ? [['appliedAt', 'timestamp with time zone', true, true], ['id', 'text', true, false], ['sha256', 'text', true, false]]
+      : [['hash', 'text', true, false], ['id', 'integer', true, false]];
+    if ((!migration && row.name !== '_bonni_app_schema') || row.kind !== 'r' ||
+        JSON.stringify(row.columns) !== JSON.stringify(expected)) {
+      throw new Error('DATA_DOMAIN_MIGRATION_LEDGER_INVALID:' + schema);
+    }
+    source += migration ? `
+model BonniRuntimeMigrationLedger {
+  id        String   @id
+  sha256    String
+  appliedAt DateTime @default(now()) @db.Timestamptz(6)
+  @@map("_BonniRuntimeMigration")
+}
+` : `
+model BonniAppSchemaLedger {
+  id   Int    @id
+  hash String
+  @@map("_bonni_app_schema")
+}
+`;
+  }
+  return source;
 }

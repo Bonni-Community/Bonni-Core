@@ -5,7 +5,7 @@ import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const output=path.join(root,'docs/verification/archive-dev57/browser');await mkdir(output,{recursive:true});
+const output=path.join(root,'docs/verification/archive-dev61/browser');await mkdir(output,{recursive:true});
 const require=createRequire(path.join(root,'package.json'));
 const {build}=require('esbuild'),{chromium}=require('playwright-core'),bundledChromium=require('@sparticuz/chromium').default;
 const harness=String.raw`
@@ -50,7 +50,7 @@ createRoot(document.getElementById('root')).render(<Desktop token={'synthetic-'+
 await build({stdin:{contents:harness,sourcefile:'archive-browser.jsx',resolveDir:path.join(root,'apps/frontend'),loader:'jsx'},outfile:path.join(output,'app.js'),bundle:true,format:'esm',platform:'browser',jsx:'automatic',define:{'import.meta.env':'{}'},loader:{'.jpg':'file','.png':'file','.svg':'file'},plugins:[{name:'synthetic-api',setup(b){b.onResolve({filter:/apiClient\.js$/},()=>({path:'archive-api',namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},()=>({loader:'js',contents:'export class ApiError extends Error{};export const apiRequest=(...args)=>window.__archiveBrowserApi(...args);export const apiFetch=apiRequest;export const normalizeBrowserApiUrl=value=>value;'}));}}],logLevel:'warning'});
 const css=(await readdir(path.join(root,'apps/frontend/dist/assets'))).find(name=>/^index-.*\.css$/u.test(name));
 await writeFile(path.join(output,'base.css'),await readFile(path.join(root,'apps/frontend/dist/assets',css)));
-await writeFile(path.join(output,'index.html'),'<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DEV57 Archivprüfung</title><link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/app.css"><style>body{margin:0;background:#111;color:#eee}#root{height:100vh;padding:8px;box-sizing:border-box}</style><div id="root"></div><script type="module" src="/app.js"></script></html>');
+await writeFile(path.join(output,'index.html'),'<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DEV64 Archivprüfung</title><link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/app.css"><style>body{margin:0;background:#111;color:#eee}#root{height:100vh;padding:8px;box-sizing:border-box}</style><div id="root"></div><script type="module" src="/app.js"></script></html>');
 const allowed=new Map([['/','index.html'],['/app.js','app.js'],['/app.css','app.css'],['/base.css','base.css']]);
 const server=createServer(async(req,res)=>{const f=allowed.get(new URL(req.url,'http://fixture').pathname);if(!f){res.writeHead(404);res.end();return;}res.setHeader('content-type',f.endsWith('html')?'text/html':f.endsWith('css')?'text/css':'text/javascript');res.end(await readFile(path.join(output,f)));});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));

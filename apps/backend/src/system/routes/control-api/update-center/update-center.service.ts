@@ -616,6 +616,30 @@ function installationPolicy(manifest: ReleaseManifest | null, runner: Awaited<Re
   return { allowed: true, reason: null };
 }
 
+type ModuleCheck = Awaited<ReturnType<typeof getInstalledModulesCompatibilityForCoreVersion>>;
+
+function compatibilityFailure(check: ModuleCheck | null) {
+  if (!check || check.ok) return null;
+  const packages = check.incompatible.map(module => module.name || module.key).join(", ");
+  return { ok: false as const, error: "CORE_MODULE_INCOMPATIBLE", compatibility: check,
+    message: `Core-Update angehalten. Bitte diese Pakete prüfen: ${packages}` };
+}
+
+async function requireCompatibleModules(targetVersion: string) {
+  const block = compatibilityFailure(await getInstalledModulesCompatibilityForCoreVersion(targetVersion));
+  if (block) throw new Error(block.message);
+}
+
+async function checkLocalComponents(
+  current: Awaited<ReturnType<typeof getLocalSourceUpdateStatus>>,
+  check = getInstalledModulesCompatibilityForCoreVersion,
+) {
+  if (!current.components.some(c => c.path === "SYSTEM/backend" || c.path === "SYSTEM/frontend")) return null;
+  return check(current.to?.coreVersion || getSystemRuntimeConfig().version, {
+    replacesKontor: current.components.some(c => c.path === "SYSTEM/app/kontorapp"),
+  });
+}
+
 async function queueRunnerInstall(workflow: UpdateWorkflow, manifest: ReleaseManifest) {
   if (!automaticInstallAuthorized(await loadSettings(), workflow.automaticRevision)) {
     workflow.status = "ready";
@@ -623,6 +647,8 @@ async function queueRunnerInstall(workflow: UpdateWorkflow, manifest: ReleaseMan
     await saveWorkflow(workflow);
     return;
   }
+  // Also covers cached downloads, scheduled updates and changes during backup.
+  await requireCompatibleModules(manifest.version);
   if (!workflow.artifactPath || !workflow.backupId) throw new Error("Updatepaket oder Rückkehrpunkt fehlt.");
   const relative = path.relative(updateCenterRoot(), workflow.artifactPath).replaceAll("\\", "/");
   if (!/^downloads\/bonni-core-[A-Za-z0-9.+-]+\.bonni$/.test(relative)) throw new Error("Updatepaket liegt nicht im freigegebenen Downloadbereich.");
@@ -730,12 +756,8 @@ async function runPreparation(workflow: UpdateWorkflow, selected: SelectedReleas
     await updateStep(workflow, "preflight", "completed", `${Math.round(preflight.freeBytes / 1024 / 1024)} MB frei`);
 
     await updateStep(workflow, "store", "running");
-    const compatibility = await getInstalledModulesCompatibilityForCoreVersion(manifest.version);
-    if (!compatibility.ok) {
-      const packages = compatibility.incompatible.map((module) => module.name || module.key).join(", ");
-      throw new Error(`Store verweigert die Freigabe: ${packages}`);
-    }
-    await updateStep(workflow, "store", "completed", "Alle installierten Erweiterungen sind freigegeben.");
+    await requireCompatibleModules(manifest.version);
+    await updateStep(workflow, "store", "completed", "Die aktiven Apps und Add-ons sind kompatibel.");
 
     await updateStep(workflow, "download", "running");
     const target = artifactTarget(manifest);
@@ -968,6 +990,7 @@ export function checkForLocalSourceUpdate() {
 
 type LocalSourceInstallDependencies = {
   getStatus: typeof getLocalSourceUpdateStatus;
+  checkModules?: typeof getInstalledModulesCompatibilityForCoreVersion;
   queue: typeof queueLocalSourceUpdate;
   createBackup: typeof createSystemBackup;
   validateBackup: typeof validateSystemBackup;
@@ -1079,6 +1102,9 @@ export async function startLocalSourceUpdateInstallation(
     };
   }
 
+  const beforeBackup = compatibilityFailure(await checkLocalComponents(current, dependencies.checkModules));
+  if (beforeBackup) return beforeBackup;
+
   // The backup receipt itself records the immutable package identity. The
   // subsequent queue call performs a fresh ID+SHA scan and therefore cannot
   // silently switch to a different package after this proof was created.
@@ -1124,6 +1150,8 @@ export async function startLocalSourceUpdateInstallation(
       message: "Die Sicherung vor der lokalen Aktualisierung konnte nicht vollständig geprüft werden.",
     };
   }
+  const beforeQueue = compatibilityFailure(await checkLocalComponents(current, dependencies.checkModules));
+  if (beforeQueue) return beforeQueue;
   let queued: Awaited<ReturnType<LocalSourceInstallDependencies["queue"]>>;
   try {
     queued = await dependencies.queue(input);
@@ -1153,6 +1181,8 @@ async function beginPreparationInternal(queueInstall: boolean, targetVersion?: s
   if (existing?.targetVersion === selected.manifest.version && existing.status === "installing") {
     return { ok: true, accepted: false, existing: true, workflow: existing };
   }
+  const failure = compatibilityFailure(await getInstalledModulesCompatibilityForCoreVersion(selected.manifest.version));
+  if (failure) return failure;
   if (existing?.targetVersion === selected.manifest.version && existing.status === "ready" && existing.artifactPath) {
     if (queueInstall) {
       const runner = await getRunnerStatus();
@@ -1220,7 +1250,9 @@ export async function getCoreUpdateCenterStatus() {
   const releaseAvailable = releaseComparison !== null && releaseComparison > 0;
   const localSourceAvailable = localSourceUpdate.updateAvailable;
   const available = releaseAvailable || localSourceAvailable;
-  const compatibility = releaseAvailable && manifest ? await getInstalledModulesCompatibilityForCoreVersion(manifest.version) : null;
+  const compatibility = localSourceAvailable ? await checkLocalComponents(localSourceUpdate)
+    : releaseAvailable && manifest ? await getInstalledModulesCompatibilityForCoreVersion(manifest.version) : null;
+  const conflict = compatibilityFailure(compatibility);
   const progress = storedWorkflow ? await readJson<RunnerProgress>(runnerProgressPath(storedWorkflow.id)).catch(() => null) : null;
   const workflow = mergeRunnerProgress(storedWorkflow, progress);
   const releasePolicy = installationPolicy(manifest, runner);
@@ -1289,7 +1321,8 @@ export async function getCoreUpdateCenterStatus() {
     manifest: releaseAvailable ? manifest : null,
     localSourceUpdate,
     compatibility,
-    installation: localSourceAvailable ? localSourcePolicy : releasePolicy,
+    installation: conflict ? { allowed: false, reason: conflict.message }
+      : localSourceAvailable ? localSourcePolicy : releasePolicy,
     settings,
     serverTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     workflow,

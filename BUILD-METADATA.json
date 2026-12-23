@@ -1,11 +1,13 @@
 {
   "schemaVersion": "bonni.core-source-candidate/v1",
-  "version": "Bonni Core v0.1.23",
-  "packageVersion": "0.1.23",
-  "sourceVersion": "0.1.22-x-DEV57",
+  "version": "Bonni Core v0.1.24",
+  "packageVersion": "0.1.24",
+  "sourceVersion": "0.1.22-x-DEV64",
+  "baseReleaseVersion": "0.1.23",
   "productionSigningPerformed": false,
   "productionDeploymentPerformed": false,
-  "scope": "Unsigned source candidate based on DEV57. Local build, workspace typecheck, 383 Core unit tests, 337 frontend tests, 69 backend regressions, 14 mirror-journal tests and full HTTP/PostgreSQL integration passed. GitHub Actions verification and production certification remain pending.",
-  "localValidation": "passed",
-  "githubActionsValidation": "pending"
+  "scope": "Unsigned Core-x candidate based on the published v0.1.23 source plus the reviewed DEV64 feature delta and fixed-scope Stueberl maintenance support. Existing Kontor installation, root trust and published interface references are preserved. Local source build and functional checks passed; original-key signing, container smoke and full signed app/Hub installation acceptance remain required before publication.",
+  "localValidation": "passed; historical Git ancestry, original-key signing, container and signed app/Hub acceptance pending",
+  "githubActionsValidation": "pending",
+  "localValidationReceipt": "docs/verification/core-0.1.24-local-validation.json"
 }

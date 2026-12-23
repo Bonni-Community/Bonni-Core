@@ -161,7 +161,9 @@ test("uploads stage privately then rename without overwrite and clean only the s
   const put = commandOf(successful.calls[0]), rename = commandOf(successful.calls[1]);
   assert.match(put, /put ".*\/upload" "\\Gemeinsam\\Ordner\\\.bonni-upload-[0-9a-f-]+"$/u);
   const stage = put.match(/ ("\\Gemeinsam\\Ordner\\\.bonni-upload-[0-9a-f-]+")$/u)![1]!;
-  assert.equal(rename, `rename ${stage} "\\Gemeinsam\\Ordner\\Ziel.txt"`); assert.ok(!rename.includes("-f"));
+  assert.equal(rename, `rename ${stage} "\\Gemeinsam\\Ordner\\Ziel.txt"`);
+  // A random UUID may contain "-f". Only a standalone option requests overwriting.
+  assert.doesNotMatch(rename, /(?:^|\s)-f(?:\s|$)/u);
   assert.deepEqual(await readdir(successful.directory), []);
   const collision = await fixture(t, call => commandOf(call).startsWith("rename ") ? { code: 1, stderr: "NT_STATUS_OBJECT_NAME_COLLISION" } : {});
   await assert.rejects(collision.transport.upload(config(), "Ziel.txt", contents), { code: "SMB_TARGET_EXISTS" });

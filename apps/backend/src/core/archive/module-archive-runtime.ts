@@ -1,3 +1,4 @@
+import { visibleArchiveSources } from "../../system/routes/explorer/document-archive/document-archive.repository.js";
 import { getPrismaClient } from "../database/database.js";
 import { getVerifiedRequestIdentity } from "../../platform/auth/request-identity/request-identity-context.js";
 import {
@@ -9,7 +10,7 @@ import { listArchiveFiles } from "../../system/routes/explorer/archive-file.serv
 
 export const MODULE_ARCHIVE_CONTRACT_VERSION = "bonni.archive/v1" as const;
 
-type PrismaLike = {
+type PrismaLike = Parameters<typeof visibleArchiveSources>[0] & {
   archiveFile: {
     findFirst: (input: any) => Promise<any>;
     findMany: (input: any) => Promise<any[]>;
@@ -136,6 +137,7 @@ function normalizeFolderInput(value: unknown) {
 }
 
 const SAFE_FILE_SELECT = Object.freeze({
+  createdByAccountId: true,
   id: true,
   displayName: true,
   originalName: true,
@@ -206,6 +208,14 @@ export function createModuleArchiveRuntime(
   return Object.freeze({
     contractVersion: MODULE_ARCHIVE_CONTRACT_VERSION,
     moduleKey,
+    ...(moduleKey === "app.kontorapp" ? {
+      async listSharedDocuments(input: {target:"kontor"|"stueberl";after?:string}) {
+        return (await import("../../system/routes/explorer/document-archive/business.service.js")).listSharedDocuments(moduleKey, input);
+      },
+      async readSharedDocument(input: {target:"kontor"|"stueberl";documentId:string}) {
+        return (await import("../../system/routes/explorer/document-archive/business.service.js")).readSharedDocument(moduleKey, input);
+      },
+    } : {}),
     async authorizeFile(
       fileIdValue: unknown,
       options: ModuleArchiveAuthorizeOptions = {},
@@ -236,7 +246,7 @@ export function createModuleArchiveRuntime(
         ),
         select: SAFE_FILE_SELECT,
       });
-      if (!file) fail("CORE_ARCHIVE_FILE_NOT_FOUND", 404);
+      if (!file || !(await visibleArchiveSources(prisma,currentAccountId(),[file])).length) fail("CORE_ARCHIVE_FILE_NOT_FOUND", 404);
       if (!acceptedMimeType(file.mimeType, acceptedMimeTypes)) {
         fail("CORE_ARCHIVE_MIME_TYPE_NOT_ACCEPTED", 415);
       }
@@ -262,7 +272,8 @@ export function createModuleArchiveRuntime(
         },
         select: SAFE_FILE_SELECT,
       });
-      const byId = new Map(files.map((file) => [file.id, file]));
+      const visible = await visibleArchiveSources(prisma,currentAccountId(),files);
+      const byId = new Map(visible.map((file) => [file.id, file]));
       return Object.freeze(
         fileIds.flatMap((fileId) => {
           const file = byId.get(fileId);

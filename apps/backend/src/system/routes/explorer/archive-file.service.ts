@@ -1,3 +1,4 @@
+import { visibleArchiveSources } from "./document-archive/document-archive.repository.js";
 import * as fs from "node:fs/promises";
 import path from "node:path";
 
@@ -267,7 +268,7 @@ export async function listArchiveFiles(accountId: string, folderId: string, inte
     where: { folderId, deletedAt: null, ...(internalFileIds ? { id: { in: [...internalFileIds] } } : {}) },
     orderBy: [{ displayName: "asc" }, { createdAt: "desc" }],
   });
-  return files.map((file) => serializeArchiveFile(file, context.folder, context.permissions));
+  return (await visibleArchiveSources(context.prisma, accountId, files)).map((file) => serializeArchiveFile(file, context.folder, context.permissions));
 }
 
 /** Internal hook only: commit dependent metadata in the same transaction as the new file. */
@@ -409,6 +410,7 @@ export async function renameArchiveFileDisplayName(
   });
   if (!existing) throw fileError(404, "ARCHIVE_FILE_NOT_FOUND", "Die Archivdatei wurde nicht gefunden.");
   const context = await getArchiveFolderAccessContext(accountId, existing.folderId);
+  if (!(await visibleArchiveSources(prisma,accountId,[existing])).length) throw fileError(404, "ARCHIVE_FILE_NOT_FOUND", "Die Archivdatei wurde nicht gefunden.");
   if (!canRename(context.folder, context.permissions)) {
     throw fileError(403, "ARCHIVE_RENAME_DENIED", "Der Anzeigename dieser Datei darf nicht geändert werden.");
   }
@@ -429,18 +431,8 @@ export async function renameArchiveFileDisplayName(
   return { ok: true, file: serializeArchiveFile(updated, context.folder, context.permissions) };
 }
 
-export async function downloadArchiveFile(accountId: string, fileId: string) {
-  const prisma = getPrismaClient();
-  const file = await prisma.archiveFile.findFirst({
-    where: { id: fileId, deletedAt: null },
-    include: { folder: true },
-  });
-  if (!file) throw fileError(404, "ARCHIVE_FILE_NOT_FOUND", "Die Archivdatei wurde nicht gefunden.");
-  const context = await getArchiveFolderAccessContext(accountId, file.folderId);
-  if (!context.permissions.read && !context.permissions.copy) {
-    throw fileError(403, "ARCHIVE_DOWNLOAD_DENIED", "Diese Archivdatei darf nicht heruntergeladen werden.");
-  }
-
+/** Internal only. Callers must enforce either current folder rights or an explicit single-file release. */
+export async function readVerifiedArchiveBytes(file: ArchiveFile & { folder: {storageKey:string} }) {
   let encryptedValue: string;
   try {
     encryptedValue = await fs.readFile(
@@ -469,6 +461,23 @@ export async function downloadArchiveFile(accountId: string, fileId: string) {
     throw fileError(409, "ARCHIVE_FILE_INTEGRITY_FAILED", "Die Integritätsprüfung der Archivdatei ist fehlgeschlagen.");
   }
 
+  return bytes;
+}
+
+export async function downloadArchiveFile(accountId: string, fileId: string) {
+  const prisma = getPrismaClient();
+  const file = await prisma.archiveFile.findFirst({
+    where: { id: fileId, deletedAt: null },
+    include: { folder: true },
+  });
+  if (!file) throw fileError(404, "ARCHIVE_FILE_NOT_FOUND", "Die Archivdatei wurde nicht gefunden.");
+  const context = await getArchiveFolderAccessContext(accountId, file.folderId);
+  if (!(await visibleArchiveSources(prisma,accountId,[file])).length) throw fileError(404, "ARCHIVE_FILE_NOT_FOUND", "Die Archivdatei wurde nicht gefunden.");
+  if (!context.permissions.read && !context.permissions.copy) {
+    throw fileError(403, "ARCHIVE_DOWNLOAD_DENIED", "Diese Archivdatei darf nicht heruntergeladen werden.");
+  }
+
+  const bytes = await readVerifiedArchiveBytes(file);
   await auditFileEvent({
     event: "ARCHIVE_FILE_DOWNLOADED",
     accountId,
@@ -502,7 +511,7 @@ export async function searchArchiveFiles(accountId: string, query: unknown) {
   });
 
   const visible = [];
-  for (const file of candidates as ArchiveFileWithFolder[]) {
+  for (const file of await visibleArchiveSources(prisma,accountId,candidates as ArchiveFileWithFolder[])) {
     try {
       const context = await getArchiveFolderAccessContext(accountId, file.folderId);
       if (context.permissions.read || context.permissions.list) {

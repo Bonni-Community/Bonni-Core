@@ -14,7 +14,25 @@ export function createAppInstaller({productRoot,systemRoot,backendRoot,stateRoot
   const idOf=value=>kindOf(value)==='addon'?value.addonId:value.appId;
   const moduleKeyOf=value=>(kindOf(value)==='addon'?'addon.':'app.')+String(idOf(value)||'').toLowerCase();
   const receiptName=(directory,kind)=>kind==='addon'?path.join('addons',directory+'.json'):directory+'.json';
-  const payloadParent=kind=>kind==='addon'?'addons':'app';
+  async function payloadParent(kind,directory) {
+    if(kind!=='addon')return 'app';
+    if(directory!=='gourmet')return 'addons';
+    // x module workspaces use add-on/. Keep an existing Gourmet installation
+    // there rather than creating a second provider in the Store's addons/.
+    const found=[];
+    for(const parent of ['addons','add-on','addon']){
+      const dir=path.join(systemRoot,parent);
+      const entry=await fs.lstat(dir).catch(e=>{if(e.code!=='ENOENT')throw e;});
+      if(!entry)continue;
+      if(!entry.isDirectory()||entry.isSymbolicLink())fail('APP_DIRECTORY_UNSAFE');
+      const target=await fs.lstat(path.join(dir,directory)).catch(e=>{if(e.code!=='ENOENT')throw e;});
+      if(!target)continue;
+      if(!target.isDirectory()||target.isSymbolicLink())fail('APP_DIRECTORY_UNSAFE');
+      found.push(parent);
+    }
+    if(found.length>1)fail('APP_DUPLICATE_INSTALLATION');
+    return found[0]||'addons';
+  }
   const validFilename=name=>isAppArchiveFilename(name)||isAddonArchiveFilename(name);
   async function init() {
     for(const root of [productRoot,systemRoot,stateRoot])await plainDirectory(root);
@@ -53,7 +71,7 @@ export function createAppInstaller({productRoot,systemRoot,backendRoot,stateRoot
     const previous=await receipt(m.directory,checked.moduleKind);
     if(previous&&previous.releaseSequence>=m.releaseSequence) {
       if(previous.sha256===sha256(bytes)&&previous.status==='installed'){
-        const live=await inventory(path.join(systemRoot,payloadParent(checked.moduleKind),m.directory)).catch(()=>null);
+        const live=await inventory(path.join(systemRoot,await payloadParent(checked.moduleKind,m.directory),m.directory)).catch(()=>null);
         if(live?.treeSha256!==m.treeSha256)fail('APP_INSTALLED_STATE_CHANGED');
         return {...checked,alreadyInstalled:true};
       }
@@ -173,7 +191,7 @@ export function createAppInstaller({productRoot,systemRoot,backendRoot,stateRoot
       if(checked.manifest.channel==='dev'&&request.acceptDevRisk!==true)fail('APP_DEV_CONFIRMATION_REQUIRED');
       if(checked.alreadyInstalled)return {ok:true,alreadyInstalled:true,...(moduleKind==='addon'?{moduleKind,addonId:identifier,moduleKey:checked.moduleKey}:{appId:identifier}),version:request.version};
       if(typeof preflight!=='function'||typeof install!=='function'||typeof rollback!=='function')fail('APP_INSTALL_ADAPTER_MISSING');
-      const appDirectory=path.join(systemRoot,payloadParent(moduleKind));await fs.mkdir(appDirectory,{recursive:true});await plainDirectory(appDirectory);
+      const appDirectory=path.join(systemRoot,await payloadParent(moduleKind,checked.manifest.directory));await fs.mkdir(appDirectory,{recursive:true});await plainDirectory(appDirectory);
       destination=path.join(appDirectory,checked.manifest.directory);
       const old=await fs.lstat(destination).catch(e=>{if(e.code==='ENOENT')return null;throw e;});
       if(old&&(!old.isDirectory()||old.isSymbolicLink()))fail('APP_DIRECTORY_UNSAFE');

@@ -304,9 +304,9 @@ function DesktopSession({ token, user, shell, ownerKey, initialOpen }) {
   }, []);
 
   useEffect(() => {
-    if (initialOpen === "documents" && initialOpenedRef.current !== "documents") {
-      createComputerWindow({ documents: true, folder: null, trail: [] });
-    }
+    if (initialOpen === initialOpenedRef.current) return;
+    if (initialOpen === "document-archive") createComputerWindow({ documentArchive: true });
+    else if (initialOpen === "documents") createComputerWindow({ documents: true, folder: null, trail: [] });
     initialOpenedRef.current = initialOpen;
   }, [createComputerWindow, initialOpen]);
 

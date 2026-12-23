@@ -15,7 +15,7 @@ const status = await new Promise(resolve => {
       try {
         const value = JSON.parse(Buffer.concat(chunks).toString('utf8'));
         resolve(response.statusCode === 200 && value.ok === true && value.state === 'ready'
-          && value.database?.ready === true && value.runtime?.version === '0.1.23');
+          && value.database?.ready === true && value.runtime?.version === '0.1.24');
       } catch { resolve(false); }
     });
   });

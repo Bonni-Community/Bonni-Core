@@ -1,6 +1,6 @@
 {
   "name": "@bonni/core-x",
-  "version": "0.1.23",
+  "version": "0.1.24",
   "private": true,
   "type": "module",
   "description": "Bonni Core – eigenständiger Entwicklungszweig x mit NestJS und Fastify",
@@ -15,16 +15,17 @@
     "apps/frontend"
   ],
   "scripts": {
-    "build": "npm run build -w @bonni/core-contracts && npm run build:http && npm run build:backend && npm run build -w @bonni/core-api-x && npm run build:frontend && node tools/stage-frontend.ts && node tools/normalize-runtime-dependencies.ts",
+    "build": "npm run build -w @bonni/core-contracts && npm run build:http && npm run build:backend && npm run build -w @bonni/core-api-x && npm run build:frontend && node tools/stage-frontend.ts && node tools/normalize-runtime-dependencies.ts && npm run test:interfaces",
     "typecheck": "npm run build -w @bonni/core-contracts && npm run build:http && npm run build:backend && npm run typecheck:workspaces",
     "typecheck:workspaces": "tsc -b apps/api && tsc -p apps/frontend/tsconfig.json && tsc -p tsconfig.tests.json",
     "start": "node apps/api/dist/main.js",
     "dev": "npm run build && npm start",
     "test": "node tools/test-with-integrity.ts unit",
+    "test:compatibility": "npm run test:interfaces && node --import tsx --test apps/backend/tests/core63-app-compatibility.test.mjs apps/backend/tests/core63-local-source.test.mjs apps/backend/tests/ready-update-module-preservation.test.mjs apps/backend/tests/core-update-module-probe.test.mjs apps/backend/tests/gourmet-compatibility.test.mjs apps/backend/tests/gourmet-bundle-lifecycle.test.mjs apps/backend/tests/ressort-database-runtime.test.mjs apps/backend/tests/x-runtime-dependencies.test.mjs",
     "verify:baseline": "node tools/verify-baseline.ts",
     "sync:check": "node tools/check-typescript-sync.ts",
     "inventory": "node tools/inventory.ts",
-    "check": "npm run build && npm run typecheck:workspaces && npm test && npm run test:integration && npm run verify:baseline && npm run inventory && npm run sync:check && npm run verify:port && npm run types:audit",
+    "check": "npm run build && npm run typecheck:workspaces && npm test && npm run test:compatibility && npm run test:integration && npm run verify:baseline && npm run inventory && npm run sync:check && npm run verify:port && npm run types:audit",
     "build:http": "npm run build -w @bonni/core-http",
     "build:backend": "npm run build -w @bonni/core-backend-x",
     "build:frontend": "npm run build -w @bonni/core-frontend-x",
@@ -35,7 +36,9 @@
     "types:audit": "node tools/audit-types.ts",
     "integrity:prepare": "node tools/core-integrity.ts prepare",
     "integrity:verify": "node tools/core-integrity.ts verify",
-    "integrity:sign": "node tools/core-integrity.ts sign"
+    "integrity:sign": "node tools/core-integrity.ts sign",
+    "test:interfaces": "node --import tsx --test tests/core-api-preservation.test.ts tests/core-x-service-contracts.test.ts tests/module-service-versions.test.ts tests/published-interfaces.test.ts tests/core-update-module-prisma.test.ts tests/core-x-version-order.test.ts",
+    "prepack": "npm run typecheck:workspaces && npm run test:compatibility"
   },
   "devDependencies": {
     "@sparticuz/chromium": "158.0.1",

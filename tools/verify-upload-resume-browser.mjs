@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const output = path.join(root, 'docs/verification/archive-dev57/upload-queue');
+const output = path.join(root, 'docs/verification/archive-dev61/upload-queue');
 await mkdir(output, { recursive: true });
 const require = createRequire(path.join(root, 'package.json'));
 const { build } = require('esbuild');

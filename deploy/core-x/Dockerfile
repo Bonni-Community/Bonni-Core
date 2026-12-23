@@ -53,19 +53,19 @@ RUN npm run build
 # Existing legal tooling accepts that inventory for each shipped component.
 RUN node apps/backend/scripts/licenses/build-core-license-component.mjs \
       --package-root /opt/bonni/core \
-      --output-root /opt/bonni/licenses/platform/bonni-core/0.1.23/backend \
-      --component backend --version 0.1.23 \
+      --output-root /opt/bonni/licenses/platform/bonni-core/0.1.24/backend \
+      --component backend --version 0.1.24 \
     && node apps/backend/scripts/licenses/build-core-license-component.mjs \
       --package-root /opt/bonni/core \
-      --output-root /opt/bonni/licenses/platform/bonni-core/0.1.23/frontend \
-      --component frontend --version 0.1.23 \
+      --output-root /opt/bonni/licenses/platform/bonni-core/0.1.24/frontend \
+      --component frontend --version 0.1.24 \
     && node apps/backend/scripts/licenses/finalize-core-license-payload.mjs \
-      --license-root /opt/bonni/licenses --version 0.1.23 \
+      --license-root /opt/bonni/licenses --version 0.1.24 \
       --notice /opt/bonni/core/apps/backend/legal/BONNI_CORE_LICENSE_NOTICE.md
 
 FROM runtime-base AS unsigned
 LABEL org.opencontainers.image.title="Bonni Core" \
-      org.opencontainers.image.version="0.1.23" \
+      org.opencontainers.image.version="0.1.24" \
       org.opencontainers.image.description="Core x runtime; startup requires its existing release-key signature"
 WORKDIR /opt/bonni/core
 COPY --from=build /opt/bonni/core /opt/bonni/core
@@ -78,7 +78,7 @@ ENV NODE_ENV=production \
     BONNI_X_PORT=3110 \
     PORT=3110 \
     SYSTEM_SERVER_BIND=127.0.0.1 \
-    SYSTEM_VERSION=0.1.23 \
+    SYSTEM_VERSION=0.1.24 \
     LOCAL_AUTH_BIND=127.0.0.1 \
     LOCAL_AUTH_PORT=3111 \
     BONNI_PROGRAM_ROOT=/opt/bonni/core \
@@ -91,7 +91,7 @@ ENV NODE_ENV=production \
     BONNI_RUN_INSTALL_ROOT=/var/lib/bonni/install \
     BONNI_LICENSE_ROOT=/var/lib/bonni/licenses \
     BONNI_CORE_LICENSE_SEED_ROOT=/opt/bonni/licenses \
-    BONNI_CORE_IMAGE_VERSION=0.1.23 \
+    BONNI_CORE_IMAGE_VERSION=0.1.24 \
     HOME=/tmp/bonni-home \
     XDG_CACHE_HOME=/tmp/bonni-cache
 USER 1000:1000

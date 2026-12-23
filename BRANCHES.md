@@ -5,18 +5,18 @@
 | Zweig | Technik | Entwicklungsname |
 | --- | --- | --- |
 | `main` | Bisheriger TypeScript-Core mit Express | Bisheriges Core-Versionsschema |
-| `x` | TypeScript mit NestJS und Fastify, eigene Projektstruktur | `Bonni Core v0.1.23` (Kandidat aus DEV57) |
+| `x` | TypeScript mit NestJS und Fastify, eigene Projektstruktur | `Bonni Core v0.1.24` (Kandidat mit DEV64-Schnittstellen) |
 
-`x` ist der Git-Zweigname. `Bonni Core v0.1.23` basiert auf `Bonni-Core-0.1.22-x-DEV57`; die Grundversion wurde für diese Veröffentlichung auf ausdrücklichen Benutzerwunsch erhöht. Paketversion und API-Versionsangabe sind 0.1.23. Der bestehende historische main-Abgleich wird dadurch nicht vorgerückt.
+`x` ist der Git-Zweigname. `Bonni Core v0.1.24` übernimmt die geprüften Schnittstellen-Erweiterungen aus DEV64 auf Basis des veröffentlichten Core v0.1.23. Der bestehende historische main-Abgleich wird dadurch nicht vorgerückt.
 
 ## Getrennte App-Linien
 
 | Core-Linie | StüberlApp-Linie | Anbindung |
 | --- | --- | --- |
 | Bisheriger Bonni Core | Reguläre TypeScript-StüberlApp und deren DEV-Stände | Bestehende Produktlinie |
-| Bonni-Core-x | Geplante StüberlApp-x | Eigene x-Schnittstellen; StüberlApp-x ausschließlich für Bonni-Core-x |
+| Bonni-Core-x | StüberlApp-x | Eigene x-Schnittstellen; StüberlApp-x ausschließlich für Bonni-Core-x |
 
-Bonni-Core-x muss die Kompatibilität mit der bisherigen TS-StüberlApp nicht sicherstellen. Ihre regulären DEV-Stände begründen keine Anpassungen oder Kompatibilitätstests für Core-x. Die eigene StüberlApp-x wird später ausschließlich an Core-x angebunden; ihre Implementierung wird mit diesem Core-Paket noch nicht geliefert. Die DEV-Nummern laufen pro Produkt unabhängig, es gibt keine Kopplung an die StüberlApp-DEV-Zählung.
+Bonni-Core-x muss die Kompatibilität mit der bisherigen TS-StüberlApp nicht sicherstellen. Ihre regulären DEV-Stände begründen keine Anpassungen oder Kompatibilitätstests für Core-x. Die StüberlApp-x ist ausschließlich an Core-x angebunden. StüberlApp und Gourmet werden als eigenständige Pakete ausgeliefert. Die DEV-Nummern laufen pro Produkt unabhängig, es gibt keine Kopplung an die StüberlApp-DEV-Zählung.
 
 ## Verbindlicher Abgleich
 
@@ -31,3 +31,16 @@ Neue Funktionen und Korrekturen am bisherigen TypeScript-Core werden auch in x g
 In x vergleicht `npm run sync:check` den dokumentierten main-Commit mit dem vorhandenen lokalen main-Zweig. Noch nicht geprüfte Commits lassen den Gesamtcheck fehlschlagen. Das Werkzeug erkennt übergangene neue Commitstände; die fachliche Übertragung und Prüfung erfolgt im Entwicklungsauftrag. Uncommittete Änderungen und Änderungen außerhalb dieses Repositorys sind darin nicht enthalten und müssen vor einer Lieferung ausdrücklich abgeglichen werden.
 
 Der aktuelle Portierungs- und Prüfstand steht in `docs/MIGRATION.md` auf x. Neue Änderungen werden weiterhin für beide Core-Linien geprüft und eingepflegt. Die Daten in `migration/typescript` bleiben eine unveränderte Herkunftsreferenz; aktuelle Änderungen werden im bisherigen Core und in den aktiven x-Modulen gepflegt.
+
+## Schnittstellen in Folgeversionen
+
+Die [verbindlichen Regeln zur Abwärtskompatibilität](AGENTS.md) gelten in beiden Linien für alle Produkte. Innerhalb einer Linie muss eine neuere Fassung des Core, einer App oder eines Add-ons die bisherigen Schnittstellenversionen weiter anbieten. Das gilt auch, wenn eine App zugleich Dienste für Add-ons bereitstellt und selbst Dienste anderer Pakete nutzt.
+
+| Änderung | Erforderliche Prüfung |
+| --- | --- |
+| Neuer Anbieter, bisheriger Verbraucher | Alte Aufrufe mit unverändertem Verbraucher ausführen. Ergebnisse, Fehler und Rechte mit dem bisherigen Vertrag abgleichen. |
+| Neuer Verbraucher, bisheriger Anbieter | Die gemeinsame Version nutzen. Bei fehlenden optionalen Funktionen muss der bisherige Ablauf weiter funktionieren. |
+| Neue Schnittstellenversion | Bestehende und neue Version nebeneinander testen. Neue Referenz ergänzen und bisherige Referenzen behalten. |
+| Fehlender oder unsicherer Pflichtdienst | Freigabe sperren und den Grund melden. Die laufende Fassung und gespeicherte Daten schützen. |
+
+Die Prüfprotokolle nennen Anbieter, Verbraucher, verwendete Schnittstellenversion und Ergebnis. Eine höhere DEV-Nummer allein darf kein gemeinsames Update erfordern. Die Abgrenzung zwischen main und x bleibt bestehen. [Prüfung der Schnittstellen in x](docs/DEV64-SCHNITTSTELLEN.md).

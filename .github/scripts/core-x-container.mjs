@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { resolve, join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
-export const VERSION = '0.1.23';
+export const VERSION = '0.1.24';
 export const REPOSITORY = 'Bonni-Community/Bonni-Core';
 export const WORKFLOW = '.github/workflows/core-x-container.yml';
 export const TRUST_SOURCE = 'apps/backend/src/system/integrity/core-integrity-trust.ts';

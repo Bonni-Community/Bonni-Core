@@ -52,7 +52,10 @@ export type ModuleDatabaseDomain =
   | "kontor"
   | "meet"
   | "stueberl"
+  | "gourmet"
   | "pos"
+  | "works"
+  | "ressort"
   | "hub";
 
 export type ModuleDatabaseDeclaration =

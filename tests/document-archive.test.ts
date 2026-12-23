@@ -249,6 +249,7 @@ test('upload receipt validation, replay conflicts and account erasure stay scope
   await erasePersonalDocumentArchiveMemberships({ systemSetting: { async deleteMany(input: unknown) { deletion = input; } } }, [ALICE]);
   assert.deepEqual(deletion, { where: { OR: [
     { key: { startsWith: 'personal-document-archive:' + ALICE + ':' } }, { key: { startsWith: 'personal-document-upload:' + ALICE + ':' } },
+    { key: { startsWith: 'personal-document-access:' + ALICE + ':' } },
   ] } });
   assert.equal(await verifyPersonalDocumentArchiveMembershipsErased({ systemSetting: { async count(input: unknown) { assert.deepEqual(input, deletion); return 0; } } }, [ALICE]), true);
 });

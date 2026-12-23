@@ -172,6 +172,7 @@ async function copyPrismaDirectory(
  */
 export async function assembleModulePrisma(
   manifest: ModuleManifestSummary,
+  outputRoot?: string,
 ): Promise<PrismaAssemblyResult | null> {
   const sourceSetting = manifest.prisma?.source?.trim();
   const targetSetting = manifest.prisma?.assembled?.trim()
@@ -191,8 +192,9 @@ export async function assembleModulePrisma(
   const root = resolveBonniProjectRoot();
   const packageRoot = path.resolve(root, manifest.sourcePath || "");
   const source = path.resolve(packageRoot, sourceSetting);
-  const assemblyRoot = path.resolve(root, "backend", "prisma", "domains", "assembled");
-  const target = path.resolve(root, targetSetting);
+  const destination = outputRoot ?? root;
+  const assemblyRoot = path.resolve(destination, "backend", "prisma", "domains", "assembled");
+  const target = path.resolve(destination, targetSetting);
 
   assertInside(packageRoot, source, "MODULE_PRISMA_SOURCE_OUTSIDE_PACKAGE");
   assertInside(assemblyRoot, target, "MODULE_PRISMA_TARGET_OUTSIDE_ASSEMBLY");
@@ -254,10 +256,53 @@ export async function assembleModulePrisma(
   return {
     assembled: true,
     source: path.relative(root, source).replaceAll("\\", "/"),
-    target: path.relative(root, target).replaceAll("\\", "/"),
+    target: path.relative(destination, target).replaceAll("\\", "/"),
     files,
     requiresPrismaGenerate: true,
     requiresDatabaseSync: true,
     requiresRestart: true,
   };
+}
+
+/**
+ * A replacement Core reads packages from the stable module root, while Prisma
+ * generates the client from the backend being built. Stage outside the Prisma
+ * schema tree so one missing package cannot leave a partial model set.
+ */
+export async function rebuildModulePrisma(backendRoot: string, manifests: readonly ModuleManifestSummary[]) {
+  const relative = path.join("prisma", "domains", "assembled");
+  const target = path.join(backendRoot, relative);
+  const staging = await fs.mkdtemp(path.join(backendRoot, ".bonni-assembly-"));
+  const next = path.join(staging, "backend", relative);
+  const previous = path.join(staging, "previous");
+  let hasPrevious = false;
+  try {
+    await fs.mkdir(next, { recursive: true });
+    const results = [];
+    for (const manifest of manifests) {
+      const result = await assembleModulePrisma(manifest, staging);
+      if (result) results.push({ key: manifest.key, ...result });
+    }
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    try {
+      await fs.rename(target, previous);
+      hasPrevious = true;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+    try {
+      await fs.rename(next, target);
+    } catch (error) {
+      if (hasPrevious) {
+        await fs.rename(previous, target);
+        hasPrevious = false;
+      }
+      throw error;
+    }
+    hasPrevious = false;
+    return results;
+  } finally {
+    // A failed rollback keeps the previous tree recoverable.
+    if (!hasPrevious) await fs.rm(staging, { recursive: true, force: true });
+  }
 }

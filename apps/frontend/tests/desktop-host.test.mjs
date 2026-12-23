@@ -18,6 +18,9 @@ const shell = { identity: { accountId: "member-a", type: "MEMBER", organizationI
 
 test("shared desktop bookmarks preserve the existing login/launcher and application start policies", () => {
   assert.equal(getInitialActiveTarget("/dashboard", "home"), "dashboard");
+  assert.equal(getInitialActiveTarget("/dashboard/document-archive/", "app.kontorapp"), "document-archive");
+  assert.ok(isPersonalDesktopTarget("document-archive"));
+  assert.equal(getInitialActiveTarget("/dashboard/document-archive/anything", "home"), "home");
   assert.equal(getInitialActiveTarget("/dashboard/", "app.stueberlapp"), "dashboard");
   assert.equal(getInitialActiveTarget("/my-documents", "app.kontorapp"), "my-documents");
   assert.equal(getInitialActiveTarget("/", "app.kontorapp"), "app.kontorapp");
@@ -146,6 +149,11 @@ test("the actual Core shell opens one shared desktop from every authorized app a
     assert.ok(tile); await act(() => tile.click());
     const applicationId = globalThis.__featureProps.moduleId;
     assert.ok(typeof globalThis.__featureProps.onOpenDashboard === "function");
+    await act(() => globalThis.__featureProps.onOpenMyDocuments("document-archive"));
+    assert.equal(window.location.pathname, "/dashboard/document-archive");
+    assert.equal(globalThis.__desktopProps.initialOpen, "document-archive");
+    await act(() => globalThis.__desktopProps.onBack());
+    assert.equal(host.querySelector("[data-app]").getAttribute("data-app"), applicationId);
     await act(() => host.querySelector("[data-app] button").click());
     assert.equal(window.location.pathname, "/dashboard");
     assert.ok(host.querySelector("[data-shared-desktop]"));
@@ -217,7 +225,7 @@ test("opaque app frames advertise desktop navigation without exposing credential
   const calls = [];
   await render(React.createElement(Frame, { entry: "/feature-modules/example/index.html", moduleId: "app.example",
     token: "secret-session", user, shell, transport: "opaque-rpc-v1", rpcContract: { routes: [] }, sandboxCapabilities: ["downloads"],
-    onOpenDashboard: () => calls.push("dashboard"), onOpenMyDocuments: () => calls.push("documents") }));
+    onOpenDashboard: () => calls.push("dashboard"), onOpenMyDocuments: section => calls.push(section || "documents") }));
   const frame = host.querySelector("iframe"), frameWindow = { postMessage() {} };
   // Page loading is disabled in this DOM fixture; provide its inert WindowProxy.
   Object.defineProperty(frame, "contentWindow", { configurable: true, value: frameWindow });
@@ -236,6 +244,7 @@ test("opaque app frames advertise desktop navigation without exposing credential
   await act(() => {
     send({ type: "bonni:module-action", action: "open-dashboard" }, "https://unrelated.example");
     send({ type: "bonni:module-action", action: "open-dashboard", rpcSessionId: "stale-session" });
+    send({ type: "bonni:module-action", action: "open-my-documents", payload: { section: "document-archive" }, rpcSessionId: "stale-session" });
     send({ type: "bonni:module-action", action: "open-dashboard", moduleId: "app.other" });
   });
   assert.deepEqual(calls, []);
@@ -244,4 +253,9 @@ test("opaque app frames advertise desktop navigation without exposing credential
     send({ type: "bonni:module-action", action: "open-my-documents" });
   });
   assert.deepEqual(calls, ["dashboard", "documents"]);
+  await act(() => {
+    send({ type: "bonni:module-action", action: "open-my-documents", payload: { section: "document-archive", accountId: "ignored", folderId: "ignored" } });
+    send({ type: "bonni:module-action", action: "open-my-documents", payload: { section: "arbitrary-app-path" } });
+  });
+  assert.deepEqual(calls.slice(2), ["document-archive", "documents"]);
 }));

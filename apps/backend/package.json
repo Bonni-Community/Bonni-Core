@@ -1,6 +1,6 @@
 {
   "name": "@bonni/core-backend-x",
-  "version": "0.1.23",
+  "version": "0.1.24",
   "private": true,
   "type": "module",
   "scripts": {
@@ -69,8 +69,8 @@
     "database:mirror-prepare": "node --import tsx scripts/database/prepare-mirror-journals.ts"
   },
   "dependencies": {
-    "@bonni/core-contracts": "0.1.23",
-    "@bonni/core-http": "0.1.23",
+    "@bonni/core-contracts": "0.1.24",
+    "@bonni/core-http": "0.1.24",
     "@prisma/adapter-pg": "^6.19.3",
     "@prisma/client": "^6.19.3",
     "basic-ftp": "6.2.6",

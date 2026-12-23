@@ -51,7 +51,7 @@ export default function CoreUpdatePopover({
   const statusLabel = error || searchNotice ? "Prüfung unvollständig"
     : notice ? "Nur lokale Prüfung" : !status ? "Status offen" : "Kein Update gemeldet";
   const headerLabel = localAttention
-      ? localUpdateStateLabel(displayState)
+      ? blocked && !localBusy && !localFailure && !localSuccess ? "Installation gesperrt" : localUpdateStateLabel(displayState)
       : releaseAvailable
         ? blocked ? "Installation gesperrt" : "Update verfügbar"
         : versionConfirmed ? "Aktuell" : statusLabel;

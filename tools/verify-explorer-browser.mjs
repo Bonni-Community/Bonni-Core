@@ -4,7 +4,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const source=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const root=path.join(source,'docs/verification/archive-dev57/layout/browser');
+const root=path.join(source,'docs/verification/archive-dev61/layout/browser');
 const dependencies=source;
 const require=createRequire(path.join(dependencies,'package.json'));
 const {build}=require('esbuild');
@@ -88,7 +88,7 @@ const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({executablePath:await bundledChromium.executablePath(),headless:true,args:bundledChromium.args});
 const page=await browser.newPage({viewport:{width:1100,height:780},deviceScaleFactor:1});
 page.setDefaultTimeout(10000);
-const report={source:'Core DEV57 actual components; generated index fixtures and a simulated copy-reference response; no live storage',pageErrors:[],blockedRequests:[],requests:[]};
+const report={source:'Core DEV64 actual components; generated index fixtures and a simulated copy-reference response; no live storage',pageErrors:[],blockedRequests:[],requests:[]};
 page.on('pageerror',e=>report.pageErrors.push(e.message));
 await page.route('**/*',async route=>{const url=new URL(route.request().url());if(url.origin===origin&&allowed.has(url.pathname))await route.continue();else{report.blockedRequests.push(url.origin+url.pathname);await route.abort();}});
 const choose=async(label)=>{await page.getByRole('menubar').getByRole('menuitem',{name:'Ansicht',exact:true}).click();await page.getByRole('menuitemradio',{name:label,exact:true}).click();};
@@ -127,13 +127,13 @@ try{
  const modes=await page.getByRole('menuitemradio').allTextContents();if(modes.map(v=>v.replace('✓','').trim()).join('|')!=='Kacheln|Liste|Details')throw Error('Wrong view order');
  if(await page.locator('.member-remote-storage__status span').count())throw Error('Permission label remained');
  await page.mouse.move(1050,700);
- await page.screenshot({path:path.join(output,'Bonni-DEV57-Ansicht-Details-Liste-Kacheln.png')});
+ await page.screenshot({path:path.join(output,'Bonni-DEV64-Ansicht-Details-Liste-Kacheln.png')});
  await page.keyboard.press('Escape');
  await choose('Kacheln');
  await page.getByRole('button',{name:'Arbeitsplatz maximieren',exact:true}).click();
  for(const category of ['pdf','archive','audio','video','image','document','spreadsheet','presentation','text','code','executable','disk','font','database','email','file']){if(!await page.locator('[data-file-type="'+category+'"]').count())throw Error('Missing file category icon '+category);}
  await page.mouse.move(1050,700);
- await page.screenshot({path:path.join(output,'Bonni-DEV57-Dateisymbole-und-Ordnerbaum.png')});
+ await page.screenshot({path:path.join(output,'Bonni-DEV64-Dateisymbole-und-Ordnerbaum.png')});
  report.checks.push('File categories render distinct local SVG icons in the actual file browser');
  await page.getByRole('button',{name:'Arbeitsplatz wiederherstellen',exact:true}).click();
  await choose('Liste');
@@ -141,12 +141,12 @@ try{
  if(listGeometry.length<10||listGeometry[1].x!==listGeometry[0].x||Math.abs(listGeometry[1].y-listGeometry[0].y-21)>1)throw Error('XP List does not flow down first');
  const nextColumn=listGeometry.find(r=>r.x>listGeometry[0].x+10);if(!nextColumn||Math.abs(nextColumn.y-listGeometry[0].y)>1)throw Error('XP List does not wrap to next column');
  report.listGeometry=listGeometry;report.checks.push('XP list arranges compact names top-to-bottom, then the next column');
- await page.screenshot({path:path.join(output,'Bonni-DEV57-XP-Liste.png')});
+ await page.screenshot({path:path.join(output,'Bonni-DEV64-XP-Liste.png')});
  await choose('Kacheln');
  const tileGeometry=await page.getByRole('button',{name:'Protokoll.pdf herunterladen',exact:true}).evaluate(node=>{const icon=node.querySelector('svg').getBoundingClientRect(),name=node.querySelector('strong').getBoundingClientRect(),button=node.getBoundingClientRect();return{icon:{x:icon.x,y:icon.y,w:icon.width,h:icon.height},name:{x:name.x,y:name.y},button:{w:button.width,h:button.height}};});
  if(tileGeometry.icon.w!==48||tileGeometry.name.x<tileGeometry.icon.x+48||tileGeometry.button.h!==68)throw Error('XP tiles need 48px icon left of text in compact horizontal blocks');
  report.tileGeometry=tileGeometry;report.checks.push('XP tiles place the icon on the left and file metadata on the right');
- await page.screenshot({path:path.join(output,'Bonni-DEV57-XP-Kacheln.png')});
+ await page.screenshot({path:path.join(output,'Bonni-DEV64-XP-Kacheln.png')});
 
  await choose('Details');
  await page.getByRole('menubar').getByRole('menuitem',{name:'Ansicht',exact:true}).focus();await page.keyboard.press('ArrowDown');
@@ -159,7 +159,7 @@ try{
  await page.getByText('Deine Dokumentenablage ist noch leer.',{exact:true}).waitFor();
  if(await page.getByRole('button',{name:'Dokumente öffnen',exact:true}).count())throw Error('Fresh intake must not display categories before files');
  await page.mouse.move(1050,700);
- await page.screenshot({path:path.join(output,'Bonni-DEV57-Dokumentenablage-Leer.png')});
+ await page.screenshot({path:path.join(output,'Bonni-DEV64-Dokumentenablage-Leer.png')});
  const archiveRegion=page.getByRole('region',{name:'Dokumentenablage',exact:true});
  await archiveRegion.locator('input[type=file]').setInputFiles({name:'Bericht.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 Synthetic fixture')});
  await page.getByRole('textbox',{name:'Anzeigename',exact:true}).fill('Bericht.pdf');
@@ -176,7 +176,7 @@ try{
  const archiveButtons=page.locator('[data-explorer-view="tiles"] .member-desktop-icon');
  if(await archiveButtons.count()!==2)throw Error('Intake should show only two populated categories');
  await page.mouse.move(1050,700);
- await page.screenshot({path:path.join(output,'Bonni-DEV57-Dokumentenablage-Sortiert.png')});
+ await page.screenshot({path:path.join(output,'Bonni-DEV64-Dokumentenablage-Sortiert.png')});
  report.checks.push('Fresh document archive is empty, picker and file drop use dedicated upload API, and generated index shows only matching populated content folders');
  await page.getByRole('button',{name:'Dokumente öffnen',exact:true}).dblclick();await page.getByRole('button',{name:'2026 öffnen',exact:true}).dblclick();
  const reportFile=page.getByRole('button',{name:'Bericht.pdf herunterladen',exact:true});await reportFile.waitFor();await reportFile.click();

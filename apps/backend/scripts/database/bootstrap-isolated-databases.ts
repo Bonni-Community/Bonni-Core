@@ -22,6 +22,7 @@ import {
 } from "../../src/core/database/data-domains.js";
 import {
   buildDomainPrismaSchema,
+  preserveMigrationLedgers,
   applyDomainPrismaUpgrades,
   listActiveDataDomains,
 } from "./domain-prisma-schema.mjs";
@@ -212,6 +213,7 @@ async function takeOwnershipAndGrant(
       FROM pg_class c
       JOIN pg_namespace n ON n.oid = c.relnamespace
       WHERE n.nspname = $1 AND c.relkind IN ('r', 'p', 'S', 'v', 'm')
+        AND c.relname NOT IN ('_BonniRuntimeMigration', '_bonni_app_schema')
     `, [schema]);
     for (const relation of relations.rows) {
       const type = relation.kind === "S"
@@ -238,7 +240,10 @@ async function takeOwnershipAndGrant(
       );
     }
 
-    await client.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA ${quoteIdentifier(schema)} TO ${quoteIdentifier(runtimeRole)}`);
+    // Keep ownership and permissions of existing setup-only ledgers intact.
+    const tables = relations.rows.filter(({ kind }) => kind !== "S")
+      .map(({ name }) => quoteIdentifier(schema) + "." + quoteIdentifier(name));
+    if (tables.length) await client.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE ${tables.join(", ")} TO ${quoteIdentifier(runtimeRole)}`);
     await client.query(`GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA ${quoteIdentifier(schema)} TO ${quoteIdentifier(runtimeRole)}`);
     await client.query(`ALTER DEFAULT PRIVILEGES FOR ROLE ${quoteIdentifier(owner)} IN SCHEMA ${quoteIdentifier(schema)} GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO ${quoteIdentifier(runtimeRole)}`);
     await client.query(`ALTER DEFAULT PRIVILEGES FOR ROLE ${quoteIdentifier(owner)} IN SCHEMA ${quoteIdentifier(schema)} GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO ${quoteIdentifier(runtimeRole)}`);
@@ -256,13 +261,17 @@ async function deploySchemas(
   try {
     for (const domain of domains) {
       const schemaFile = path.join(temporaryRoot, `${domain}.prisma`);
-      await fs.writeFile(schemaFile, await buildDomainPrismaSchema(projectRoot, domain), "utf8");
+      const source = await buildDomainPrismaSchema(projectRoot, domain);
       const databaseGroup = dataDomainDatabase(domain);
       for (const target of ["normal", "redundant"] as const) {
         const database = databases[databaseGroup][target];
         console.log(`[bonni-core] Schema ${domain} -> ${database}.${dataDomainSchemas[domain]}`);
         const upgradeClient = await connect(withDatabase(adminUrl, database));
-        try { await applyDomainPrismaUpgrades(projectRoot, domain, upgradeClient); }
+        try {
+          await applyDomainPrismaUpgrades(projectRoot, domain, upgradeClient);
+          const targetSchema = await preserveMigrationLedgers(source, dataDomainSchemas[domain], upgradeClient);
+          await fs.writeFile(schemaFile, targetSchema, "utf8");
+        }
         finally { await upgradeClient.end(); }
         await runPrismaPush(
           schemaFile,
@@ -316,6 +325,7 @@ async function verifyDomainIsolation(
               -- Schreibrechte werden nur fuer echte Tabellen geprueft.
               -- Views koennen absichtlich schreibgeschuetzt sein.
               AND relation.relkind IN ('r', 'p')
+              AND relation.relname NOT IN ('_BonniRuntimeMigration', '_bonni_app_schema')
               AND NOT (
                 has_table_privilege($1, relation.oid, 'SELECT')
                 AND has_table_privilege($1, relation.oid, 'INSERT')

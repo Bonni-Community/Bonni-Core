@@ -19,7 +19,7 @@ for (const entry of await readdir(sourceRoot, { recursive: true, withFileTypes: 
 const lock = JSON.parse(await readFile(join(root, 'package-lock.json'), 'utf8'));
 for (const dependency of ['express', '@nestjs/platform-express', 'cors']) assert.ok(!lock.packages['node_modules/' + dependency], dependency);
 const release = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).version;
-assert.match(release, /^0\.1\.22-x-DEV\d+$/);
+assert.match(release, /^0\.1\.\d+(?:-x-DEV\.?\d+)?$/);
 for (const workspace of ['apps/api', 'apps/backend', 'apps/frontend', 'packages/contracts', 'packages/http']) {
   const metadata = JSON.parse(await readFile(join(root, workspace, 'package.json'), 'utf8'));
   assert.equal(metadata.version, release, workspace);

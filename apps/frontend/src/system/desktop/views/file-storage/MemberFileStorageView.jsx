@@ -8,6 +8,12 @@ import FolderTreeTrashButton from "./FolderTreeTrashButton.jsx";
 import CompactFolderTree from "./CompactFolderTree.jsx";
 import ProtectedFolderIcon from "./ProtectedFolderIcon.jsx";
 import FileTypeIcon from "./FileTypeIcon.jsx";
+import { validArchiveBusiness } from "../../api/documentArchiveApi.js";
+import ArchivePhotoChoice from "./ArchivePhotoChoice.jsx";
+import { canConvertPhoto } from "../../recognition/photoPdf.js";
+import { loadPhotoPdf } from "../../recognition/loadPhotoPdf.js";
+import { RecognitionProgress } from "./ArchiveRecognition.jsx";
+import { archiveAccess, archiveKinds } from "./DocumentBusinessDialog.jsx";
 import ArchiveContextMenu from "./ArchiveContextMenu.jsx";
 import { activatesExplorerEntry, explorerPathSeparator } from "./explorerPreferences.js";
 import { useMemberDesktop } from "../desktop/MemberDesktopContext.jsx";
@@ -52,6 +58,13 @@ function initialDisplayName(file) {
   const name = String(file?.name || "Datei");
   const lastDot = name.lastIndexOf(".");
   return lastDot > 0 ? name.slice(0, lastDot) : name;
+}
+
+// Only the explicitly selected file crosses the queue and upload boundaries.
+function uploadPayload(entry) {
+  if (!entry.photo) return entry;
+  const {photo, ...payload} = entry;
+  return payload;
 }
 
 function useEntryContext(onContext) {
@@ -149,7 +162,7 @@ function ArchiveDrive({ onOpen, openMode, selected, onSelect }) {
   </button>;
 }
 
-function FileDetails({ file, busy = false, initiallyEditing = false, locale, onDownload, onOpenArchive, onRename, onClose }) {
+function FileDetails({ file, busy = false, initiallyEditing = false, locale, onDownload, onOpenArchive, onEditBusiness, onRename, onClose }) {
   const closeRef = useRef(null);
   const [editing, setEditing] = useState(Boolean(initiallyEditing && file?.canRename && onRename));
   const [displayName, setDisplayName] = useState(file?.displayName || "");
@@ -201,6 +214,8 @@ function FileDetails({ file, busy = false, initiallyEditing = false, locale, onD
 
       {!editing ? (
         <span className="member-file-storage-file__actions">
+          {onEditBusiness && validArchiveBusiness(file.business) &&
+            <button type="button" onClick={() => onEditBusiness(file)} disabled={busy}>Dokumentart und Freigabe</button>}
           {onOpenArchive && isSupportedArchive(file) && <button type="button" onClick={() => onOpenArchive(file)} disabled={busy}>Mit 7-Zip öffnen</button>}
           {file?.canRename && onRename ? (
             <button type="button" onClick={() => setEditing(true)} disabled={busy}>
@@ -293,6 +308,8 @@ export default function MemberFileStorageView({
   onUploadFiles,
   onDownloadFile,
   onOpenArchive,
+  onEditBusiness,
+  newDocument,
   archiveToolsRequested = false,
   onCopyFile,
   onPasteReference,
@@ -308,6 +325,7 @@ export default function MemberFileStorageView({
   const desktop = useMemberDesktop();
   const [viewMode, setViewMode] = useExplorerViewMode(desktopPreferences, onDesktopPreferencesChange);
   const fileInputRef = useRef(null);
+  const cameraRef = useRef(null);
   const searchInputRef = useRef(null);
   const startRef = useRef(null);
   const startPanelRef = useRef(null);
@@ -488,6 +506,42 @@ export default function MemberFileStorageView({
     queueWritesRef.current = restored;
   }, [archiveIntake, documentArchiveUploadQueue, token, uploadContext]);
 
+  // One camera image at a time bounds peak memory on phones. A restored or
+  // already submitted job has an immutable payload and no photo alternatives.
+  const nextPhoto = archiveIntake && !uploadBusy && canUpload
+    ? pendingUploads.find(entry => entry.photo?.status === "waiting") : null;
+  const photoId = nextPhoto?.id;
+  const photoSource = nextPhoto?.photo?.original;
+  useEffect(() => {
+    if (!photoId || !photoSource) return;
+    const controller = new AbortController();
+    const context = uploadContext;
+    const finish = result => {
+      if (controller.signal.aborted || preparingUploadRef.current || !context.active ||
+          uploadContextRef.current !== context) return;
+      const row = pendingUploadsRef.current.find(entry => entry.id === photoId);
+      if (row?.photo?.original !== photoSource || row.photo.status !== "waiting") return;
+      replacePendingUploads(entries => entries.map(entry => entry === row
+        ? {...entry, photo:{original:photoSource,...result}} : entry));
+    };
+    const timer = setTimeout(() => {
+      finish({status:"failed"});
+      controller.abort();
+    }, 55_000);
+    loadPhotoPdf(photoSource,controller.signal).then(result => {
+      const {pdf,preview,reference,searchable} = result;
+      if (!(pdf instanceof File) || !pdf.size || pdf.type !== "application/pdf" ||
+          !(preview instanceof Blob) || !preview.size || preview.type !== "image/jpeg" ||
+          !(reference instanceof Blob) || !reference.size || !["image/jpeg","image/png","image/webp"].includes(reference.type)) {
+        finish({status:"failed"});
+        return;
+      }
+      finish({status:"ready",pdf,preview,reference,searchable:searchable === true});
+    }).catch(error => finish({status:error?.code === "DOCUMENT_PHOTO_PDF_TOO_LARGE" ? "oversize" : "failed"}))
+      .finally(() => clearTimeout(timer));
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [uploadContext, photoId, photoSource]);
+
   const consumedImport = useRef(0);
   useEffect(() => {
     if (initialUploadOpen && canUpload && consumedImport.current !== initialUploadOpen) {
@@ -574,9 +628,10 @@ export default function MemberFileStorageView({
         id: archiveIntake ? globalThis.crypto.randomUUID() : `${file.name}-${file.size}-${file.lastModified}-${Math.random().toString(36).slice(2)}`,
         file,
         displayName: initialDisplayName(file),
+        ...(archiveIntake && canConvertPhoto(file) ? {photo:{original:file,status:"waiting"}} : {}),
       }));
     replacePendingUploads(current => [...current, ...additional]);
-    void writeUploadQueue(queue => queue.upsert(additional));
+    void writeUploadQueue(queue => queue.upsert(additional.map(uploadPayload)));
     setUploading(true);
   }
 
@@ -586,7 +641,9 @@ export default function MemberFileStorageView({
     const context = uploadContext;
     const current = () => context.active && uploadContextRef.current === context;
     preparingUploadRef.current = true; setPreparingUpload(true);
-    const selected = [...pendingUploadsRef.current];
+    const selected = pendingUploadsRef.current.map(uploadPayload);
+    // When the server response is lost, a retry must use the exact same bytes.
+    if (archiveIntake) replacePendingUploads(selected);
     try {
       await writeUploadQueue(queue => queue.upsert(selected));
       if (!current()) return;
@@ -608,13 +665,20 @@ export default function MemberFileStorageView({
     if (uploadBusy || preparingUploadRef.current) return;
     replacePendingUploads(current => current.map(entry => entry.id === id ? { ...entry, displayName } : entry));
     const entry = pendingUploadsRef.current.find(entry => entry.id === id);
-    if (entry?.displayName.trim()) void writeUploadQueue(queue => queue.upsert([entry]));
+    if (entry?.displayName.trim()) void writeUploadQueue(queue => queue.upsert([uploadPayload(entry)]));
   }
 
-  function updatePendingUpload(id, patch) {
-    replacePendingUploads((current) => current.map((entry) => (
-      entry.id === id ? { ...entry, ...patch } : entry
-    )));
+  function choosePhotoVariant(id, usePdf) {
+    if (!archiveIntake || uploadBusy || preparingUploadRef.current) return;
+    const entry = pendingUploadsRef.current.find(item => item.id === id);
+    if (entry?.photo?.status !== "ready") return;
+    const file = usePdf ? entry.photo.pdf : entry.photo.original;
+    if (entry.file === file) return;
+    const changed = {...entry, file};
+    replacePendingUploads(entries => entries.map(item => item === entry ? changed : item));
+    const payload = uploadPayload(changed);
+    if (!payload.displayName.trim()) payload.displayName = initialDisplayName(file);
+    void writeUploadQueue(queue => queue.upsert([payload]));
   }
 
   function removePending(id) {
@@ -694,6 +758,15 @@ export default function MemberFileStorageView({
     })),
   ];
   const selectedFile = desktopFiles.find((file) => file.id === selectedFileId) || null;
+  const eligible = file => documentArchiveLevel && onEditBusiness && validArchiveBusiness(file?.business);
+  const businessSelection = archiveIntake ? newDocument : selectedFile;
+  const showBusiness = eligible(businessSelection);
+  const editBusiness = file => {
+    const current = archiveIntake ? newDocument : desktopFiles.find(item => item.id === file?.id);
+    if (!current || current.id !== file?.id || !eligible(current) || loading || saving) return;
+    setInspectedFile(null);
+    onEditBusiness(current);
+  };
   const selectedFileBusy = loading || saving || Boolean(selectedFile && busyFileId === selectedFile.id);
   const canRenameSelected = Boolean(!documentArchiveLevel && selectedFile?.canRename && !searchingActive && onRenameFile && !selectedFileBusy);
   const canCopyFile = file => Boolean(file?.canCopy === true && file?.permissions?.read !== false && file?.permissions?.copy !== false && onCopyFile && !loading && !saving && busyFileId !== file?.id);
@@ -730,8 +803,13 @@ export default function MemberFileStorageView({
     { id: "extras", label: "Extras", items: [
       { id: "folder-options", label: "Ordneroptionen …", disabled: !onOpenFolderOptions, onSelect: onOpenFolderOptions },
       { id: "data-update", label: "Daten Update", disabled: !canUpload || loading || uploadBusy, onSelect: () => showUpload() },
-      { id: "submit-document", label: "Einreichen bei …", disabled: documentArchiveLevel || !selectedFile || !documentTargets.length || selectedFileBusy,
-        onSelect: () => beginSubmission(selectedFile) },
+      ...(documentArchiveLevel && onEditBusiness ? [
+        { id: "business", label: "Dokumentart und Freigabe …", disabled: !showBusiness || selectedFileBusy,
+          onSelect: () => editBusiness(businessSelection) },
+      ] : [
+        { id: "submit-document", label: "Einreichen bei …", disabled: documentArchiveLevel || !selectedFile || !documentTargets.length || selectedFileBusy,
+          onSelect: () => beginSubmission(selectedFile) },
+      ]),
       { id: "connect", label: "Verbinden", onSelect: () => setConnectionsOpen(true) },
       { id: "details", label: "Dateiinformationen", disabled: !selectedFile || selectedFileBusy,
         onSelect: () => showSelectedDetails() },
@@ -865,10 +943,24 @@ export default function MemberFileStorageView({
             else setDragNotice("In diesem Ordner können keine Dateien hochgeladen werden.");
           }}>
         {dragging && canUpload && <div className="member-file-storage-drop-overlay" aria-hidden="true">{documentArchiveLevel ? "Dateien automatisch einsortieren" : "Dateien in diesem Ordner ablegen"}</div>}
-        <div className="member-file-storage-status">
+        {documentArchiveLevel && onEditBusiness && (desktopFiles.some(eligible) || showBusiness) && !loading && !uploading ? (
+          <div className="archive-business-actions">
+            <span>{showBusiness
+              ? [businessSelection.displayName, archiveKinds[businessSelection.business.kind], archiveAccess(businessSelection.business)].filter(Boolean).join(" · ")
+              : "Wähle ein Dokument für die Zuordnung oder Lesefreigabe."}</span>
+            <button type="button" className="archive-business-action" disabled={!showBusiness || selectedFileBusy}
+              onClick={() => editBusiness(businessSelection)} aria-haspopup="dialog">Dokumentart und Freigabe</button>
+          </div>
+        ) : archiveIntake && canUpload && !loading && !uploading && desktopItems.length ? (
+          <div className="archive-business-actions">
+            <span>Bons, Rechnungen und Verträge bleiben bis zur Freigabe privat.</span>
+            <button className="archive-business-action" type="button" disabled={uploadBusy} onClick={showUpload}>Dateien hochladen</button>
+            <button className="archive-business-action" type="button" disabled={uploadBusy} onClick={() => cameraRef.current?.click()}>Foto aufnehmen</button>
+          </div>
+        ) : <div className="member-file-storage-status">
           <span>{searchingActive ? `Suche nach „${searchQuery.trim()}“ · ${resultFolders.length + resultFiles.length} Ergebnisse` : computerLevel ? `${1 + savedDrives.length} ${savedDrives.length ? "Laufwerke" : "Laufwerk"}${myDocuments ? " · Meine Dokumente" : ""}` : currentFolder ? `${folderTypeLabel(currentFolder)} · ${accessLabel(currentFolder)}` : `${desktopItems.length} ${desktopItems.length === 1 ? "Element" : "Elemente"}`}</span>
           <small>{searchingActive ? documentArchiveLevel ? "Aktueller Ordner" : "Gesamte Ablage" : computerLevel ? "Festplatte öffnen" : "Symbole am Griff anordnen"}</small>
-        </div>
+        </div>}
         {error ? <div className="member-file-storage-message is-error" role="alert">{error}</div> : null}
         {computerLevel && networkDrivesLoading && <div className="member-file-storage-message" role="status">Netzwerkverbindungen werden geladen …</div>}
         {computerLevel && networkDrivesError && <div className="member-file-storage-message" role="status">{networkDrivesError}</div>}
@@ -892,6 +984,7 @@ export default function MemberFileStorageView({
           <progress value={uploadProgress.completed} max={uploadProgress.total} aria-label="Hochgeladene Dateien" />
           <span>{uploadProgress.completed} von {uploadProgress.total} Dateien gespeichert · {formatBytes(uploadProgress.completedBytes, desktopPreferences?.locale)} von {formatBytes(uploadProgress.totalBytes, desktopPreferences?.locale)}</span>
           <small>Aktuell: {uploadProgress.name}</small>
+          {uploadProgress.recognitionStarted && <RecognitionProgress started={uploadProgress.recognitionStarted} />}
         </div>}
         {submission && <form className="member-file-storage-submission" onSubmit={submitExistingFile} aria-label="Dokument einreichen">
           <h3>„{submission.file.displayName || submission.file.originalName || "Dokument"}“ einreichen</h3>
@@ -919,6 +1012,7 @@ export default function MemberFileStorageView({
             busy={busyFileId === inspectedFile.file.id}
             onDownload={onDownloadFile}
             onOpenArchive={onOpenArchive}
+            onEditBusiness={documentArchiveLevel && onEditBusiness ? editBusiness : undefined}
             onRename={!documentArchiveLevel && inspectedFile.canRename ? onRenameFile : undefined}
             onClose={() => {
               setInspectedFile(null);
@@ -967,6 +1061,10 @@ export default function MemberFileStorageView({
           tabIndex={-1}
         />
 
+        {archiveIntake && canUpload && <input type="file" className="member-file-storage-native-input" ref={cameraRef}
+          accept="image/jpeg,image/png,image/webp" capture="environment" aria-label="Kamera" tabIndex={-1}
+          disabled={uploadBusy} onChange={event => { addFiles(event.target.files); event.target.value = ""; }} />}
+
         {uploading && canUpload ? (
           <form className="member-file-storage-upload" onSubmit={submitUploads} aria-label={archiveIntake ? "Upload-Warteschlange" : "Dateien hochladen"}>
             {archiveIntake && restoredUploads && pendingUploads.length > 0 && <div className="member-file-storage-message" role="status">
@@ -988,7 +1086,9 @@ export default function MemberFileStorageView({
             >
               <span aria-hidden="true">⇧</span>
               <strong>Dateien hier ablegen</strong>
-              <small>oder <button type="button" disabled={uploadBusy} onClick={() => fileInputRef.current?.click()}>Dateien auswählen</button></small>
+              <small>oder <button type="button" disabled={uploadBusy} onClick={() => fileInputRef.current?.click()}>Dateien auswählen</button>
+                {archiveIntake && <> · <button type="button" disabled={uploadBusy} onClick={() => cameraRef.current?.click()}>Foto aufnehmen</button></>}
+              </small>
             </div>
 
             {pendingUploads.length ? (
@@ -1011,11 +1111,17 @@ export default function MemberFileStorageView({
                       />
                     </label>
                     <button type="button" disabled={uploadBusy} onClick={() => removePending(entry.id)} aria-label={`${entry.file.name} entfernen`}>×</button>
+                    {archiveIntake && entry.photo && <ArchivePhotoChoice
+                      entry={entry.id === photoId ? {...entry,photo:{...entry.photo,status:"working"}} : entry}
+                      disabled={uploadBusy}
+                      formatSize={size => formatBytes(size, desktopPreferences?.locale)}
+                      onChoose={usePdf => choosePhotoVariant(entry.id, usePdf)}
+                    />}
 
                   </div>
                 ))}
                 <p>
-                  {documentArchiveLevel ? "Bonni sortiert die Dateien automatisch in passende Ordner ein." : "Die Dateien werden im aktuell geöffneten Ordner gespeichert."}
+                  {documentArchiveLevel ? "Bonni sortiert deine Dateien automatisch. Wenn Bonni Helfer verfügbar ist, prüft er den Inhalt von PDFs und Bildern. Freigaben vergibst du selbst." : "Die Dateien werden im aktuell geöffneten Ordner gespeichert."}
                 </p>
                 {archiveIntake && !uploadQueueWarning && <p role="status">{persistingUploads ? "Dateiauswahl wird für später gespeichert …" : "Dateiauswahl auf diesem Gerät gespeichert."} Nach der Übertragung, beim Verwerfen oder beim Abmelden wird sie entfernt.</p>}
               </div>
@@ -1069,8 +1175,11 @@ export default function MemberFileStorageView({
           <div className={`member-file-storage-archive-intake${dragging ? " is-dragging" : ""}`} aria-label="Dateien zur Dokumentenablage hinzufügen">
             <span className="member-file-storage-archive-intake__icon" aria-hidden="true">⇧</span>
             <strong>Deine Dokumentenablage ist noch leer.</strong>
-            <p>Dateien hier ablegen. Bonni erstellt die passenden Ordner automatisch.</p>
-            <button type="button" onClick={showUpload} disabled={saving}>Dateien hochladen</button>
+            <p>Bonni sortiert deine Dateien automatisch. Kassenbons, Rechnungen und Verträge kannst du anschließend freigeben.</p>
+            <div className="archive-business-actions">
+              <button type="button" onClick={showUpload} disabled={uploadBusy}>Dateien hochladen</button>
+              <button type="button" onClick={() => cameraRef.current?.click()} disabled={uploadBusy}>Foto aufnehmen</button>
+            </div>
           </div>
         ) : (
           <div
@@ -1115,7 +1224,11 @@ export default function MemberFileStorageView({
           ...(onOpenArchive && isSupportedArchive(context.entry) ? [{ id: "open-archive", label: "Mit 7-Zip öffnen", disabled: busyFileId === context.entry.id, action: () => onOpenArchive(context.entry) }] : []),
           { id: "copy", label: "Kopieren", disabled: !canCopyFile(context.entry), action: () => onCopyFile?.(context.entry) },
           { id: "download", label: "Herunterladen", disabled: busyFileId === context.entry.id, action: () => onDownloadFile?.(context.entry) },
-          { id: "submit", label: "Einreichen bei …", disabled: documentArchiveLevel || !documentTargets.length || busyFileId === context.entry.id, action: () => beginSubmission(context.entry) },
+          ...(eligible(context.entry) ? [
+            { id: "business", label: "Dokumentart und Freigabe …", disabled: selectedFileBusy, action: () => editBusiness(context.entry) },
+          ] : [
+            { id: "submit", label: "Einreichen bei …", disabled: documentArchiveLevel || !documentTargets.length || busyFileId === context.entry.id, action: () => beginSubmission(context.entry) },
+          ]),
           { id: "details", label: "Details", action: () => inspectFile(context.entry, context.trigger) },
           ...(!documentArchiveLevel && context.entry.canRename && !searchingActive ? [{ id: "rename", label: "Anzeigenamen ändern …", action: () => inspectFile(context.entry, context.trigger, true) }] : []),
         ] : context.kind === "folder" ? [

@@ -1,8 +1,8 @@
 import path from "node:path";
 
 const CORE_COMPONENTS = new Map([
-  ["system/backend", "@bonni/core-backend-x"],
-  ["system/frontend", "@bonni/core-frontend-x"],
+  ["system/backend", new Set(["core.backend", "@bonni/core-backend-x"])],
+  ["system/frontend", new Set(["core.frontend", "@bonni/core-frontend-x"])],
 ]);
 
 const DATABASE_CONTRACT_ROOTS = [
@@ -77,8 +77,8 @@ export function assertLocalCandidateCompatibility(manifest) {
   const components = new Set();
   for (const [index, component] of manifest.components.entries()) {
     const componentPath = normalizeManifestPath(component?.path, `components[${index}]`);
-    const expectedKey = CORE_COMPONENTS.get(componentPath);
-    if (!expectedKey || component?.key !== expectedKey || component?.mode !== "managed") {
+    const expectedKeys = CORE_COMPONENTS.get(componentPath);
+    if (!expectedKeys?.has(component?.key) || component?.mode !== "managed") {
       throw compatibilityError("LOCAL_CANDIDATE_CORE_ONLY_REQUIRED", component?.path || String(index));
     }
     if (components.has(componentPath)) {
@@ -90,11 +90,19 @@ export function assertLocalCandidateCompatibility(manifest) {
     throw compatibilityError("LOCAL_CANDIDATE_CORE_COMPONENT_SET_INCOMPLETE");
   }
 
+  function coreFile(value, label) {
+    const filePath = normalizeManifestPath(value, label);
+    if (![...components].some((root) => filePath.startsWith(`${root}/`))) {
+      throw compatibilityError("LOCAL_CANDIDATE_CORE_ONLY_REQUIRED", filePath);
+    }
+    return filePath;
+  }
+
   const changedPrismaPaths = [];
   const changedOpsMigrations = [];
   const unsupportedDatabasePaths = [];
   for (const [index, entry] of manifest.files.entries()) {
-    const filePath = normalizeManifestPath(entry?.path, `files[${index}]`);
+    const filePath = coreFile(entry?.path, `files[${index}]`);
     if (MUTABLE_INSTALLATION_ROOTS.some((root) => inside(filePath, root))) {
       throw compatibilityError("LOCAL_CANDIDATE_MUTABLE_PATH_FORBIDDEN", entry.path);
     }
@@ -118,7 +126,7 @@ export function assertLocalCandidateCompatibility(manifest) {
     }
   }
   for (const [index, entry] of manifest.delete.entries()) {
-    const filePath = normalizeManifestPath(entry?.path, `delete[${index}]`);
+    const filePath = coreFile(entry?.path, `delete[${index}]`);
     if (MUTABLE_INSTALLATION_ROOTS.some((root) => inside(filePath, root))) {
       throw compatibilityError("LOCAL_CANDIDATE_MUTABLE_PATH_FORBIDDEN", entry.path);
     }
