@@ -329,11 +329,12 @@ async function loadModule(
       identityCapabilityActive = false;
       coreCapabilitiesDisposed = true;
       let firstError: unknown;
+      const shutdown: Promise<unknown>[] = [];
       for (const runtime of [pdfJobs, customerAccessRuntime, hubRuntime, hubTreeRuntime, hubInventoryRuntime, moduleServicesRuntime, domainMessageRuntime, networkRequestRuntime, twoFactorProviderRuntime]) {
-        try { runtime?.dispose(); }
+        try { shutdown.push(Promise.resolve(runtime?.dispose()).catch(error => { firstError ??= error; })); }
         catch (error) { firstError ??= error; }
       }
-      if (firstError) throw firstError;
+      return Promise.all(shutdown).then(() => { if (firstError) throw firstError; });
     };
     registrationCleanup = normalizeRuntimeModuleCleanup(disposeCoreCapabilities);
     const dataDomain = moduleDatabaseDomain(module.key, manifest);
@@ -505,7 +506,7 @@ async function loadModule(
       // add-on cleanup. A slow disposer must not keep the module remotely
       // reachable or leave message subscriptions/retry timers alive.
       let cleanupError: unknown;
-      try { disposeCoreCapabilities(); }
+      try { await disposeCoreCapabilities(); }
       catch (error) { cleanupError = error; }
       try {
         await moduleCleanup?.();

@@ -6,9 +6,10 @@ import { createPrismaPdfTaskStore } from './prisma-pdf-store.js';
 import { getVerifiedRequestIdentity, getVerifiedRequestSessionAssurance } from '../../platform/auth/request-identity/request-identity-context.js';
 
 type Work = { authorize(): Promise<void>; execute(signal: AbortSignal, authorize: () => Promise<void>): Promise<string> };
-export function createModulePdfJobs(moduleKey: string, database: PrismaClient, redisUrl = process.env.BONNI_REDIS_URL) {
+export function createModulePdfJobs(moduleKey: string, database: PrismaClient, redisUrl = process.env.BONNI_REDIS_URL, transports = { createPdfQueue, startPdfWorker }) {
   if (moduleKey !== 'app.kontorapp') throw new Error('PDF_MODULE_DENIED');
   let active = false, disposed = false;
+  let closing: Promise<void> | undefined;
   const pending = new Map<string, { work: Work; context: ReturnType<typeof AsyncLocalStorage.snapshot>; abort: AbortController;
     done(value: string): void; fail(error: unknown): void; actorId: string; sessionId: string; revision: number }>();
   const store = createPrismaPdfTaskStore(database);
@@ -20,7 +21,7 @@ export function createModulePdfJobs(moduleKey: string, database: PrismaClient, r
       password: decodeURIComponent(url.password), db: Number(url.pathname.slice(1) || 0), connectTimeout: 2000,
       ...(url.protocol === 'rediss:' ? { tls: { servername: url.hostname } } : {}) };
   })() : null;
-  const producer = connection ? createPdfQueue({ ...connection, maxRetriesPerRequest: 1, enableOfflineQueue: false }, store) : null;
+  const producer = connection ? transports.createPdfQueue({ ...connection, maxRetriesPerRequest: 1, enableOfflineQueue: false }, store) : null;
   async function validateSession(actorId: string, sessionId: string, revision: number) {
     assertActive();
     const session = await database.session.findFirst({ where: { id: sessionId, accountId: actorId,
@@ -36,7 +37,7 @@ export function createModulePdfJobs(moduleKey: string, database: PrismaClient, r
     await validateSession(request.actorId, request.sessionId, request.revision);
     await request.context(() => request.work.authorize());
   }
-  const worker = connection ? startPdfWorker({ ...connection, maxRetriesPerRequest: null }, store, {
+  const worker = connection ? transports.startPdfWorker({ ...connection, maxRetriesPerRequest: null }, store, {
     available: id => active && !disposed && pending.has(id),
     authorize: checkSession,
     process: async task => {
@@ -89,9 +90,14 @@ export function createModulePdfJobs(moduleKey: string, database: PrismaClient, r
     }),
     activate() { if (disposed) throw new Error('PDF_MODULE_INACTIVE'); active = true; },
     dispose() {
+      if (closing) return closing;
       disposed = true; active = false; if (timer) clearInterval(timer);
       for (const request of pending.values()) { request.abort.abort(); request.fail(new Error('PDF_MODULE_INACTIVE')); }
-      pending.clear(); void Promise.allSettled([worker?.close(true), producer?.close()]);
+      pending.clear();
+      closing = Promise.allSettled([worker?.close(), producer?.close()]).then(results => {
+        if (results.some(result => result.status === 'rejected')) throw new Error('PDF_SHUTDOWN_FAILED');
+      });
+      return closing;
     },
   };
 }
