@@ -139,7 +139,7 @@ export async function applyDomainPrismaUpgrades(projectRoot, domain, client) {
       const sql = await fs.readFile(path.join(directory, entry.name), "utf8");
       await client.query("BEGIN");
       try {
-        await client.query("SET LOCAL lock_timeout = '10s'");
+        await client.query("SET LOCAL lock_timeout = '1s'");
         await client.query(sql);
         await client.query("COMMIT");
       } catch (error) {

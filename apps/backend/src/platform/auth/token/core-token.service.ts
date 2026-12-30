@@ -1,6 +1,7 @@
 import jwt, { type SignOptions } from "jsonwebtoken";
 import { requireRuntimeSecret } from "../../security/crypto/runtime-secret.js";
-import { assertExpiringJwt, tokenIdentityText, verifyBoundedJwt } from "./jwt-policy.js";
+import { assertExpiringJwt, authenticationTokenSigningSecret, EMERGENCY_ADMIN_TOKEN_AUDIENCE, tokenIdentityText, verifyBoundedJwt } from "./jwt-policy.js";
+import { isEmergencyAdministration } from "../emergency-admin/emergency-auth-context.js";
 
 export type CoreTokenPayload = {
   accountId: string;
@@ -14,13 +15,14 @@ export class CoreTokenService {
   issueToken(payload: CoreTokenPayload) {
     const secret = getJwtSecret();
 
-    return jwt.sign(payload, secret, {
+    return jwt.sign(payload, authenticationTokenSigningSecret(secret), {
       algorithm: "HS256",
       expiresIn: (process.env.JWT_EXPIRES_IN || "8h") as SignOptions["expiresIn"],
+      ...(isEmergencyAdministration() ? { audience: EMERGENCY_ADMIN_TOKEN_AUDIENCE } : {}),
     });
   }
 
-  verifyToken(token: string): CoreTokenPayload {
+  verifyToken(token: string): CoreTokenPayload & { exp: number; aud?: string } {
     const secret = getJwtSecret();
     const payload = verifyBoundedJwt(token, secret);
     if (
@@ -33,7 +35,7 @@ export class CoreTokenService {
       || Number(payload.credentialRevision) < 0
     ) throw new Error("INVALID_TOKEN_SESSION_OR_CREDENTIAL_REVISION");
     assertExpiringJwt(payload);
-    return payload as CoreTokenPayload;
+    return payload as CoreTokenPayload & { exp: number; aud?: string };
   }
 }
 

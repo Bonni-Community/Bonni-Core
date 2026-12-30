@@ -424,10 +424,18 @@ function cancelledStartResult(reason: string, spawned = false) {
   };
 }
 
+export function legacyEmergencyProcessAllowed(environment: NodeJS.ProcessEnv = process.env) {
+  const profile=environment.BONNI_UPDATE_DEPLOYMENT_PROFILE;
+  if(profile===undefined)return true;
+  if(profile==='core-x-managed/v1')return false;
+  throw Object.assign(new Error('UPDATE_DEPLOYMENT_PROFILE_UNSUPPORTED'),{code:'UPDATE_DEPLOYMENT_PROFILE_UNSUPPORTED'});
+}
+
 async function startEmergencyBackendLocked(
   reason: string,
   startGeneration: number,
 ) {
+  if(!legacyEmergencyProcessAllowed())return {...cancelledStartResult(reason),reason:'EMERGENCY_MANAGED_BY_RUNNER'};
   const cancelled = () => localShutdownHold || lifecycleGeneration !== startGeneration;
   if (cancelled()) return cancelledStartResult(reason);
   const config = await readEmergencyControlConfig();
@@ -471,6 +479,10 @@ async function startEmergencyBackendLocked(
     SYSTEM_SLOT_ROLE: "emergency",
     SYSTEM_RUNTIME_SOURCE: "json",
     LOCAL_AUTH_BIND: config.bind,
+    // Separate bounded authentication capability. Never replace the ordinary
+    // read-only/domain URLs with these credentials in the child process.
+    BONNI_EMERGENCY_AUTH_DATABASE_URL: process.env.BONNI_EMERGENCY_AUTH_DATABASE_URL,
+    BONNI_EMERGENCY_AUTH_DATABASE_URL_FILE: process.env.BONNI_EMERGENCY_AUTH_DATABASE_URL_FILE,
   };
 
   if (cancelled()) return cancelledStartResult(reason);
@@ -550,6 +562,7 @@ async function startEmergencyBackendLocked(
 }
 
 export function startEmergencyBackend(reason = "manual") {
+  if(!legacyEmergencyProcessAllowed())return Promise.resolve({...cancelledStartResult(reason),reason:'EMERGENCY_MANAGED_BY_RUNNER'});
   const startGeneration = lifecycleGeneration;
   return withEmergencyLifecycleLock(
     () => startEmergencyBackendLocked(reason, startGeneration),
@@ -868,6 +881,7 @@ export function stopEmergencyBackend(
 }
 
 export function restartEmergencyBackend(reason = "manual") {
+  if(!legacyEmergencyProcessAllowed())return Promise.resolve({...cancelledStartResult(reason),reason:'EMERGENCY_MANAGED_BY_RUNNER'});
   const restartGeneration = ++lifecycleGeneration;
   clearEmergencyAutoStartSchedule();
   return withEmergencyLifecycleLock(async () => {
@@ -888,6 +902,7 @@ async function scheduleEmergencyAutoStartLocked(
   reason: string,
   scheduleGeneration: number,
 ) {
+  if(!legacyEmergencyProcessAllowed())return {scheduled:false,reason:'EMERGENCY_MANAGED_BY_RUNNER'};
   const cancelled = () => localShutdownHold || lifecycleGeneration !== scheduleGeneration;
   if (cancelled()) {
     return { scheduled: false, reason: "LIFECYCLE_STOP_PENDING" };
@@ -925,7 +940,7 @@ async function scheduleEmergencyAutoStartLocked(
   scheduledAutoStart = setTimeout(() => {
     scheduledAutoStart = null;
     autoStartScheduledFor = null;
-    if (cancelled()) return;
+    if (cancelled() || !legacyEmergencyProcessAllowed()) return;
     void startEmergencyBackend(`auto:${reason}`).catch((error) => {
       logger.error("Emergency-Autostart fehlgeschlagen", {
         module: "emergency-control",
@@ -944,6 +959,7 @@ async function scheduleEmergencyAutoStartLocked(
 }
 
 export function scheduleEmergencyAutoStart(reason = "active-started") {
+  if(!legacyEmergencyProcessAllowed()){clearEmergencyAutoStartSchedule();return Promise.resolve({scheduled:false,reason:'EMERGENCY_MANAGED_BY_RUNNER'});}
   const scheduleGeneration = lifecycleGeneration;
   return withEmergencyLifecycleLock(
     () => scheduleEmergencyAutoStartLocked(reason, scheduleGeneration),

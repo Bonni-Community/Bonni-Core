@@ -1,0 +1,30 @@
+[
+  {
+    "directory": "apps/frontend",
+    "trackedFiles": 414,
+    "byteIdentical": true,
+    "namedFileSha256": "dbb6ee6e76c8f5bee1fc7273e86a2d66a26d9b5b5746b7fd39b66c7482cd7d43",
+    "baseline": "a9cd85fcf47b151695d08e358d96cc529562d236"
+  },
+  {
+    "directory": "migration/typescript",
+    "trackedFiles": 1727,
+    "byteIdentical": true,
+    "namedFileSha256": "b3e3c143ea0900d36b6e0c396a99f26bf75e84470d6ecf4fb0263b4567dca6ad",
+    "baseline": "a9cd85fcf47b151695d08e358d96cc529562d236"
+  },
+  {
+    "directory": "packages/contracts",
+    "trackedFiles": 4,
+    "byteIdentical": true,
+    "namedFileSha256": "ae3f61b48cfacccaf94f760c1ed40610567c01727cd2d5b1fea58263f4c8440d",
+    "baseline": "a9cd85fcf47b151695d08e358d96cc529562d236"
+  },
+  {
+    "directory": "packages/sdk",
+    "trackedFiles": 4,
+    "byteIdentical": true,
+    "namedFileSha256": "17bf0cf365013a9afb70de903f204aa8f40023f19f5646491affcf274e8800db",
+    "baseline": "a9cd85fcf47b151695d08e358d96cc529562d236"
+  }
+]

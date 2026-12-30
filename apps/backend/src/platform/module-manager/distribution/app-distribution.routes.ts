@@ -8,9 +8,6 @@ import {compareModuleVersions} from '../compatibility/module-version.js';
 import {planWithHub} from '../install/module-install.service.js';
 import {getProductRoot,getRuntimeStateRoot} from '../../../system/boot/run-system/run-system.paths.js';
 import {resolveBonniProjectRoot} from '../project-root.js';
-import {isGourmetDatabase} from '../compatibility/gourmet-compatibility.js';
-import {isHubDatabase} from '../compatibility/hub-database.js';
-import {loadModuleRpcContract} from '../manifests/module-rpc-contract.js';
 import {parseStaticTypeScriptManifest} from '../manifests/static-manifest-parser.js';
 import {findModuleManifest,listModuleManifests} from '../manifests/index.js';
 import {listInstalledModulesStrict} from '../registry/index.js';
@@ -20,15 +17,12 @@ import {installModulePackage,activateModulePackage,deactivateModulePackage} from
 import {assembleModulePrisma} from '../install/prisma-assembly.service.js';
 import {deactivateRuntimeModule} from '../loader/index.js';
 import {createSystemBackup} from '../../../system/routes/control-api/backup/backup.service.js';
+import {prepareModuleInstallationProvenance,authorizeModuleStagedInstallation} from '../security/module-execution-policy.js';
+import {prepareFirstPartyExecutionImage} from '../security/first-party-execution-image.js';
 
 const backendRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../../..');
 const appIdError=(code:string)=>Object.assign(new Error(code),{code});
 const messages:Record<string,string>={
-  APP_DUPLICATE_INSTALLATION:'Gourmet liegt in mehreren Installationsordnern. Vor dem Update die aktiven Paketpfade prüfen.',
-  APP_DATABASE_DECLARATION_INVALID:'Die Datenbankfreigabe des Pakets passt nicht zur Anwendung.',
-  GOURMET_ISOLATED_ROUTING_SETUP_REQUIRED:'Bitte die isolierte Gourmet-Datenbankverbindung für alle Datenbankziele prüfen.',
-  GOURMET_EXISTING_ROLES_REQUIRE_ROUTING:'Gourmet-Datenbankrollen sind schon vorhanden. Zuerst die vorhandene Verbindung wiederherstellen.',
-  GOURMET_EXISTING_SCHEMA_REQUIRES_ROUTING:'Gourmet-Daten sind vorhanden. Bitte die Verbindung zur bisherigen Datenbank wiederherstellen.',
   APP_DATABASE_MIGRATION_REQUIRED:'Die vorhandene App-Datenbank benötigt eine passende Migration. Bestehende Daten werden nicht überschrieben.',
   APP_DEV_CONFIRMATION_REQUIRED:'Bitte den Hinweis zur Entwicklungsversion bestätigen.',
   APP_DATABASE_PREPARATION_REQUIRED:'Dieser Core enthält die benötigten App-Datenbankmodelle noch nicht. Es wurde nichts installiert. Der Core muss zuerst für diese App vorbereitet werden.',
@@ -64,12 +58,6 @@ async function readCheckedModule(checked:any) {
   if(typeof identity!=='string'||identity.toLowerCase()!==checked.manifest.directory
     ||module.key!==key||module.kind!==kind||module.version!==checked.manifest.version
     ||checked.moduleKey!==undefined&&checked.moduleKey!==key)throw appIdError('APP_MODULE_MANIFEST_MISMATCH');
-  // Use the verified payload and the same bounded parser as runtime discovery.
-  if((key==='app.stueberlapp'||key==='addon.gourmet') && typeof module.frontend?.rpcContract==='string'){
-    const contractPath=module.frontend.rpcContract;
-    module.frontend={...module.frontend,rpcContractPath:contractPath,
-      rpcContract:await loadModuleRpcContract({packageRoot:checked.appRoot,moduleId:key,contractPath})};
-  }
   return module;
 }
 async function readCompatibilityContext() {
@@ -93,11 +81,8 @@ async function preflight(checked:any,backupDatabaseUrl?:string) {
   const compatibility=planWithHub(module,installedModules,manifests,true);
   if(!compatibility.ok)throw Object.assign(appIdError('MODULE_INCOMPATIBLE'),{compatibility});
   const database=module.metadata?.database;
-  if(key==='addon.hub'&&!isHubDatabase(module))throw appIdError('APP_DATABASE_DECLARATION_INVALID');
   if(database?.mode==='scoped-v1') {
-    const app=module.kind==='app'&&((key==='app.stueberlapp'&&database.domain==='stueberl')||(key==='app.kontorapp'&&database.domain==='kontor'));
-    if(!Array.isArray(database.delegates)||!database.delegates.length
-       ||(!app&&!isGourmetDatabase(module)&&!isHubDatabase(module)))throw appIdError('APP_DATABASE_DECLARATION_INVALID');
+    if(module.kind!=='app'||(key!=='app.stueberlapp'&&(key!=='app.kontorapp'||database.domain!=='kontor'))||!Array.isArray(database.delegates)||!database.delegates.length)throw appIdError('APP_DATABASE_DECLARATION_INVALID');
   } else if(database?.mode!=='none')throw appIdError('APP_DATABASE_DECLARATION_INVALID');
   const db:any=getPrismaClient();
   const before=await db.installedModule.findUnique({where:{key}});
@@ -120,34 +105,33 @@ async function rollback(_checked:any,context:any) {
     }
   } else {
     const row=await db.installedModule.findUnique({where:{key:context.key}});
-    const kindDirectory=context.key==='addon.gourmet'?'addon':checkedModuleKind(_checked)==='addon'?'add-on':'app';
+    const kindDirectory=checkedModuleKind(_checked)==='addon'?'add-on':'app';
     await fs.rm(path.join(resolveBonniProjectRoot(),'backend/prisma/domains/assembled',kindDirectory,_checked.manifest.directory),{recursive:true,force:true});
     if(row){await db.moduleInstallEvent.deleteMany({where:{moduleId:row.id}});await db.installedModule.delete({where:{key:context.key}});}
   }
 }
 let servicePromise:Promise<any>|null=null;
 /** Internal operator adapter. HTTP routes never accept maintenance credentials. */
-export async function createCoreAppInstaller(options:{backupDatabaseUrl?:string,prepareDatabase?:(checked:{appRoot:string,moduleKind?:'app'|'addon',manifest:{appId?:string,addonId?:string}},context:{database:{delegates:string[]},manifest:Parameters<typeof prepareInstalledAppDatabase>[3]})=>Promise<unknown>}={}) {
+export async function createCoreAppInstaller(options:{backupDatabaseUrl?:string,prepareDatabase?:(checked:{appRoot:string,manifest:{appId:string}},context:{database:{delegates:string[]},manifest:Parameters<typeof prepareInstalledAppDatabase>[3]})=>Promise<unknown>}={}) {
     const module=await import(pathToFileURL(path.join(backendRoot,'scripts/apps/app-installer.mjs')).href);
     return module.createAppInstaller({productRoot:getProductRoot(),systemRoot:resolveBonniProjectRoot(),backendRoot,trustRoot:path.dirname(backendRoot),stateRoot:getRuntimeStateRoot(),preflight:(checked:Parameters<typeof preflight>[0])=>preflight(checked,options.backupDatabaseUrl),rollback,createLocalAppDescriber,
+      prepareProvenance:prepareModuleInstallationProvenance,
       getInstalled:async()=>{const db:any=getPrismaClient();return db.installedModule.findMany({where:{OR:[{key:{startsWith:'app.'}},{key:{startsWith:'addon.'}}]},select:{key:true,version:true}});},
-      beforeReplace:async(_checked:any,context:any)=>{if(context.before?.status==='ENABLED') {
+      beforeReplace:async(_checked:any,context:any)=>{
+      const approval=await authorizeModuleStagedInstallation(_checked);
+      const image=approval.execution==='first-party'?await prepareFirstPartyExecutionImage(approval):null;
+      if(context.before?.status==='ENABLED') {
         const result=await deactivateModulePackage(context.key);if(!result.ok)throw appIdError('APP_DEACTIVATION_FAILED');
       }
-      if(context.database?.mode==='scoped-v1' && (checkedModuleKind(_checked)==='app'||isGourmetDatabase(context.manifest)||isHubDatabase(context.manifest))) {
-        const id=checkedModuleKind(_checked)==='addon'?_checked.manifest.addonId:_checked.manifest.appId;
-        if(options.prepareDatabase)await options.prepareDatabase(_checked,context);
-        else {
-          // Existing x modules may carry the fingerprinted declarative migration.
-          const declared=context.key==='app.stueberlapp'&&context.database.schemaUpgrade
-            &&!(await fs.stat(path.join(_checked.appRoot,'APP-DATABASE.json')).catch((e:any)=>{if(e.code!=='ENOENT')throw e;return null;}));
-          if(declared)await ensureAppDatabaseRuntime(_checked.appRoot,context.key,context.manifest,true);
-          else await prepareInstalledAppDatabase(_checked.appRoot,id,context.database.delegates,context.manifest);
-        }
+      if(checkedModuleKind(_checked)==='app'&&context.database?.mode==='scoped-v1') {
+        if(!image)throw appIdError('APP_DATABASE_DOMAIN_DENIED');
+        if(options.prepareDatabase)await options.prepareDatabase({..._checked,appRoot:image.packageRoot},context);
+        else await prepareInstalledAppDatabase(image,_checked.manifest.appId,context.database.delegates,context.manifest);
       }
       },
       install:async(_checked:any,context:any)=>{
-        await ensureAppDatabaseRuntime(_checked.appRoot,context.key,context.manifest,true);
+        const approval=await authorizeModuleStagedInstallation(_checked);
+        if(approval.execution==='first-party')await ensureAppDatabaseRuntime(await prepareFirstPartyExecutionImage(approval),context.key,context.manifest,true);
         const result=await installModulePackage(context.key);if(!result.ok)return result;
         const activated=await activateModulePackage(context.key);
         return {...activated,backup:context.backup};

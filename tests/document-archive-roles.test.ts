@@ -48,6 +48,27 @@ test('Personal archive membership is private even with a general folder grant',a
   assert.deepEqual(await visibleArchiveSources(client,owner,[ordinary,source]),[ordinary,source]);
 });
 
+test('business inbox cursor binds a finite timestamp and exact row id before issuing its query', async () => {
+  const { client, access } = fixture();
+  const queries: unknown[] = [];
+  Object.defineProperty(client.systemSetting, 'findMany', {
+    value: async (input: unknown) => { queries.push(input); return []; },
+  });
+  const stamp = new Date(1700000000123);
+  assert.deepEqual(await access.inbox('stueberl', '1700000000123_row-id'), { ok: true, documents: [], next: null });
+  assert.deepEqual(queries[0], {
+    where: {
+      key: { startsWith: 'personal-document-access:' }, value: { path: ['stueberl'], equals: true },
+      OR: [{ updatedAt: { lt: stamp } }, { updatedAt: stamp, id: { lt: 'row-id' } }],
+    },
+    orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }], take: 51,
+  });
+  for (const cursor of ['', '1700000000123_', '1700000000123_row/id', '1234567890123456_row-id']) {
+    await assert.rejects(access.inbox('stueberl', cursor), status(400));
+  }
+  assert.equal(queries.length, 1, 'Invalid cursors must fail before touching the database.');
+});
+
 test('Grants never copy file contents, and both roles can be revoked independently',async()=>{
   const {client,access,audit,values,membershipKey}=fixture();
   assert.equal((await listBusiness(owner,[id],client)).size,0);

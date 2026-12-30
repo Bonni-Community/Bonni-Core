@@ -11,6 +11,8 @@ import {
 } from "../../src/system/update-runner/index.mjs";
 import { loadTrustedReleaseKeys } from "../../src/system/update-runner/trusted-keys.mjs";
 import { bootGateTerminalIsSafe } from "./boot-gate-policy.mjs";
+import {createDockerRestoreBridge} from '../../src/system/update-runner/restore-bridge.mjs';
+import {parseAppRealtimeAdmissionCommand} from '../../scripts/backup/app-realtime-maintenance-command.mjs';
 
 function positiveNumber(value, fallback) {
   const parsed = Number(value);
@@ -70,6 +72,7 @@ async function createRunner(env = process.env) {
     activeEnvironmentFile: config.activeEnvironmentPath,
     cwd: path.dirname(config.composeFile),
     commandTimeoutMs: positiveNumber(env.BONNI_UPDATE_DOCKER_TIMEOUT_MS, 30 * 60_000),
+    healthUrl: config.healthUrl,
   });
   config.project = await discoverComposeProject({
     docker,
@@ -82,6 +85,7 @@ async function createRunner(env = process.env) {
     docker,
     trustedKeys: await loadTrustedReleaseKeys(env, config.projectRoot),
     requestSecret: await requestSecret(env, config),
+    restoreBridge:createDockerRestoreBridge(),
   });
 }
 
@@ -102,9 +106,12 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
 
 try {
   const runner = await createRunner();
+  const realtimeAdmission = parseAppRealtimeAdmissionCommand(process.argv.slice(2));
   const once = process.argv.includes("--once");
   const bootGate = process.argv.includes("--boot-gate");
   const runtimeDeactivationGate = process.argv.includes("--runtime-deactivation-gate");
+  const provisionEmergency = process.argv.includes('--provision-emergency');
+  if(provisionEmergency&&(process.argv.length!==3||runner.config.deploymentProfile!=='core-x-managed/v1'))throw new Error('EMERGENCY_INITIAL_PROVISION_ARGUMENTS_INVALID');
   const transportGateArguments = process.argv
     .slice(2)
     .filter((value) => value.startsWith("--network-transport-gate="));
@@ -126,13 +133,25 @@ try {
     throw new Error("--boot-gate erfordert BONNI_UPDATE_BOOT_RECOVERY=true.");
   }
   const pollMs = positiveNumber(process.env.BONNI_UPDATE_RUNNER_POLL_MS, 2_000);
-  if (runtimeDeactivationGate) {
+  if (realtimeAdmission) {
+    await runner.initialize();
+    if(!await runner.acquireLock())throw new Error('RESTORE_DOCKER_RUNNER_BUSY');
+    try { console.info(JSON.stringify(await runner.restoreBridge.admitRealtime(runner,realtimeAdmission.operationId))); }
+    finally { await runner.releaseLock(); }
+  } else if (provisionEmergency) {
+    await runner.initialize();if(!await runner.acquireLock())throw new Error('RESTORE_DOCKER_RUNNER_BUSY');
+    try {console.info(JSON.stringify(await runner.restoreBridge.provisionInitialEmergency(runner)));}
+    finally {await runner.releaseLock();}
+  } else if (runtimeDeactivationGate) {
     await runner.assertRuntimeDeactivationSafe();
   } else if (transportGate) {
     await runner.initialize();
     if (transportGate === "close") {
       await runner.closeNetworkTransport("runtime-boot-preflight");
     } else {
+      // Reconcile data/update journals under the existing runner lock before
+      // any explicit network-open path can expose a normal application.
+      for(;;){const result=await runner.processNext();if(!bootGateTerminalIsSafe(result))throw new Error('RESTORE_OR_UPDATE_RECOVERY_REQUIRED');if(result.processed===false)break;}
       await runner.openNetworkTransport("runtime-boot-confirmed");
     }
   } else if (bootGate) {

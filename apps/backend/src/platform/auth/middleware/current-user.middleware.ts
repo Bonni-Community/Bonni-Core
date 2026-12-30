@@ -69,6 +69,7 @@ type CurrentUserMiddlewareDependencies = {
     sessionId: string;
     source?: string;
     credentialRevision: number;
+    exp?: number;
   };
   findAccount: (accountId: string) => Promise<ResolvedCurrentUserAccount | null>;
   findSession: (
@@ -102,13 +103,14 @@ function sessionAssurance(
     sessionId: session.id,
     accountId: account.id,
     credentialRevision: session.credentialRevision,
+    ...(session.tokenHash ? {tokenHash:session.tokenHash} : {}),
     mfaVerifiedAt: verifiedAt,
     mfaProviderId: verifiedAt ? String(session.mfaProviderId).trim().toLowerCase() : null,
     mfaMethod: verifiedAt ? String(session.mfaMethod || "").trim().toUpperCase() || null : null,
   };
 }
 
-function requestIdentity(account: ResolvedCurrentUserAccount): RequestIdentity {
+export function requestIdentity(account: ResolvedCurrentUserAccount): RequestIdentity {
   const roles = unique(account.roles.map((entry) => entry.role.key));
   const permissions = unique(account.roles.flatMap((entry) => (
     entry.role.permissions.map((rolePermission) => rolePermission.permission.key)
@@ -180,7 +182,8 @@ export function createCurrentUserMiddleware(dependencies: CurrentUserMiddlewareD
             : account;
           if (account.type !== "TERMINAL" || scopedAccount.roles.length) {
             identity = requestIdentity(scopedAccount);
-            assurance = sessionAssurance(scopedAccount, session);
+            assurance = { ...sessionAssurance(scopedAccount, session),
+              ...(Number.isSafeInteger(payload.exp) ? { expiresAt: new Date(payload.exp! * 1000).toISOString() } : {}) };
           }
         }
       } catch (error) {
@@ -215,7 +218,7 @@ export function createCurrentUserMiddleware(dependencies: CurrentUserMiddlewareD
   };
 }
 
-export const currentUserMiddleware = createCurrentUserMiddleware({
+const currentUserDependencies: CurrentUserMiddlewareDependencies = {
   verifyToken: (token) => coreTokenService.verifyToken(token),
   findAccount: (accountId) => getServerPrismaClient("core").account.findUnique({
     where: { id: accountId },
@@ -269,4 +272,24 @@ export const currentUserMiddleware = createCurrentUserMiddleware({
     },
   }),
   warn: (message, error) => console.warn(message, error),
-});
+};
+
+export const currentUserMiddleware = createCurrentUserMiddleware(currentUserDependencies);
+
+/** Core-internal fresh authority check; no token or request supplied privilege is accepted. */
+export async function reloadVerifiedRequestSession(assurance: RequestSessionAssurance): Promise<RequestIdentity> {
+  const [account, session] = await Promise.all([
+    currentUserDependencies.findAccount(assurance.accountId),
+    currentUserDependencies.findSession(assurance.sessionId, assurance.accountId),
+  ]);
+  if (!account?.isActive || account.passwordRecoveryLockedAt || account.type === "SERVICE"
+    || account.credentialRevision !== assurance.credentialRevision || !session || session.endedAt
+    || session.accountId !== account.id || session.credentialRevision !== account.credentialRevision
+    || !session.tokenHash || session.tokenHash !== assurance.tokenHash || !/^[a-f0-9]{64}$/.test(session.tokenHash)
+    || !assurance.expiresAt || !(Date.parse(assurance.expiresAt) > Date.now())) {
+    throw Object.assign(new Error("CAPTURE_SESSION_REVOKED"), { code: "CAPTURE_SESSION_REVOKED", statusCode: 403 });
+  }
+  const scoped = account.type === "TERMINAL" ? scopeTerminalAccount(account, await listModuleManifests()) : account;
+  if (account.type === "TERMINAL" && !scoped.roles.length) throw Object.assign(new Error("CAPTURE_SESSION_REVOKED"), { statusCode: 403 });
+  return requestIdentity(scoped);
+}

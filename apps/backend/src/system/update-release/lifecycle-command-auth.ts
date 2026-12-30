@@ -6,12 +6,16 @@ export type DeploymentFinalizeCommand = {
   schemaVersion: 1;
   commandId: string;
   action: "finalize";
+  backupId?: never;
   holdId: string;
   generation: number;
   issuedAt: string;
   expiresAt: string;
   nonce: string;
 };
+
+export type DeploymentRollbackCommand = Omit<DeploymentFinalizeCommand, "action" | "backupId"> & { action: "rollback"; backupId: string; moduleVersions: Array<{key:string;version:string;enabled:boolean;runtime:"backend"|"frontend-only"|"disabled"}> };
+export type DeploymentLifecycleCommand = DeploymentFinalizeCommand | DeploymentRollbackCommand;
 
 function canonicalJson(value: unknown): string {
   if (value === null || typeof value === "boolean" || typeof value === "string") return JSON.stringify(value);
@@ -30,11 +34,11 @@ function canonicalJson(value: unknown): string {
   throw new Error(`UNSUPPORTED_LIFECYCLE_CANONICAL_JSON_TYPE:${typeof value}`);
 }
 
-export function canonicalLifecycleCommand(command: DeploymentFinalizeCommand) {
+export function canonicalLifecycleCommand(command: DeploymentLifecycleCommand) {
   return Buffer.from(`${DEPLOYMENT_LIFECYCLE_AUTH_DOMAIN}\n${canonicalJson(command)}\n`, "utf8");
 }
 
-export function signLifecycleCommand(command: DeploymentFinalizeCommand, secret: Buffer) {
+export function signLifecycleCommand(command: DeploymentLifecycleCommand, secret: Buffer) {
   if (!Buffer.isBuffer(secret) || secret.length < 32) throw new Error("UPDATE_REQUEST_SECRET_TOO_SHORT");
   const value = crypto.createHmac("sha256", secret)
     .update(canonicalLifecycleCommand(command))

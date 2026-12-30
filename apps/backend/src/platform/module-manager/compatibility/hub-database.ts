@@ -15,3 +15,4 @@ export function isHubDatabase(module: ModuleManifestSummary): boolean {
     && [...data.delegates].sort().every((name, index) => name === HUB_DATABASE_DELEGATES[index])
     && !data.coreDelegates?.length && !data.appDelegates?.length;
 }
+

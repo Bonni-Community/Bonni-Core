@@ -1,0 +1,121 @@
+✖ successful module unload revokes customer access before awaiting slow app cleanup (58.432699ms)
+✖ failed database scope setup still disposes every previously staged Core port (15.960815ms)
+✖ retained identity port is inactive immediately after module unload (9.301198ms)
+✔ customer capabilities expire when the individual request completes (5.125497ms)
+✔ a rejected customer callback expires retained asynchronous work too (0.728417ms)
+✔ customer identity and rental are fixed before asynchronous identity validation (0.813904ms)
+✔ an in-flight dispatch skips a module disabled while another route awaits (330.427339ms)
+✔ an in-flight dispatch skips a module replaced while another route awaits (31.731731ms)
+✔ Capture outbox BIGINT revisions and existing quoted JSONB defaults are valid declarative columns (2.177318ms)
+✔ BIGINT remains an exact builtin type and must match its catalog type (1.056787ms)
+✔ BIGINT does not permit SQL expressions, casts, comments or statements in a default (0.336722ms)
+✔ BIGINT support cannot target Core schemas or bypass exact CREATE TABLE reconstruction (0.304123ms)
+✔ lowercase PostgreSQL catalog index names accept their canonical unquoted spelling (0.612854ms)
+✔ catalog spelling support cannot change the index identity or executable index DDL (0.492595ms)
+✔ existing UUID fields are accepted by the constrained schema contract (1.517013ms)
+✔ UUID support does not allow injected SQL (1.676551ms)
+✔ app schema contracts still cannot target Core data (0.719673ms)
+✔ host archive bridge requires a verified matching personal actor and a live declared provider (6.794997ms)
+✔ host archive bridge bounds provider output before copying it into Core (1.108924ms)
+✔ 7-Zip is optional per actor and absence blocks work before source bytes are read (1.272298ms)
+✔ inspection returns bounded safe paths and no source storage data (0.888175ms)
+✔ extract imports selected members including empty files, and retries skip confirmed uploads (0.98509ms)
+✔ partial failure retains the exact pending member and the same operation resumes without duplicates (0.625163ms)
+✔ a slow archive returns resumable pending members before starting more worker calls (0.376121ms)
+✔ copy rights and selected member validation run before any imports (0.26139ms)
+✔ actual archive routes authenticate first, reject client destinations, and preserve partial response envelopes (113.332167ms)
+✔ only an internal extraction option enables empty document intake; normal upload remains rejected (1.16573ms)
+✔ Barcode, Beleg und Führerschein sind getrennte Signale (15.942435ms)
+✔ Zeilen zählen ab 1, Bilder und Klartext sind keine zulässigen Merkmale (40.778016ms)
+✔ Nur angemeldete Aufrufe aktiver anfragender Module erreichen den Helfer (55.957484ms)
+✔ real PostgreSQL stores opaque grants and fresh Core account/session/role/tenant changes revoke them (2143.542419ms)
+✔ native external-writer gate preserves legacy operations and is sticky after native configuration disappears (33.321873ms)
+✔ actual backup, restore, full sync and route-changing entrypoints reject before work for configured native Capture (259.70402ms)
+✔ opaque grants require real Core-minted context and bind origin, durable row, actor, tenant and expiry (36.094029ms)
+✖ every accept, read and commit rereads current authority and revocation has no stale identity fallback (7.229275ms)
+✔ durable storage failure refuses issuance, released references and a restarted generation cannot authorize (0.724812ms)
+✔ public-web callback uses only the URL from the exact original authorized web input (0.876768ms)
+✔ service callback derives the sole reviewed target and unchanged OCR text from the original Kontor call (0.957929ms)
+✔ a configured native Capture bridge requires database-less opt-in and never grants another module the port (0.457162ms)
+﹣ private callback socket validates both sides, rejects privilege fields and token confusion, and closes on revocation (15.807533ms) # Execution environment forbids AF_UNIX bind; Linux callback socket acceptance remains open.
+✔ paired callback streams exercise strict request/result validation, authentication and revocation without a listener (4.142821ms)
+✔ callback intake reserves before body parsing, bounds aggregate work and holds active reservations through disconnect (1.678474ms)
+✔ release or expiry during an awaited tenant check revokes authorization before callback side effects (1.056105ms)
+✔ Lokale Länderdaten prüfen IPv4, IPv6, private Adressen und fehlende Zuordnung (31.889356ms)
+✔ Fünf Fehler begrenzen nur Konto und IP. Die Frist verlängert sich durch Abweisung nicht. (6.952703ms)
+✔ Erfolgreiche Anmeldung und Systemfehler lösen keine Anmeldesperre aus (3.072323ms)
+✔ Eine Herkunft mit vielen wechselnden Konten wird kurz gebremst (3.925677ms)
+✔ Länderspitze meldet nur Abweichung. Erst eigene Fehlversuche begrenzen eine einzelne Herkunft. (4.365052ms)
+✔ Keine geografische Bewertung ohne Lernwerte, bei bekannter Herkunft oder langsamer Folge (3.524468ms)
+ℹ tests 49
+ℹ suites 0
+ℹ pass 44
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 3123.786991
+
+✖ failing tests:
+
+test at apps/backend/tests/core-loader-review03.test.mjs:33:1
+✖ successful module unload revokes customer access before awaiting slow app cleanup (58.432699ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'error' !== 'loaded'
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/e71bd231c6bd/bonni-core-x-base/apps/backend/tests/core-loader-review03.test.mjs:35:10)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'error',
+    expected: 'loaded',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at apps/backend/tests/core-loader-review03.test.mjs:40:1
+✖ failed database scope setup still disposes every previously staged Core port (15.960815ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /database scope failed/. Input:
+  
+  'isCaptureNativeBridge is not defined'
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/e71bd231c6bd/bonni-core-x-base/apps/backend/tests/core-loader-review03.test.mjs:41:123)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'isCaptureNativeBridge is not defined',
+    expected: /database scope failed/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at apps/backend/tests/core-loader-review03.test.mjs:43:1
+✖ retained identity port is inactive immediately after module unload (9.301198ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'error' !== 'loaded'
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/e71bd231c6bd/bonni-core-x-base/apps/backend/tests/core-loader-review03.test.mjs:44:37)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'error',
+    expected: 'loaded',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/capture-processing-authority.test.ts:1:5660
+✖ every accept, read and commit rereads current authority and revocation has no stale identity fallback (7.229275ms)
+  TypeError [ERR_AMBIGUOUS_ARGUMENT]: The "error/message" argument is ambiguous. The error message "maintenance" is identical to the message.
+      at expectsError (node:assert:662:15)
+      at strict.rejects (node:assert:769:3)
+      at async TestContext.<anonymous> (/workspace/scratch/e71bd231c6bd/bonni-core-x-base/tests/capture-processing-authority.test.ts:92:5)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    code: 'ERR_AMBIGUOUS_ARGUMENT'
+  }

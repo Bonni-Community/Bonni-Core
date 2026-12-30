@@ -1,0 +1,26 @@
+✔ FirstParty frontend commits with routes after authorization, preparation and registration (14.664952ms)
+✔ FirstParty hub failure leaves no previous or new frontend grant (4.763743ms)
+✔ FirstParty database failure leaves no previous or new frontend grant (2.685795ms)
+✔ FirstParty recheck failure leaves no previous or new frontend grant (2.177479ms)
+✔ FirstParty register failure leaves no previous or new frontend grant (4.029037ms)
+✔ FirstParty activation failure leaves no previous or new frontend grant (3.717889ms)
+✔ FirstParty publish failure leaves no previous or new frontend grant (3.478538ms)
+✔ discovery failure revokes an old grant before manifest IO (2.369548ms)
+✔ late cancellation never renews the previous live-file grant (3.053348ms)
+✔ frontend-only FirstParty packages publish after successful authorization (2.371911ms)
+✔ old runtime cleanup cannot revoke a newer separately published frontend generation (3.150865ms)
+✔ cancellation during database preparation stops reauthorization, import and registration (1.875875ms)
+✔ FirstParty module cleanup rejects with undefined and retains the restart fence (2.708048ms)
+✔ FirstParty module cleanup rejects with null and retains the restart fence (2.263739ms)
+✔ FirstParty module cleanup rejects with false and retains the restart fence (2.462478ms)
+✔ FirstParty port cleanup rejects with undefined and retains the restart fence (2.752795ms)
+✔ FirstParty port cleanup rejects with null and retains the restart fence (3.169262ms)
+✔ FirstParty port cleanup rejects with false and retains the restart fence (3.107619ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2398.702714

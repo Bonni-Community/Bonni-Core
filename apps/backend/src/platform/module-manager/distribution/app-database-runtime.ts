@@ -1,4 +1,4 @@
-import { migrateGourmetDatabase } from './gourmet-database.js';
+import {migrateGourmetDatabase} from './gourmet-database.js';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {existsSync} from 'node:fs';
@@ -12,9 +12,11 @@ import {getDatabaseWriteOrder,getDatabaseTargetConnectionString} from '../../../
 import {getActiveDatabaseRole} from '../../../core/database/database-context.js';
 import {dataDomainForModule} from '../../../core/database/data-domains.js';
 import {env} from '../../../core/config/env.js';
+import {assertFirstPartyExecutionImage,type FirstPartyExecutionImage} from '../security/first-party-execution-image.js';
+import {readDeclaredAppUpgrade,applyDeclaredAppUpgrade} from './app-schema-runtime-upgrade.js';
 import {isHubDatabase} from '../compatibility/hub-database.js';
 const backendRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../../..');
-const loaded=new Map<string,{hash:string,domain:ReturnType<typeof moduleDatabaseDomain>}>();
+const loaded=new Map<string,{hash:string,domain:ReturnType<typeof moduleDatabaseDomain>,image:FirstPartyExecutionImage}>();
 async function helper(){return import(pathToFileURL(path.join(backendRoot,'scripts/apps/app-database.mjs')).href);}
 function connections(domain:NonNullable<ReturnType<typeof moduleDatabaseDomain>>) {
  return getActiveDatabaseRole()==='local'
@@ -48,30 +50,34 @@ async function gourmetRuntime(appRoot:string,manifest:ModuleManifestSummary,inst
  await migrateGourmetDatabase(migration,upgrade,install);
  return {client,hash:migration.sha256};
 }
-export async function prepareInstalledAppDatabase(appRoot:string,appId:string,delegates:string[],manifest:ModuleManifestSummary) {
+export async function prepareInstalledAppDatabase(image:FirstPartyExecutionImage,appId:string,delegates:string[],manifest:ModuleManifestSummary) {
+ assertFirstPartyExecutionImage(image);const appRoot=image.packageRoot;
+ if(image.moduleKey!==manifest.key||image.version!==manifest.version)throw new Error('APP_DATABASE_PACKAGE_CHANGED');
  const domain=moduleDatabaseDomain(manifest.key,manifest);if(!domain)throw new Error('APP_DATABASE_DECLARATION_INVALID');
  if(domain==='hub') {
   if(appId!=='HUB'||!isHubDatabase(manifest))throw new Error('APP_DATABASE_DOMAIN_DENIED');
-  // An HTTP request never gains the operator's administrative credential.
-  // Fresh Hub installation uses the fixed one-shot maintenance adapter.
+  // The certified package is prepared through the fixed one-shot Hub adapter;
+  // a runtime request never receives the operator's administrative credential.
   throw new Error('APP_DATABASE_PREPARATION_REQUIRED');
  }
  if(domain==='gourmet') {
   if(appId!=='GOURMET')throw new Error('APP_DATABASE_DOMAIN_DENIED');
   checkGourmetDelegates(delegates);
-  await gourmetRuntime(appRoot,manifest,true);
-  return;
+  await gourmetRuntime(appRoot,manifest,true);return;
  }
  const h=await helper(),data=await h.readAppDatabase(appRoot,appId);
  if(data.domain!==domain)throw new Error('APP_DATABASE_DOMAIN_DENIED');
  if(data.prismaVersion!==Prisma.prismaVersion.client)throw new Error('APP_DATABASE_CORE_VERSION_MISMATCH');
+ const declaredUpgrade=appId==='STUEBERLAPP'
+   ? await readDeclaredAppUpgrade(appRoot,manifest.key,manifest.metadata?.database) : null;
  const generated=await h.loadAppClient(appRoot,data);
- if(domain==='ressort') {
-  checkRessortDelegates(delegates);
-  assertRessortDatabaseModels(generated.Prisma.dmmf.datamodel.models);
- }
+ if(domain==='ressort') {checkRessortDelegates(delegates);assertRessortDatabaseModels(generated.Prisma.dmmf.datamodel.models);}
  const models=new Set(generated.Prisma.dmmf.datamodel.models.map((m:any)=>m.name[0].toLowerCase()+m.name.slice(1)));
  if(!delegates.length||delegates.some(d=>!models.has(d)))throw new Error('APP_DATABASE_DELEGATES_MISSING');
+ if(declaredUpgrade) {
+  await applyDeclaredAppUpgrade({migration:declaredUpgrade,moduleKey:manifest.key,domain,runtimeUrls:connections(domain),maintenanceUrl:env.DATABASE_URL});
+  return data;
+ }
  if(appId==='KONTORAPP') {
   if(domain!=='kontor'||manifest.key!=='app.kontorapp')throw new Error('APP_DATABASE_DOMAIN_DENIED');
   const {appSchemaUpgradeConnection}=await import(pathToFileURL(path.join(backendRoot,'scripts/apps/app-schema-contract.mjs')).href);
@@ -93,7 +99,9 @@ export async function prepareInstalledAppDatabase(appRoot:string,appId:string,de
  }
  return data;
 }
-export async function ensureAppDatabaseRuntime(appRoot:string,key:string,manifest:ModuleManifestSummary|null,force=false) {
+export async function ensureAppDatabaseRuntime(image:FirstPartyExecutionImage,key:string,manifest:ModuleManifestSummary|null,force=false) {
+ assertFirstPartyExecutionImage(image);const appRoot=image.packageRoot;
+ if(image.moduleKey!==key||image.version!==manifest?.version)throw new Error('APP_DATABASE_PACKAGE_CHANGED');
  const declaration=manifest?.metadata?.database;
  if(!declaration||declaration.mode==='none')return;
  if(manifest?.key!==key)throw new Error('APP_DATABASE_DECLARATION_INVALID');
@@ -101,19 +109,21 @@ export async function ensureAppDatabaseRuntime(appRoot:string,key:string,manifes
  if(domain==='ressort')checkRessortDelegates(declaration.delegates);
  if(domain==='gourmet') {
   const {client,hash}=await gourmetRuntime(appRoot,manifest,false);
-  if(!force&&loaded.get(key)?.hash===hash)return;
+  const cached=loaded.get(key);
+  if(!force&&cached&&cached.hash===hash&&cached.image.treeSha256===image.treeSha256&&cached.image.packageRoot===image.packageRoot)return;
   await registerAppDatabaseClient(domain,client.PrismaClient,client.Prisma.dmmf.datamodel.models,client.Prisma);
-  loaded.set(key,{hash,domain});return;
+  loaded.set(key,{hash,domain,image});return;
  }
  if(domain==='hub'&&existsSync(path.join(appRoot,'APP-DATABASE.json'))) {
   if(!isHubDatabase(manifest))throw new Error('APP_DATABASE_DECLARATION_INVALID');
   const hub=await import(pathToFileURL(path.join(backendRoot,'scripts/apps/hub-addon-database.mjs')).href);
   const data=await hub.readHubAddonDatabase(appRoot);
   if(data.prismaVersion!==Prisma.prismaVersion.client)throw new Error('APP_DATABASE_CORE_VERSION_MISMATCH');
-  if(!force&&loaded.get(key)?.hash===data.modelsSha256)return;
+  const cached=loaded.get(key);
+  if(!force&&cached&&cached.hash===data.modelsSha256&&cached.image.treeSha256===image.treeSha256&&cached.image.packageRoot===image.packageRoot)return;
   const client=await hub.loadHubAddonClient(appRoot,data);
   await registerAppDatabaseClient(domain,client.PrismaClient,client.Prisma.dmmf.datamodel.models,client.Prisma);
-  loaded.set(key,{hash:data.modelsSha256,domain});return;
+  loaded.set(key,{hash:data.modelsSha256,domain,image});return;
  }
  if(!existsSync(path.join(appRoot,'APP-DATABASE.json'))) {
   // App-owned declarative migrations are fingerprinted and validated before
@@ -145,11 +155,17 @@ export async function ensureAppDatabaseRuntime(appRoot:string,key:string,manifes
  const h=await helper(),data=await h.readAppDatabase(appRoot,key.slice(4).toUpperCase());
  if(dataDomainForModule(key)!==domain)throw new Error('APP_DATABASE_DOMAIN_DENIED');
  if(data.domain!==domain)throw new Error('APP_DATABASE_DOMAIN_DENIED');
- if(!force&&loaded.get(key)?.hash===data.modelsSha256)return;
  if(data.prismaVersion!==Prisma.prismaVersion.client)throw new Error('APP_DATABASE_CORE_VERSION_MISMATCH');
+ // A prebuilt client does not make an occupied old schema current. Validate
+ // and apply the owning App's additive plan before the cache or registration.
+ const declaredUpgrade=key==='app.stueberlapp'
+   ? await readDeclaredAppUpgrade(appRoot,key,declaration) : null;
+ if(declaredUpgrade)await applyDeclaredAppUpgrade({migration:declaredUpgrade,moduleKey:key,domain,runtimeUrls:connections(domain),maintenanceUrl:env.DATABASE_URL});
+ const cached=loaded.get(key);
+ if(!force&&cached&&cached.hash===data.modelsSha256&&cached.image.treeSha256===image.treeSha256&&cached.image.packageRoot===image.packageRoot)return;
  const client=await h.loadAppClient(appRoot,data);
  await registerAppDatabaseClient(domain,client.PrismaClient,client.Prisma.dmmf.datamodel.models,client.Prisma);
- loaded.set(key,{hash:data.modelsSha256,domain});
+ loaded.set(key,{hash:data.modelsSha256,domain,image});
 }
 export async function forgetAppDatabaseRuntime(key:string) {
  const value=loaded.get(key);loaded.delete(key);

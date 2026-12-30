@@ -10,6 +10,7 @@ const SHA256_PATTERN = /^[0-9a-f]{64}$/u;
 const OPS_MIGRATION_LOCK = "73408345622060829";
 const LEDGER_TABLE = `"${OPS_SCHEMA}"."_BonniOpsMigration"`;
 const REDUNDANT_DATABASE_SETTING_KEY = "runtime.database.backupDatabaseUrl";
+export const OPS_MIGRATION_PLAN_VERSION = "bonni.ops-migration-plan/v1";
 
 export const defaultOpsMigrationsDirectory = fileURLToPath(
   new URL("../../ops/migrations/", import.meta.url),
@@ -382,7 +383,7 @@ async function defaultClientFactory(connectionString) {
 }
 
 async function configureMigrationSession(client) {
-  await client.query("SET lock_timeout = '10s'");
+  await client.query("SET lock_timeout = '1s'");
   await client.query("SET statement_timeout = '120s'");
   await client.query("SET standard_conforming_strings = on");
 }
@@ -423,7 +424,7 @@ export async function resolveStoredRedundantDatabaseUrl({
     await configureMigrationSession(client);
     await client.query("BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
     transactionOpen = true;
-    await client.query("SET LOCAL lock_timeout = '10s'");
+    await client.query("SET LOCAL lock_timeout = '1s'");
     await client.query("SET LOCAL statement_timeout = '120s'");
     await client.query('SET LOCAL search_path TO "core"');
     const schema = await client.query(
@@ -469,7 +470,7 @@ export async function resolveStoredRedundantDatabaseUrl({
 async function beginCoreTransaction(client) {
   await client.query("BEGIN");
   try {
-    await client.query("SET LOCAL lock_timeout = '10s'");
+    await client.query("SET LOCAL lock_timeout = '1s'");
     await client.query("SET LOCAL statement_timeout = '120s'");
     await client.query('SET LOCAL search_path TO "core"');
     const schema = await client.query(
@@ -488,21 +489,25 @@ async function beginCoreTransaction(client) {
 async function ensureLedger(client) {
   await beginCoreTransaction(client);
   try {
-    await client.query('CREATE SCHEMA IF NOT EXISTS "bonni_ops"');
-    await client.query('REVOKE ALL ON SCHEMA "bonni_ops" FROM PUBLIC');
-    await client.query(`
+    await ensureLedgerInTransaction(client);
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  }
+}
+
+async function ensureLedgerInTransaction(client) {
+  await client.query('CREATE SCHEMA IF NOT EXISTS "bonni_ops"');
+  await client.query('REVOKE ALL ON SCHEMA "bonni_ops" FROM PUBLIC');
+  await client.query(`
       CREATE TABLE IF NOT EXISTS ${LEDGER_TABLE} (
         "name" TEXT PRIMARY KEY,
         "sha256" CHAR(64) NOT NULL CHECK ("sha256" ~ '^[0-9a-f]{64}$'),
         "appliedAt" TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
       )
     `);
-    await client.query(`REVOKE ALL ON ${LEDGER_TABLE} FROM PUBLIC`);
-    await client.query("COMMIT");
-  } catch (error) {
-    await client.query("ROLLBACK").catch(() => undefined);
-    throw error;
-  }
+  await client.query(`REVOKE ALL ON ${LEDGER_TABLE} FROM PUBLIC`);
 }
 
 function validateLedgerRows(rows) {
@@ -553,7 +558,29 @@ function snapshotMigrationSet(migrations) {
   }));
 }
 
-function validateLedgerAgainstMigrations(rows, migrations) {
+/** Old callers retain the complete all-apply chain. Explicit plans separate
+ * verifiable package history from the signed subset authorized for execution. */
+export function snapshotOpsMigrationPlan({ migrations, historyInventory, applyMigrations } = {}) {
+  if (historyInventory === undefined && applyMigrations === undefined) {
+    const all = snapshotMigrationSet(migrations);
+    return Object.freeze({ historyInventory: all, applyMigrations: all });
+  }
+  if (migrations !== undefined || historyInventory === undefined || applyMigrations === undefined) {
+    throw stableError("OPS_MIGRATION_PLAN_INVALID");
+  }
+  const inventory = snapshotMigrationSet(historyInventory), selected = snapshotMigrationSet(applyMigrations);
+  const byName = new Map(inventory.map(migration => [migration.name, migration]));
+  for (const migration of selected) {
+    const original = byName.get(migration.name);
+    if (!original) throw stableError("OPS_MIGRATION_APPLY_NOT_IN_INVENTORY", migration.name);
+    if (original.sha256 !== migration.sha256 || original.sql !== migration.sql || original.sourceSql !== migration.sourceSql) {
+      throw stableError("OPS_MIGRATION_APPLY_INVENTORY_MISMATCH", migration.name);
+    }
+  }
+  return Object.freeze({ historyInventory: inventory, applyMigrations: selected });
+}
+
+function validateLedgerAgainstMigrations(rows, migrations, applyMigrations = migrations) {
   const applied = validateLedgerRows(rows);
   const packagedNames = new Set(migrations.map(({ name }) => name));
 
@@ -571,7 +598,11 @@ function validateLedgerAgainstMigrations(rows, migrations) {
   }
 
   let pendingMigrationSeen = false;
+  const applyNames = new Set(applyMigrations.map(({ name }) => name));
   for (const migration of migrations) {
+    // Unapplied package archives are not part of this executable chain. Keep
+    // ordering mandatory across the actual ledger plus the explicit delta.
+    if (!applied.has(migration.name) && !applyNames.has(migration.name)) continue;
     if (!applied.has(migration.name)) {
       pendingMigrationSeen = true;
     } else if (pendingMigrationSeen) {
@@ -596,16 +627,18 @@ async function readLedgerRowsIfPresent(client) {
 export async function preflightOpsMigrationsTarget({
   target,
   migrations,
+  historyInventory,
+  applyMigrations,
   clientFactory = defaultClientFactory,
 }) {
-  const migrationSnapshot = snapshotMigrationSet(migrations);
+  const plan = snapshotOpsMigrationPlan({ migrations, historyInventory, applyMigrations });
   const client = await connectClient(clientFactory, target.connectionString);
   let transactionOpen = false;
   try {
     await configureMigrationSession(client);
     await client.query("BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
     transactionOpen = true;
-    await client.query("SET LOCAL lock_timeout = '10s'");
+    await client.query("SET LOCAL lock_timeout = '1s'");
     await client.query("SET LOCAL statement_timeout = '120s'");
     await client.query('SET LOCAL search_path TO "core"');
     const schema = await client.query(
@@ -617,10 +650,10 @@ export async function preflightOpsMigrationsTarget({
     }
 
     const rows = await readLedgerRowsIfPresent(client);
-    const applied = validateLedgerAgainstMigrations(rows, migrationSnapshot);
+    const applied = validateLedgerAgainstMigrations(rows, plan.historyInventory, plan.applyMigrations);
     await client.query("ROLLBACK");
     transactionOpen = false;
-    return { applied: applied.size, pending: migrationSnapshot.length - applied.size };
+    return { applied: applied.size, pending: plan.applyMigrations.filter(migration => !applied.has(migration.name)).length };
   } catch (error) {
     if (transactionOpen) await client.query("ROLLBACK").catch(() => undefined);
     throw error;
@@ -632,10 +665,13 @@ export async function preflightOpsMigrationsTarget({
 export async function applyOpsMigrationsToTarget({
   target,
   migrations,
+  historyInventory,
+  applyMigrations,
   clientFactory = defaultClientFactory,
   logger = console,
 }) {
-  const migrationSnapshot = snapshotMigrationSet(migrations);
+  const plan = snapshotOpsMigrationPlan({ migrations, historyInventory, applyMigrations });
+  const migrationSnapshot = plan.applyMigrations;
   const client = await connectClient(clientFactory, target.connectionString);
   let lockAcquired = false;
   try {
@@ -653,7 +689,7 @@ export async function applyOpsMigrationsToTarget({
     const ledger = await client.query(
       `SELECT "name", "sha256" FROM ${LEDGER_TABLE} ORDER BY "name" ASC`,
     );
-    const applied = validateLedgerAgainstMigrations(ledger.rows, migrationSnapshot);
+    const applied = validateLedgerAgainstMigrations(ledger.rows, plan.historyInventory, migrationSnapshot);
 
     let appliedCount = 0;
     for (const migration of migrationSnapshot) {
@@ -696,6 +732,42 @@ export async function applyOpsMigrationsToTarget({
   }
 }
 
+/** Narrow setup port for the stopped, local single-Core upgrade. The caller
+ * owns this transaction and its table locks until capture registration and
+ * validation have finished. All migration bytes and ledger guards are shared
+ * with the normal runner. No COMMIT, ROLLBACK or new connection is issued. */
+export async function applyOpsMigrationsInTransaction({ client, target, migrations, historyInventory, applyMigrations, logger = console }) {
+  const plan = snapshotOpsMigrationPlan({ migrations, historyInventory, applyMigrations });
+  const migrationSnapshot = plan.applyMigrations;
+  // PostgreSQL rejects SAVEPOINT outside a real caller-owned transaction.
+  await client.query('SAVEPOINT bonni_ops_existing_transaction');
+  await client.query('RELEASE SAVEPOINT bonni_ops_existing_transaction');
+  await client.query("SET LOCAL lock_timeout = '1s'");
+  await client.query("SET LOCAL statement_timeout = '120s'");
+  await client.query('SET LOCAL standard_conforming_strings = on');
+  await client.query('SET LOCAL search_path TO "core"');
+  const lock = await client.query('SELECT pg_try_advisory_xact_lock($1::bigint) AS "acquired"', [OPS_MIGRATION_LOCK]);
+  if (lock.rows[0]?.acquired !== true) throw stableError('OPS_MIGRATION_LOCK_BUSY', target.database);
+  const assertSchema = async () => {
+    const schema = await client.query("SELECT current_schema() = 'core' AND current_schemas(false) = ARRAY['core']::name[] AS \"valid\"");
+    if (schema.rows[0]?.valid !== true) throw stableError('OPS_MIGRATION_SEARCH_PATH_CHANGED');
+  };
+  await assertSchema();
+  await ensureLedgerInTransaction(client);
+  const ledger = await client.query(`SELECT "name", "sha256" FROM ${LEDGER_TABLE} ORDER BY "name" ASC`);
+  const applied = validateLedgerAgainstMigrations(ledger.rows, plan.historyInventory, migrationSnapshot);
+  let appliedCount = 0;
+  for (const migration of migrationSnapshot) {
+    if (applied.has(migration.name)) continue;
+    await client.query(migration.sql);
+    await assertSchema();
+    await client.query(`INSERT INTO ${LEDGER_TABLE} ("name", "sha256") VALUES ($1, $2)`, [migration.name, migration.sha256]);
+    appliedCount++;
+    logInfo(logger, `[ops-migrate] ${target.database}: ${migration.name} vorbereitet.`);
+  }
+  return { applied: appliedCount, skipped: migrationSnapshot.length - appliedCount };
+}
+
 export async function databaseExists({
   connectionString,
   database,
@@ -721,9 +793,14 @@ export async function runOpsMigrations({
   verifyRedundantDatabaseFromStoredSetting = false,
   migrationsDirectory = defaultOpsMigrationsDirectory,
   migrations: suppliedMigrations,
+  historyInventory,
+  applyMigrations,
   clientFactory = defaultClientFactory,
   logger = console,
 } = {}) {
+  const plan = snapshotOpsMigrationPlan(historyInventory === undefined && applyMigrations === undefined
+    ? { migrations: suppliedMigrations || await loadOpsMigrations(migrationsDirectory) }
+    : { migrations: suppliedMigrations, historyInventory, applyMigrations });
   let effectiveRedundantDatabaseUrl = String(redundantDatabaseUrl || "").trim();
   let effectiveCanonicalRedundantCheck = includeCanonicalRedundantIfExists;
   if (verifyRedundantDatabaseFromStoredSetting) {
@@ -746,9 +823,6 @@ export async function runOpsMigrations({
     includeCanonicalRedundantIfExists: effectiveCanonicalRedundantCheck,
     redundantDatabaseUrl: effectiveRedundantDatabaseUrl,
   });
-  const migrations = snapshotMigrationSet(
-    suppliedMigrations || await loadOpsMigrations(migrationsDirectory),
-  );
   const selectedTargets = [targets[0]];
 
   if (targets[1]?.required === true) {
@@ -770,7 +844,7 @@ export async function runOpsMigrations({
   // vollstaendig gegen das Paket geprueft. Damit kann ein kaputter
   // Redundanz-Ledger den Primary nicht erst nach dessen Mutation stoppen.
   for (const target of selectedTargets) {
-    await preflightOpsMigrationsTarget({ target, migrations, clientFactory });
+    await preflightOpsMigrationsTarget({ target, ...plan, clientFactory });
   }
 
   // Expand-only migrations run on the redundant target first. If its DDL,
@@ -785,7 +859,7 @@ export async function runOpsMigrations({
     resultsByTarget.set(target, {
       role: target.role,
       database: target.database,
-      ...await applyOpsMigrationsToTarget({ target, migrations, clientFactory, logger }),
+      ...await applyOpsMigrationsToTarget({ target, ...plan, clientFactory, logger }),
     });
   }
   return selectedTargets.map((target) => resultsByTarget.get(target));

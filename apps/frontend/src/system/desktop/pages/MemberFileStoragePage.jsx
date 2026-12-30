@@ -12,8 +12,6 @@ import {
 import { documentArchiveError, fetchDocumentArchive, getDocumentArchiveUploadStatus, uploadDocumentArchiveFile } from "../api/documentArchiveApi.js";
 import { createDocumentArchiveUploadQueue } from "../api/documentArchiveUploadQueue.js";
 import { isSupportedArchive } from "../api/archiveToolsApi.js";
-import { inspectDocument, recognitionNotice, recognitionSummary } from "../views/file-storage/ArchiveRecognition.jsx";
-import DocumentBusinessDialog, { archiveAccess, archiveKinds } from "../views/file-storage/DocumentBusinessDialog.jsx";
 import ArchiveToolsDialog from "../views/file-storage/ArchiveToolsDialog.jsx";
 import { archiveReferenceError, createFileReference, isArchiveFileId, isArchiveFolderId } from "../api/archiveReferencesApi.js";
 import { useMemberDesktop } from "../views/desktop/MemberDesktopContext.jsx";
@@ -192,8 +190,6 @@ function MemberArchiveStoragePage({
   const archiveIsReadOnly = () => Boolean(navigationRef.current.entries[navigationRef.current.index]?.documentArchive);
   const [uploadProgress, setUploadProgress] = useState(null);
   const [openedArchive, setOpenedArchive] = useState(null);
-  const [businessFile, setBusinessFile] = useState(null);
-  const [newDocument, setNewDocument] = useState(null);
   const documentArchiveUploadQueue = useMemo(() => token && ownerKey ? createDocumentArchiveUploadQueue(ownerKey) : null, [ownerKey, token]);
   const documentWriteFolderRef = useRef(null);
   const dragFilesRef = useRef(new Map());
@@ -294,27 +290,14 @@ function MemberArchiveStoragePage({
     setLoading(true);
     setError("");
     setNotice("");
-    setNewDocument(null);
-    setBusinessFile(null);
     try {
-      let archivePath = location.documentArchive ? location.folder?.documentArchivePath ?? "" : null;
+      const archivePath = location.documentArchive ? location.folder?.documentArchivePath ?? "" : null;
       if (location.documentArchive && location.folder && typeof location.folder.documentArchivePath !== "string") {
         throw new Error("Dieser Ordner gehört nicht zur Dokumentenablage.");
       }
-      let result;
-      if (location.documentArchive) {
-        try {
-          result = await fetchDocumentArchive(token, archivePath);
-        } catch (failure) {
-          // A correction in another window may remove the last file from this virtual folder.
-          if (!archivePath || failure.status !== 404 || !active()) throw failure;
-          location = DOCUMENT_ARCHIVE_LOCATION;
-          archivePath = "";
-          result = await fetchDocumentArchive(token);
-        }
-      } else {
-        result = location.folder ? await fetchPersonalArchiveFolder(token, location.folder.id) : await fetchPersonalArchive(token);
-      }
+      const result = location.documentArchive
+        ? await fetchDocumentArchive(token, archivePath)
+        : location.folder ? await fetchPersonalArchiveFolder(token, location.folder.id) : await fetchPersonalArchive(token);
       if (!active()) return false;
       if (location.documentArchive && !documentArchiveTreeRef.current.loaded) {
         const archiveRoot = archivePath ? await fetchDocumentArchive(token) : result;
@@ -641,9 +624,6 @@ function MemberArchiveStoragePage({
     const current = () => sessionRef.current === session && archiveUploadRequestRef.current === controller && !controller.signal.aborted;
     const completedIds = [];
     let queueCleanupFailed = false;
-    let uploadedDocument = null;
-    const checks = [];
-    setNewDocument(null);
     let completedBytes = 0;
     const totalBytes = selected.reduce((total, entry) => total + Number(entry.file.size || 0), 0);
     setSaving(true); setError(""); setNotice("");
@@ -653,30 +633,8 @@ function MemberArchiveStoragePage({
         setUploadProgress({ completed: completedIds.length, total: selected.length, completedBytes, totalBytes, name: entry.file.name });
         const status = await getDocumentArchiveUploadStatus(token, entry.id, { signal: controller.signal });
         if (!current()) return false;
-        const result = status.uploaded ? status : await uploadDocumentArchiveFile(token,
-          { file: entry.file, displayName: entry.displayName.trim(), uploadId: entry.id }, { signal: controller.signal });
+        if (!status.uploaded) await uploadDocumentArchiveFile(token, { file: entry.file, displayName: entry.displayName.trim(), uploadId: entry.id }, { signal: controller.signal });
         if (!current()) return false;
-        if (result.file?.business) {
-          const file = { ...result.file, displayName: entry.displayName.trim(),
-            originalName: result.file.originalName || entry.file.name, mimeType: entry.file.type, sizeBytes: entry.file.size };
-          let check = null;
-          if (file.business.revision === 0 && !file.business.stueberl && !file.business.kontor) {
-            // Keep the durable upload job until recognition finishes. Resume checks the server receipt first.
-            // Another tab may already have submitted the other variant of this photo.
-            // In that case the stored original is authoritative for classification.
-            const original = status.uploaded && result.file.originalName && result.file.originalName !== entry.file.name
-              ? undefined : entry.file;
-            check = await inspectDocument({ token, file, original, signal: controller.signal,
-              onProgress: () => {
-                if (current()) setUploadProgress({ completed: completedIds.length + 1, total: selected.length,
-                  completedBytes: completedBytes + entry.file.size, totalBytes, name: entry.file.name, recognitionStarted: Date.now() });
-              } });
-            if (!current()) return false;
-            checks.push(check);
-            if (check.outcome === "classified") file.business = check.business;
-          }
-          if (selected.length === 1 && check?.outcome !== "stale") uploadedDocument = file;
-        }
         completedIds.push(entry.id); completedBytes += Number(entry.file.size || 0);
         try { await documentArchiveUploadQueue?.remove([entry.id]); }
         catch { queueCleanupFailed = true; }
@@ -684,10 +642,7 @@ function MemberArchiveStoragePage({
         setUploadProgress({ completed: completedIds.length, total: selected.length, completedBytes, totalBytes, name: entry.file.name });
       }
       if (await refreshDocumentArchiveAfterUpload(visibleNavigationRequest)) {
-        if (current()) setNewDocument(uploadedDocument);
-        const countLabel = selected.length === 1 ? "Die Datei wurde" : `${selected.length} Dateien wurden`;
-        if (current()) setNotice(countLabel + (checks.length ? " gespeichert." : " gespeichert und automatisch einsortiert.")
-          + recognitionSummary(checks)
+        if (current()) setNotice((selected.length === 1 ? "Die Datei wurde gespeichert und automatisch einsortiert." : `${selected.length} Dateien wurden gespeichert und automatisch einsortiert.`)
           + (queueCleanupFailed ? " Der lokale Uploadstand konnte nicht aktualisiert werden. Beim nächsten Fortsetzen prüft Bonni die bereits gespeicherten Dateien erneut." : ""));
       }
       return current();
@@ -990,32 +945,6 @@ function MemberArchiveStoragePage({
     if (location?.documentArchive) await navigate(location, { refresh: true });
     else await loadDocumentArchiveTree();
   };
-  const businessUpdated = async result => {
-    if (sessionRef.current !== session || !currentSession || !businessFile) return;
-    setBusinessFile(null);
-    setNewDocument(null);
-    const navigation = navigationRef.current;
-    const location = navigation.entries[navigation.index];
-    const moved = !result || result.business.kind !== businessFile.business.kind;
-    documentArchiveTreeRef.current.loaded = false;
-    window.dispatchEvent(new window.CustomEvent("bonni:document-archive-changed", {
-      detail: { ownerKey, source: archiveChangeSourceRef.current },
-    }));
-    if (!location?.documentArchive) return;
-    const next = !moved ? location : result?.documentArchivePath
-      ? { ...DOCUMENT_ARCHIVE_LOCATION, folder: { documentArchivePath: result.documentArchivePath } }
-      : DOCUMENT_ARCHIVE_LOCATION;
-    // Never leave an obsolete grant visible if the subsequent listing request fails.
-    setListing(null);
-    if (!await navigate(next, { refresh: true }) || sessionRef.current !== session) return;
-    if (!result) {
-      setError("Die Änderung konnte nicht bestätigt werden. Die Ablage wurde aktualisiert. Bitte prüfe die Datei erneut.");
-      return;
-    }
-    const classification = archiveKinds[result.business.kind] || "Keine Zuordnung";
-    setNotice(`${businessFile.displayName || businessFile.originalName} · ${classification} · ${archiveAccess(result.business)}`
-      + (result.outcome === "classified" ? " " + recognitionNotice(result) : ""));
-  };
   const openArchiveStore = typeof desktop?.onOpenStore === "function" ? desktop.onOpenStore : undefined;
 
   return <>
@@ -1100,8 +1029,6 @@ function MemberArchiveStoragePage({
       onUploadFiles={documentArchiveLevel ? documentArchiveCanUpload ? uploadArchiveFiles : undefined : uploadFiles}
       onDownloadFile={downloadFile}
       onOpenArchive={openArchive}
-      onEditBusiness={currentSession && documentArchiveLevel ? setBusinessFile : undefined}
-      newDocument={currentSession && documentArchiveLevel ? newDocument : null}
       archiveToolsRequested={Boolean(initialLocationProp?.archiveTools)}
       onCopyFile={currentSession && desktop?.scopeKey === ownerKey ? copyFile : undefined}
       onPasteReference={pasteReference}
@@ -1114,8 +1041,6 @@ function MemberArchiveStoragePage({
       onRenameFile={documentArchiveLevel ? undefined : renameFile}
       onSearchQueryChange={setSearchQuery}
     />
-    {businessFile && currentSession && documentArchiveLevel && <DocumentBusinessDialog token={token}
-      file={businessFile} onClose={() => setBusinessFile(null)} onUpdated={businessUpdated} />}
     {openedArchive && currentSession && <ArchiveToolsDialog key={`${ownerKey}:${token}:${openedArchive.id}`} token={token} ownerKey={ownerKey} file={openedArchive}
       onClose={() => setOpenedArchive(null)} onStored={archiveStored} onOpenStore={openArchiveStore} onDownload={downloadFile} />}
   </>;

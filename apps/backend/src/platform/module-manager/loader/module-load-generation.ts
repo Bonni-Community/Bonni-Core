@@ -41,5 +41,9 @@ export function createModuleLoadGenerations() {
     return Promise.allSettled(olderLoads).then(() => undefined);
   }
 
-  return { begin, current, invalidate };
+  function invalidateAll(): Promise<void> {
+    return Promise.all([...new Set([...generations.keys(), ...pending.keys()])].map(invalidate)).then(() => undefined);
+  }
+
+  return { begin, current, invalidate, invalidateAll };
 }

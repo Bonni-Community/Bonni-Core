@@ -14,10 +14,9 @@
     "typecheck": "tsc --project tsconfig.json"
   },
   "dependencies": {
-    "@tesseract.js-data/deu": "1.0.0",
-    "pdfjs-dist": "6.5.438",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "@bonni/core-contracts": "0.1.24"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.1",

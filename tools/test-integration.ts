@@ -8,9 +8,12 @@ import { createServer } from 'node:net';
 import { randomBytes } from 'node:crypto';
 import { CORE_X_VERSION } from '../packages/contracts/dist/index.js';
 import { resealIntegrityTestRuntime } from './integrity-test-runtime.ts';
+import { prepareExternalAddonIntegrationFixtures } from './fixtures/external-addons-integration.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const rightsOnly = process.argv.includes('--rights-only');
+const emergencyOnly = process.argv.includes('--emergency-only');
+if (rightsOnly && emergencyOnly) throw new Error('INTEGRATION_MODE_INVALID');
 const sessionIndex = process.argv.indexOf('--integrity-test-session');
 const integrityTestSession = sessionIndex < 0 ? undefined : process.argv[sessionIndex + 1];
 if (sessionIndex >= 0 && (!integrityTestSession || process.argv.filter(value => value === '--integrity-test-session').length !== 1)) {
@@ -31,7 +34,7 @@ const allowedHostKeys = new Set(['PATH', 'HOME', 'TMPDIR', 'TMP', 'TEMP', 'LANG'
 const hostEnvironment = Object.fromEntries(Object.entries(process.env).filter(([key]) => allowedHostKeys.has(key)));
 const testEnvFile = join(workspace, 'test.env');
 await writeFile(testEnvFile, '');
-const env: NodeJS.ProcessEnv = { ...hostEnvironment, MASTER_KEY: randomBytes(32).toString('hex'), MODULE_PRIVATE_DATA_SECRET: randomBytes(32).toString('hex'), DATABASE_URL: database,
+const env: NodeJS.ProcessEnv = { ...hostEnvironment, CHECKPOINT_DISABLE: '1', MASTER_KEY: randomBytes(32).toString('hex'), MODULE_PRIVATE_DATA_SECRET: randomBytes(32).toString('hex'), DATABASE_URL: database,
   SERVER_DATABASE_URL: database, LOCAL_DATABASE_URL: database,
   BONNI_TEST_ADMIN_DATABASE_URL: database,
   DOTENV_CONFIG_PATH: testEnvFile, BONNI_ENV_FILE: testEnvFile,
@@ -67,16 +70,43 @@ try {
   await db.initialise(); await db.start(); await db.createDatabase('core_x_test'); await db.createDatabase('contacts_test');
   console.info('Disposable PostgreSQL ready.');
   await run('database-bootstrap', ['--import', 'tsx', 'scripts/database/bootstrap-isolated-databases.ts'], join(root, 'apps/backend'));
+  // This fresh isolated fixture has no historical cross-app bridge roles.
+  // Apply the current Core-owned candidate set through the official ledger,
+  // retaining the production checks and the redundant-before-primary order.
+  const redundantDatabase = new URL(database);
+  redundantDatabase.pathname = '/core_x_test_redundant';
+  await run('database-ops-migrations', ['--input-type=module', '--eval', `
+    import { loadOpsMigrations, runOpsMigrations } from './scripts/database/run-ops-migrations.mjs';
+    const names = new Set(['20261223-background-pdf-tasks.sql', '20261224-core-finance-outbox.sql',
+      '20261224-core-pdf-outbox.sql', '20261224-registered-pdf-workflows.sql']);
+    const migrations = (await loadOpsMigrations()).filter(entry => names.has(entry.name));
+    if (migrations.length !== names.size) throw new Error('INTEGRATION_CORE_OPS_SET_INCOMPLETE');
+    const results = await runOpsMigrations({ databaseUrl: process.env.DATABASE_URL,
+      redundantDatabaseUrl: process.env.BONNI_OPS_REDUNDANT_DATABASE_URL, migrations });
+    console.info(JSON.stringify(results));
+  `], join(root, 'apps/backend'), {
+    BONNI_OPS_REDUNDANT_DATABASE_URL: redundantDatabase.toString(),
+  });
   // Database fixture preparation may generate Prisma runtime files. Re-seal only
   // the explicitly authorized disposable test distribution, never this source checkout.
+  let addonFixtures: Awaited<ReturnType<typeof prepareExternalAddonIntegrationFixtures>> | undefined;
+  if (integrityTestSession && !rightsOnly && !emergencyOnly) {
+    addonFixtures = await prepareExternalAddonIntegrationFixtures({ coreRoot: root, moduleRoot: env.BONNI_MODULE_PACKAGE_ROOT! });
+  }
   if (integrityTestSession) await resealIntegrityTestRuntime(integrityTestSession);
-  if (!rightsOnly) {
+  if (!rightsOnly && !emergencyOnly) {
+    if (!addonFixtures) throw new Error('ADDON_ISOLATION_SIGNED_TEST_SESSION_REQUIRED');
+    await run('addon-isolation-http', ['--import', 'tsx', 'tests/addon-isolation.integration.ts'], root,
+      { BONNI_TEST_EXTERNAL_ADDONS_FIXTURE: JSON.stringify(addonFixtures) });
     await run('backend-regressions', ['--import', 'tsx', '--test', ...['contacts', 'core-loader-review03', 'core-review03', 'core-runtime-review04', 'customer-access.review02', 'customer-access', 'identities-http', 'identities', 'ressort-domain-isolation'].map(name => `tests/${name}.test.mjs`)], join(root, 'apps/backend'));
     await run('full-core-http', ['--import', 'tsx', 'tests/full-core.integration.ts'], root);
   }
-  await run('rights-integrations-http', ['--import', 'tsx', 'tests/rights-and-integrations.integration.ts'], root);
-  await run('mirror-prepare-existing', ['--import', 'tsx', 'tests/mirror-prepare.integration.ts'], root);
-  await writeFile(join(root, 'docs/verification/integration-result.json'), JSON.stringify({ database: 'disposable-local-postgresql', bootstrap: true, backendRegressions: !rightsOnly, fullCoreHttp: !rightsOnly, rightsAndIntegrations: true, productionDataAccessed: false }, null, 2) + '\n');
+  if (!emergencyOnly) {
+    await run('rights-integrations-http', ['--import', 'tsx', 'tests/rights-and-integrations.integration.ts'], root);
+    await run('mirror-prepare-existing', ['--import', 'tsx', 'tests/mirror-prepare.integration.ts'], root);
+  }
+  if (!rightsOnly) await run('emergency-admin-http', ['--import', 'tsx', 'tests/emergency-admin.integration.ts'], root);
+  await writeFile(join(root, 'docs/verification/integration-result.json'), JSON.stringify({ database: 'disposable-local-postgresql', bootstrap: true, opsMigrations: true, addonIsolation: Boolean(addonFixtures), backendRegressions: !rightsOnly && !emergencyOnly, fullCoreHttp: !rightsOnly && !emergencyOnly, rightsAndIntegrations: !emergencyOnly, emergencyAdministration: !rightsOnly, productionDataAccessed: false }, null, 2) + '\n');
 } finally {
   await db.stop().catch(() => undefined); await rm(workspace, { recursive: true, force: true });
 }

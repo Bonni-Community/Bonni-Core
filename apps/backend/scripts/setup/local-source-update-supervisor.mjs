@@ -28,7 +28,14 @@ import { promoteCandidateControlState } from "../runcontainer/candidate-control-
 import { probeFrontendSlotHealth } from "../runcontainer/frontend-slot-health.mjs";
 import { commitCanonicalSystem } from "../runcontainer/canonical-system-commit.mjs";
 import { windowsCaseFoldPath } from "../runcontainer/run-layout.mjs";
+import { localRestorePaths, hasHostRestoreWork, hasHostBackupWork, inspectHostRestoreCapability, createHostRestoreRuntime, executeHostBackup } from '../backup/restore-host-runtime.mjs';
+import { parseAppRealtimeAdmissionCommand } from '../backup/app-realtime-maintenance-command.mjs';
+import { assertNativeCaptureOperationSafe } from '../backup/native-capture-operation-gate.mjs';
 import { assertLocalCandidateCompatibility } from "./local-candidate-compatibility.mjs";
+import { readFinanceReceiverUpgrade, requiresFinanceReceiverUpgrade, fenceFinanceReceiverUpgradeForRecovery } from './finance-receiver-upgrade.mjs';
+import { requestFinanceUpgrade } from './finance-upgrade-ipc-client.mjs';
+import { upgradeFinanceDatabase } from './finance-upgrade-database.mjs';
+import { resolveDatabaseTargets } from './install-ready-update-package.mjs';
 import { resolveActiveSlotBackend } from "../local-run-controller/slot-launcher.mjs";
 import { startLocalRunProxy } from "../local-run-controller/local-run-proxy.mjs";
 import {
@@ -930,6 +937,53 @@ function sameSupervisorLock(left, right) {
     && left.startedAt === right.startedAt;
 }
 
+/** Explicit trusted-host maintenance. Startup never calls this operation. */
+export async function executeLocalAppRealtimeAdmission(supervisor, operationId, { createRuntime = createHostRestoreRuntime } = {}) {
+  if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(operationId || '')) fail('APP_REALTIME_OPERATION_REQUIRED');
+  if (supervisor.busy || supervisor.activeWorkflowPromise || supervisor.localRunCutover || supervisor.restoreInProgress) fail('RESTORE_UPDATE_CONFLICT');
+  supervisor.restoreInProgress = true;
+  try {
+    await assertContainerRuntimeActivationInactive({ productRoot: supervisor.productRoot });
+    const assertLease = async () => {
+      if (!supervisor.supervisorLockReceipt || !sameSupervisorLock(await supervisor.readSupervisorLock(), supervisor.supervisorLockReceipt)) fail('SUPERVISOR_LOCK_LOST');
+    };
+    await assertLease();
+    for (const file of [supervisor.requestPath, supervisor.processingPath, supervisor.pendingPath]) {
+      if (await fs.lstat(file).then(() => true, error => { if (error.code === 'ENOENT') return false; throw error; })) fail('RESTORE_UPDATE_CONFLICT');
+    }
+    assertNativeCaptureOperationSafe('app-realtime-initial-admission', { storageRoot: supervisor.restoreContext.storageRoot, environment: supervisor.restoreContext.environment });
+    const marker = path.join(supervisor.controlRoot, 'realtime-admission-job.json');
+    const previous = await readSmallJson(marker, MAX_REQUEST_BYTES, 'APP_REALTIME_OPERATION_INVALID');
+    if (!previous && await fs.lstat(marker).then(() => true, error => { if (error.code === 'ENOENT') return false; throw error; })) fail('APP_REALTIME_OPERATION_INVALID');
+    if (previous && (previous.schemaVersion !== 1 || previous.operationId !== operationId)) fail('APP_REALTIME_ADMISSION_INCOMPLETE');
+    await writeJsonAtomic(marker, { schemaVersion: 1, operationId, status: 'running' });
+    const proxy = supervisor.localRunProxy;
+    if (proxy) {
+      if (proxy.status().mode === 'active') proxy.fence({ phase: 'app-realtime-admission' });
+      const drained = await proxy.drain({ timeoutMs: supervisor.backendGracefulTimeoutMs, forceTunnels: true, forceRequests: false });
+      if (drained?.drained !== true || Number(drained?.pending?.requests || 0) > 0) fail('RESTORE_ACTIVE_REQUESTS_NOT_DRAINED');
+    }
+    await supervisor.stopCandidateBackend('app-realtime-admission');
+    if (supervisor.backendChild) await supervisor.stopBackend('app-realtime-admission');
+    const verifyWritersStopped = async () => {
+      await assertLease();
+      if (supervisor.backendChild || supervisor.candidateChild || supervisor.backendShutdownFailure) fail('RESTORE_WRITER_STOP_NOT_CONFIRMED');
+      await supervisor.waitForPreviousCoreChildExit();
+      await assertLease();
+    };
+    await verifyWritersStopped();
+    const plan = supervisor.localRunEnabled ? await supervisor.resolveActiveLaunchPlan() : null;
+    const programRoot = plan ? path.resolve(plan.cwd, '../..') : supervisor.programRoot;
+    const runtime = await createRuntime(supervisor.restoreContext);
+    if (typeof runtime.publishInitialAppRealtimeAdmission !== 'function') fail('APP_REALTIME_ADMISSION_UNSUPPORTED');
+    const result = await runtime.publishInitialAppRealtimeAdmission(programRoot, { operationId, verifyWritersStopped });
+    await verifyWritersStopped();
+    if (result?.published !== true || result.operationId !== operationId || !SHA256.test(result.planHash || '')) fail('APP_REALTIME_ADMISSION_REQUIRED');
+    await fs.unlink(marker);
+    return result;
+  } finally { supervisor.restoreInProgress = false; }
+}
+
 async function probeExistingCoreEndpoint({
   url,
   fetchImpl = globalThis.fetch,
@@ -1053,6 +1107,10 @@ export class LocalSourceUpdateSupervisor {
     this.productionRunSystemRoot = path.resolve(productionRunSystemRoot);
     this.productionStorageRoot = path.resolve(productionStorageRoot);
     this.productionDatabaseUrl = String(productionDatabaseUrl || "").trim();
+    this.restoreContext = { ...localRestorePaths({ productRoot: this.productRoot, runInstallRoot: this.localRunInstallRoot }),
+      storageRoot: this.productionStorageRoot, backendRoot: this.backendRoot, controllerRoot: this.localRunControllerStateRoot, environment: process.env,
+      gateFile: path.join(this.localRunInstallRoot, 'state', 'restore-launch.json') };
+    this.restoreInProgress = false;
     this.localRunPublicPort = Number(localRunPublicPort);
     this.localRunActivePort = Number(localRunActivePort);
     this.localRunCandidatePort = Number(localRunCandidatePort);
@@ -1116,6 +1174,9 @@ export class LocalSourceUpdateSupervisor {
         localRunDependencies.probeFrontendSlotHealth || probeFrontendSlotHealth,
       loadOpsMigrations: localRunDependencies.loadOpsMigrations || loadOpsMigrations,
       runOpsMigrations: localRunDependencies.runOpsMigrations || runOpsMigrations,
+      requestFinanceUpgrade: localRunDependencies.requestFinanceUpgrade || requestFinanceUpgrade,
+      upgradeFinanceDatabase: localRunDependencies.upgradeFinanceDatabase || upgradeFinanceDatabase,
+      resolveDatabaseTargets: localRunDependencies.resolveDatabaseTargets || resolveDatabaseTargets,
       withConsistencyBoundary: localRunDependencies.withConsistencyBoundary || null,
       receiptSigningKey: localRunDependencies.receiptSigningKey
         || (String(process.env.MASTER_KEY || "").length >= 32
@@ -1179,6 +1240,7 @@ export class LocalSourceUpdateSupervisor {
       available,
       state,
       updatedAt: new Date(this.now()).toISOString(),
+      restore: await this.fullRestoreCapability(),
       ...(message ? { message } : {}),
       monitor: {
         schemaVersion: LOCAL_UPDATE_MONITOR_SCHEMA,
@@ -1635,6 +1697,8 @@ export class LocalSourceUpdateSupervisor {
         ok: true,
         role: "installation-server",
         state: "ready",
+        supervisorInstanceId: this.instanceId,
+        restore: await this.fullRestoreCapability(),
       }, origin);
       return;
     }
@@ -2251,6 +2315,85 @@ export class LocalSourceUpdateSupervisor {
     return this.localRunProxy;
   }
 
+  async fullRestoreCapability() {
+    if (this.busy || this.activeWorkflowPromise || this.localRunCutover || this.restoreInProgress) {
+      return { protocol: 'bonni.restore-host/v1', ready: false, profileSha256: null, physicalKeys: [] };
+    }
+    return inspectHostRestoreCapability(this.restoreContext);
+  }
+
+  async admitAppRealtime(operationId) {
+    return executeLocalAppRealtimeAdmission(this, operationId);
+  }
+
+  async processPendingFullRestore({ restart = false } = {}) {
+    if (this.restoreInProgress) return false;
+    if (!await hasHostRestoreWork(this.restoreContext)) return false;
+    const runtime = await createHostRestoreRuntime(this.restoreContext);
+    if (!await runtime.pending()) return false;
+    if (this.busy || this.activeWorkflowPromise || this.localRunCutover) fail('RESTORE_UPDATE_CONFLICT');
+    this.restoreInProgress = true;
+    try {
+      const proxy = this.localRunProxy;
+      if (proxy) {
+        if (proxy.status().mode === 'active') proxy.fence({ phase: 'full-database-restore' });
+        const drained = await proxy.drain({ timeoutMs: this.backendGracefulTimeoutMs, forceTunnels: true, forceRequests: false });
+        if (drained?.drained !== true || Number(drained?.pending?.requests || 0) > 0) fail('RESTORE_ACTIVE_REQUESTS_NOT_DRAINED');
+      }
+      await this.stopCandidateBackend('full-database-restore');
+      if (this.backendChild) await this.stopBackend('full-database-restore');
+      const verifyWritersStopped = async () => {
+        if (this.backendChild || this.candidateChild || this.backendShutdownFailure) fail('RESTORE_WRITER_STOP_NOT_CONFIRMED');
+        await this.waitForPreviousCoreChildExit();
+      };
+      await verifyWritersStopped();
+      await runtime.restore({ verifyWritersStopped });
+      if (restart) {
+        this.activeLaunchPlan = null;
+        await this.startBackend();
+        await this.verifyBackendHealth();
+        if (proxy) { const plan = this.activeLaunchPlan || await this.resolveActiveLaunchPlan(); await proxy.commitActiveTarget(plan.proxyTarget); proxy.resume(); }
+      }
+      return true;
+    } finally { this.restoreInProgress = false; }
+  }
+
+  async processPendingFullBackup({ restart = false } = {}) {
+    if (this.restoreInProgress || !await hasHostBackupWork(this.restoreContext)) return false;
+    if (this.busy || this.activeWorkflowPromise || this.localRunCutover || await fs.lstat(path.join(this.productionStorageRoot, 'system', 'restore-request.json')).then(() => true, error => { if (error.code === 'ENOENT') return false; throw error; })) fail('RESTORE_BACKUP_OPERATION_CONFLICT');
+    this.restoreInProgress = true;
+    try {
+      const proxy = this.localRunProxy;
+      if (proxy) {
+        if (proxy.status().mode === 'active') proxy.fence({ phase: 'full-database-backup' });
+        const drained = await proxy.drain({ timeoutMs: this.backendGracefulTimeoutMs, forceTunnels: true, forceRequests: false });
+        if (drained?.drained !== true || Number(drained?.pending?.requests || 0) > 0) fail('RESTORE_ACTIVE_REQUESTS_NOT_DRAINED');
+      }
+      await this.stopCandidateBackend('full-database-backup'); if (this.backendChild) await this.stopBackend('full-database-backup');
+      const verifyWritersStopped = async () => { if (this.backendChild || this.candidateChild || this.backendShutdownFailure) fail('RESTORE_WRITER_STOP_NOT_CONFIRMED'); await this.waitForPreviousCoreChildExit(); };
+      await executeHostBackup(this.restoreContext, { verifyWritersStopped });
+      if (restart) {
+        this.activeLaunchPlan = null; await this.startBackend(); await this.verifyBackendHealth();
+        if (proxy) { const plan = this.activeLaunchPlan || await this.resolveActiveLaunchPlan(); await proxy.commitActiveTarget(plan.proxyTarget); proxy.resume(); }
+      }
+      return true;
+    } finally { this.restoreInProgress = false; }
+  }
+
+  async verifyRestoreLaunch(programRoot, { candidate = false } = {}) {
+    if (await hasHostBackupWork(this.restoreContext)) {
+      if (candidate || this.restoreInProgress) fail('RESTORE_BACKUP_COMPLETION_REQUIRED');
+      await this.processPendingFullBackup();
+    }
+    if (!await hasHostRestoreWork(this.restoreContext)) return;
+    const runtime = await createHostRestoreRuntime(this.restoreContext);
+    if (await runtime.pending()) {
+      if (candidate || this.restoreInProgress) fail('RESTORE_COMPLETION_REQUIRED');
+      await this.processPendingFullRestore();
+    }
+    await runtime.publishLaunch(programRoot);
+  }
+
   startBackend() {
     if (this.backendChild) return Promise.resolve(this.backendChild);
     if (this.backendStartPromise) return this.backendStartPromise;
@@ -2280,6 +2423,7 @@ export class LocalSourceUpdateSupervisor {
     const localRunPlan = this.localRunEnabled ? await this.resolveActiveLaunchPlan() : null;
     const selectedServerScript = localRunPlan?.args?.[0] || this.serverScript;
     const selectedBackendRoot = localRunPlan?.cwd || this.backendRoot;
+    await this.verifyRestoreLaunch(path.resolve(selectedBackendRoot, '../..'));
     const selectedEnvironment = localRunPlan?.env || {
       ...process.env,
       BONNI_PROGRAM_ROOT: this.programRoot,
@@ -2507,9 +2651,10 @@ export class LocalSourceUpdateSupervisor {
     if (!state?.isFile() || state.isSymbolicLink()) {
       fail("SUPERVISOR_CANDIDATE_ENTRY_MISSING", String(entry || "missing"));
     }
+    await this.verifyRestoreLaunch(path.resolve(plan.backendRoot || plan.cwd, '../..'), { candidate: true });
     const child = this.forkBackend(entry, [], {
       cwd: plan.backendRoot || plan.cwd,
-      env: plan.env,
+      env: { ...plan.env, BONNI_LOCAL_UPDATE_SUPERVISOR: '1', BONNI_LOCAL_UPDATE_SUPERVISOR_INSTANCE_ID: this.instanceId },
       stdio: ["inherit", "inherit", "inherit", "ipc"],
       windowsHide: true,
     });
@@ -2956,7 +3101,7 @@ export class LocalSourceUpdateSupervisor {
     }
   }
 
-  async loadVerifiedCandidateOpsMigrationSet(candidate, compatibility) {
+  async loadVerifiedCandidateOpsMigrationPlan(candidate, compatibility) {
     const candidateProgramRoot = String(candidate?.programRoot || "");
     if (!path.isAbsolute(candidateProgramRoot)
       || !candidate?.slotId
@@ -3013,12 +3158,14 @@ export class LocalSourceUpdateSupervisor {
       byReceiptPath.set(receiptPath, migration);
     }
 
+    const historyInventory = Object.freeze([...migrations]);
+    if (compatibility?.migrationCompatibility === "none") return Object.freeze({ historyInventory, applyMigrations: Object.freeze([]) });
     if (compatibility?.migrationCompatibility === "expand-contract") {
       const declaredPaths = Array.isArray(compatibility.opsMigrations)
         ? compatibility.opsMigrations
         : [];
       const declaredHashes = compatibility.opsMigrationSha256;
-      if (!declaredPaths.length || !declaredHashes || typeof declaredHashes !== "object") {
+      if (!declaredPaths.length || !declaredHashes || typeof declaredHashes !== "object" || Array.isArray(declaredHashes)) {
         fail("SUPERVISOR_CANDIDATE_MIGRATION_CONTRACT_INVALID");
       }
       const uniquePaths = new Set();
@@ -3032,9 +3179,22 @@ export class LocalSourceUpdateSupervisor {
         }
         uniquePaths.add(normalized);
       }
+      if (Object.keys(declaredHashes).length !== uniquePaths.size
+        || Object.keys(declaredHashes).some(declaredPath => !uniquePaths.has(declaredPath))) {
+        fail("SUPERVISOR_CANDIDATE_MIGRATION_CONTRACT_INVALID");
+      }
+      // The signed compatibility contract is an apply allowlist, not merely a
+      // presence check. Unchanged packaged bridges must never be newly applied.
+      // Keep package order and the full inventory/hash checks above. The Ops
+      // runner verifies every old ledger entry against the complete inventory.
+      return Object.freeze({ historyInventory,
+        applyMigrations: Object.freeze(migrations.filter(migration => uniquePaths.has(`${OPS_MIGRATION_RECEIPT_ROOT}/${migration.name}`))) });
     }
+    fail("SUPERVISOR_CANDIDATE_MIGRATION_CONTRACT_INVALID");
+  }
 
-    return migrations;
+  async loadVerifiedCandidateOpsMigrationSet(candidate, compatibility) {
+    return (await this.loadVerifiedCandidateOpsMigrationPlan(candidate, compatibility)).applyMigrations;
   }
 
   async migrateLocalRunCandidateDatabase(request, candidate, dataClone, compatibility) {
@@ -3042,12 +3202,15 @@ export class LocalSourceUpdateSupervisor {
     if (!databaseUrl || dataClone?.candidateEnvironment?.DATABASE_URL !== databaseUrl) {
       fail("SUPERVISOR_CANDIDATE_DATABASE_URL_MISMATCH");
     }
-    const migrations = await this.loadVerifiedCandidateOpsMigrationSet(candidate, compatibility);
+    const plan = await this.loadVerifiedCandidateOpsMigrationPlan(candidate, compatibility);
+    // Code-only candidates retain the complete sealed SQL inventory check,
+    // but have no declared database apply operation or ledger rewrite.
+    if (compatibility.migrationCompatibility === "none") return [];
     const diagnosticLines = [];
     const results = await this.localRunOps.runOpsMigrations({
       databaseUrl,
       includeCanonicalRedundantIfExists: false,
-      migrations,
+      ...plan,
       logger: {
         info(message) {
           diagnosticLines.push(String(message));
@@ -3127,7 +3290,10 @@ export class LocalSourceUpdateSupervisor {
   }
 
   async migrateLocalRunProductionDatabase(request, candidate, compatibility) {
-    if (compatibility?.migrationCompatibility === "none") return [];
+    if (compatibility?.migrationCompatibility === "none") {
+      await this.loadVerifiedCandidateOpsMigrationPlan(candidate, compatibility);
+      return [];
+    }
     if (compatibility?.migrationCompatibility !== "expand-contract") {
       fail(
         "SUPERVISOR_PRODUCTION_MIGRATION_CONTRACT_INVALID",
@@ -3137,12 +3303,12 @@ export class LocalSourceUpdateSupervisor {
     if (!this.productionDatabaseUrl) fail("SUPERVISOR_PRODUCTION_DATABASE_URL_REQUIRED");
     this.assertBackendOnline("SUPERVISOR_ACTIVE_UNAVAILABLE_BEFORE_PRODUCTION_MIGRATION");
 
-    const migrations = await this.loadVerifiedCandidateOpsMigrationSet(candidate, compatibility);
+    const plan = await this.loadVerifiedCandidateOpsMigrationPlan(candidate, compatibility);
     const diagnosticLines = [];
     const results = await this.localRunOps.runOpsMigrations({
       databaseUrl: this.productionDatabaseUrl,
       includeCanonicalRedundantIfExists: true,
-      migrations,
+      ...plan,
       logger: {
         info(message) {
           diagnosticLines.push(String(message));
@@ -3158,7 +3324,43 @@ export class LocalSourceUpdateSupervisor {
     return results;
   }
 
+  async localRunFinanceBinding(request) {
+    const existing = await readFinanceReceiverUpgrade(path.join(this.productionRunSystemRoot, 'system', 'finance-receiver-upgrade.json'));
+    if (existing && existing.binding.requestId === request.requestId
+      && existing.binding.updateId === request.updateId
+      && existing.binding.manifestSha256 === request.manifestSha256) return existing.binding;
+    if (existing && existing.state !== 'released') fail('FINANCE_UPGRADE_BINDING_CONFLICT');
+    return { requestId: request.requestId, updateId: request.updateId, manifestSha256: request.manifestSha256, nonce: randomBytes(32).toString('hex') };
+  }
+
+  async migrateStoppedLocalRunFinance(request, candidate, compatibility) {
+    const plan = await this.loadVerifiedCandidateOpsMigrationPlan(candidate, compatibility);
+    const routing = await this.localRunOps.resolveDatabaseTargets(path.join(candidate.programRoot, 'SYSTEM'), this.productRoot);
+    return this.localRunOps.upgradeFinanceDatabase({
+      backendRoot: path.join(candidate.programRoot, 'SYSTEM', 'backend'),
+      routing, ...plan, scope: 'local-single-core',
+      assertStopped: async () => {
+        if (this.backendChild || this.candidateChild || this.backendShutdownFailure
+          || this.backendLifecycle !== 'offline-for-update') fail('FINANCE_UPGRADE_STOP_NOT_CONFIRMED');
+        await this.waitForPreviousCoreChildExit();
+      },
+      logger: { info: () => {} },
+    });
+  }
+
   async rollbackLocalRunCutover(cutover, reason = "cutover-rollback") {
+    const financeFile = path.join(this.productionRunSystemRoot, 'system', 'finance-receiver-upgrade.json');
+    const financeJournal = await readFinanceReceiverUpgrade(financeFile);
+    if (financeJournal && financeJournal.binding.requestId === cutover.request.requestId
+      && financeJournal.binding.updateId === cutover.request.updateId
+      && financeJournal.binding.manifestSha256 === cutover.request.manifestSha256) {
+      cutover.financeBinding ||= financeJournal.binding;
+      if (!cutover.compatibility) {
+        const { manifest } = await verifyRequestedManifest({ productRoot: this.productRoot, request: cutover.request });
+        cutover.compatibility = this.localRunOps.assertLocalCandidateCompatibility(manifest);
+      }
+      if (!this.backendChild) await fenceFinanceReceiverUpgradeForRecovery(financeFile, cutover.financeBinding);
+    }
     const proxy = await this.ensureLocalRunProxy();
     if (proxy.status().mode === "active") proxy.fence({ phase: "rollback" });
     // Once a new Active has accepted traffic, rollback may take longer than the
@@ -3173,7 +3375,15 @@ export class LocalSourceUpdateSupervisor {
       if (drained?.drained === true && Number(drained?.pending?.requests || 0) === 0) break;
       await wait(Math.max(25, this.backendHealthIntervalMs || 100));
     }
+    if (cutover.financeBinding && this.backendChild) {
+      await this.localRunOps.requestFinanceUpgrade(this.backendChild, 'prepare', cutover.financeBinding);
+    }
     if (this.backendChild) await this.stopBackend(`${cutover.request.requestId}-${reason}`);
+    if (cutover.financeBinding) {
+      // Re-prove both complete schemas/captures before re-enabling the old
+      // program. A partial database commit never becomes a rollback success.
+      await this.migrateStoppedLocalRunFinance(cutover.request, cutover.candidate, cutover.compatibility);
+    }
     if (cutover.promotion?.transaction?.transactionId) {
       await this.localRunOps.rollbackCandidatePromotion({
         runRoot: this.localRunRoot,
@@ -3184,6 +3394,10 @@ export class LocalSourceUpdateSupervisor {
     this.activeLaunchPlan = null;
     await this.startBackend();
     await this.verifyBackendHealth();
+    if (cutover.financeBinding) {
+      await this.localRunOps.requestFinanceUpgrade(this.backendChild, 'release', cutover.financeBinding);
+      await this.verifyBackendHealth();
+    }
     const restored = this.activeLaunchPlan || await this.resolveActiveLaunchPlan();
     const receipt = await proxy.commitActiveTarget(restored.proxyTarget);
     proxy.resume();
@@ -3205,7 +3419,7 @@ export class LocalSourceUpdateSupervisor {
     return { receipt, restored };
   }
 
-  async performLocalRunCutover(request, candidate, { attempt, token, retryToken = null }) {
+  async performLocalRunCutover(request, candidate, { attempt, token, retryToken = null, compatibility = null }) {
     const proxy = await this.ensureLocalRunProxy();
     const cutover = this.localRunCutover;
     cutover.runtimeFailure = null;
@@ -3236,7 +3450,19 @@ export class LocalSourceUpdateSupervisor {
           `${pendingRequests}:${pendingTunnels}`,
         );
       }
+      if (!compatibility) {
+        const { manifest } = await verifyRequestedManifest({ productRoot: this.productRoot, request });
+        compatibility = this.localRunOps.assertLocalCandidateCompatibility(manifest);
+      }
+      cutover.compatibility = compatibility;
+      if (requiresFinanceReceiverUpgrade(compatibility)) {
+        cutover.financeBinding = await this.localRunFinanceBinding(request);
+        await this.localRunOps.requestFinanceUpgrade(this.backendChild, 'prepare', cutover.financeBinding);
+      }
       await this.stopBackend(`${request.requestId}-cutover-${attempt}`);
+      if (cutover.financeBinding) {
+        await this.migrateStoppedLocalRunFinance(request, candidate, compatibility);
+      }
       const promotion = await this.localRunOps.promoteCandidateProgramSlot({
         runRoot: this.localRunRoot,
         expectedCandidateSlotId: candidate.slotId,
@@ -3246,6 +3472,10 @@ export class LocalSourceUpdateSupervisor {
       this.activeLaunchPlan = null;
       await this.startBackend();
       await this.verifyBackendHealth();
+      if (cutover.financeBinding) {
+        await this.localRunOps.requestFinanceUpgrade(this.backendChild, 'release', cutover.financeBinding);
+        await this.verifyBackendHealth();
+      }
       const promotedActive = await this.localRunOps.resolveProgramSlot("active", {
         runRoot: this.localRunRoot,
         verify: true,
@@ -4371,7 +4601,7 @@ export class LocalSourceUpdateSupervisor {
       await this.writeLocalRunPhase(request, phase, "Candidate wurde dreimal mit Version, Rolle, Datenbank und Modulen geprüft.");
       this.assertBackendOnline("SUPERVISOR_ACTIVE_CHANGED_DURING_CANDIDATE_BUILD");
 
-      if (compatibility.migrationCompatibility === "expand-contract") {
+      if (compatibility.migrationCompatibility === "expand-contract" && !requiresFinanceReceiverUpgrade(compatibility)) {
         phase = "migration";
         await this.writeLocalRunPhase(
           request,
@@ -4416,6 +4646,7 @@ export class LocalSourceUpdateSupervisor {
         const { armed } = await this.performLocalRunCutover(request, candidate, {
           attempt,
           token,
+          compatibility,
           retryToken: retryCommand?.retryToken || null,
         });
         phase = "confirmation";
@@ -4695,6 +4926,8 @@ export class LocalSourceUpdateSupervisor {
   async pollOnceInternal() {
     assertLocalSourceSupervisorEnabled();
     if (this.busy || this.stopping) return false;
+    if (await this.processPendingFullBackup({ restart: true })) return true;
+    if (await this.processPendingFullRestore({ restart: true })) return true;
     if (!await this.claimRequest()) return false;
     if (this.stopping) {
       try {
@@ -4839,6 +5072,7 @@ export class LocalSourceUpdateSupervisor {
       // that marker only after owning its own singleton receipt.
       await assertContainerRuntimeActivationInactive({ productRoot: this.productRoot });
       await this.assertNoLiveLegacySupervisor();
+      if (await fs.lstat(path.join(this.controlRoot, 'realtime-admission-job.json')).then(() => true, error => { if (error.code === 'ENOENT') return false; throw error; })) fail('APP_REALTIME_ADMISSION_INCOMPLETE');
       await this.waitForPreviousCoreChildExit();
       await this.cleanupDiagnosticLogs();
       try {
@@ -4853,6 +5087,8 @@ export class LocalSourceUpdateSupervisor {
         throw error;
       }
       await this.writeHeartbeat({ state: "starting", message: "Lokaler Update-Supervisor startet." });
+      await this.processPendingFullBackup();
+      await this.processPendingFullRestore();
 
       let localRunRecovery = null;
       let recovered = null;
@@ -5037,6 +5273,18 @@ export class LocalSourceUpdateSupervisor {
 
 async function runMain() {
   const supervisor = new LocalSourceUpdateSupervisor();
+  const command = parseAppRealtimeAdmissionCommand(process.argv.slice(2));
+  if (command) {
+    assertLocalSourceSupervisorEnabled();
+    await assertContainerRuntimeActivationInactive({ productRoot: supervisor.productRoot });
+    await supervisor.assertNoLiveLegacySupervisor();
+    await ensureDirectory(supervisor.controlRoot);
+    await supervisor.acquireSupervisorLock();
+    try { console.info(JSON.stringify(await supervisor.admitAppRealtime(command.operationId))); }
+    finally { if (!await supervisor.releaseSupervisorLock()) fail('SUPERVISOR_LOCK_RELEASE_NOT_CONFIRMED'); }
+    return;
+  }
+  if (process.argv.length !== 2) fail('SUPERVISOR_COMMAND_INVALID');
   let stopping = false;
   const shutdown = (signal) => {
     if (stopping) return;

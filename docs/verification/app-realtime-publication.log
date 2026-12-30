@@ -1,0 +1,38 @@
+✔ verified restore publication binds exact App generation, physical DB and credential-free endpoint (7.112228ms)
+✔ missing participant verification or mismatched generation/receipt never produces an admission (1.948572ms)
+✔ public admission stays outside restored data and rejects unsafe aliases/permissions (56.066864ms)
+✔ initial admission rejects boolean/no-op authority before opening a database (1.243734ms)
+▶ real PostgreSQL initial admission reader rejects active writers, foreign DB identities and restored history
+  ✔ reads the exact existing generation and full BIGINT without changing either (62.935174ms)
+  ✔ an actual additional DB connection prevents initial admission (109.992017ms)
+  ✔ a different physical database OID or cluster cannot reuse the same stream (63.68115ms)
+  ✔ a restored App history requires the actual restore-completion path (189.354363ms)
+  ✔ uninitialized App state is rejected rather than fabricated (162.915574ms)
+✔ real PostgreSQL initial admission reader rejects active writers, foreign DB identities and restored history (3046.297094ms)
+✔ maintenance profile is private, file-bound and never supplied by the pending HTTP proposal (69.948055ms)
+✔ physical and cluster keys match the actual driver capacity before any stop or fence (30.57116ms)
+✔ profile target capacity is 64 per cluster while retaining 128 across two explicitly bound clusters (59.069482ms)
+✔ host-only runtime owner overrides are bound finite operating-system IDs (82.122117ms)
+✔ all configured normal/local/reserve databases must match the frozen profile before a driver is constructed (22.310226ms)
+✔ pg query aliases, duplicate TLS/schema keys and unsafe options fail before driver construction or writer stop (324.248925ms)
+✔ each environment, encrypted route and cluster maintenance URL is validated before its visible identity is trusted (171.358667ms)
+✔ same database name on distinct explicitly bound PostgreSQL clusters is supported without treating them as one target (61.437337ms)
+✔ legacy schema-only backups cannot be promoted to a full cohort merely by naming multiple domains (350.789062ms)
+✔ symlinked maintenance profiles are not adopted (29.960386ms)
+✔ maintenance profile cannot live inside a captured configuration or storage root (87.560224ms)
+✔ separate trusted data inbox remains outside snapshots and never hides a second legacy request (138.970311ms)
+✔ data restore roots cannot contain the actual running backend program while child configuration stays permitted (104.694534ms)
+✔ normal boot is unchanged and a real completed gate is bound to the exact program (63.603175ms)
+✔ open restore blocks boot regardless of environment claims and hands off only to the supervisor (28.350925ms)
+✔ every legacy pending record blocks cleanup and bootstrap, including completed-but-not-validated and failed records (7.197216ms)
+✔ public completion cannot be missing program proof, writable or redirected (23.066833ms)
+✔ sixteen distinct approved programs accept the current hash alias and reject a seventeenth (40.00073ms)
+✔ a pending full capture hands off before any normal bootstrap writes (13.493142ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 29
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3812.495878

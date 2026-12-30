@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 
 const root = CORE_INTEGRITY_RECEIPT.root;
 const mode = process.argv[2] || 'start';
-const allowedModes = new Set(['verify', 'bootstrap', 'start', 'install-app']);
+const allowedModes = new Set(['verify', 'bootstrap', 'start', 'install-app', 'addon-probe']);
 if (!allowedModes.has(mode) || (mode === 'install-app' ? process.argv.length !== 5 : process.argv.length > 3)) {
   throw new Error('BONNI_CONTAINER_MODE_INVALID');
 }
@@ -104,8 +104,8 @@ async function bootstrap() {
 async function installApp() {
   const filename = process.argv[3];
   const expectedSha256 = process.argv[4];
-  const { isAppArchiveFilename, isAddonArchiveFilename } = await import('../../apps/app-filename.mjs');
-  if (!isAppArchiveFilename(filename) && !isAddonArchiveFilename(filename)) throw new Error('APP_FILENAME_INVALID');
+  const { isAppArchiveFilename } = await import('../../apps/app-filename.mjs');
+  if (!isAppArchiveFilename(filename)) throw new Error('APP_FILENAME_INVALID');
   const packageFile = '/run/bonni-install-package.zip';
   const mounted = await fs.lstat(packageFile).catch(error => {
     if (error.code === 'ENOENT') return null;
@@ -152,6 +152,8 @@ async function start() {
 
 if (mode === 'verify') {
   console.log(JSON.stringify({ version: CORE_INTEGRITY_RECEIPT.version, integrityVerified: true }));
+} else if (mode === 'addon-probe') {
+  await import('./addon-probe.mjs');
 } else {
   await prepareState();
   if (mode === 'bootstrap') await bootstrap();

@@ -136,10 +136,17 @@ export function createDocumentAccess(client: PrismaClient, read = readOriginal) 
     async inbox(target:Target, after?:string) {
       const match = typeof after === 'string' && /^(\d{1,15})_([A-Za-z0-9_-]{1,64})$/u.exec(after);
       if (after !== undefined && !match) return invalid();
-      const stamp = match ? new Date(Number(match[1])) : null;
+      let cursor: { stamp: Date; id: string } | null = null;
+      if (match) {
+        const timestamp = match[1], id = match[2];
+        if (typeof timestamp !== 'string' || typeof id !== 'string') return invalid();
+        const stamp = new Date(Number(timestamp));
+        if (!Number.isFinite(stamp.getTime())) return invalid();
+        cursor = { stamp, id };
+      }
       const rows = await client.systemSetting.findMany({
         where:{key:{startsWith:BUSINESS_PREFIX},value:{path:[target],equals:true},
-          ...(stamp && match ? {OR:[{updatedAt:{lt:stamp}},{updatedAt:stamp,id:{lt:match[2]}}]} : {})},
+          ...(cursor ? {OR:[{updatedAt:{lt:cursor.stamp}},{updatedAt:cursor.stamp,id:{lt:cursor.id}}]} : {})},
         orderBy:[{updatedAt:'desc'},{id:'desc'}],take:pageSize+1,
       });
       const page = rows.slice(0,pageSize).map(validate);

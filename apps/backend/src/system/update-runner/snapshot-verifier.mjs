@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import {validateCutoverCohort} from '../../../scripts/backup/cutover-cohort-contract.mjs';
 
 import { sha256File } from "./release-verifier.mjs";
 
@@ -39,7 +40,7 @@ async function inventory(root, current = root) {
   const children = await fs.readdir(target);
   children.sort(compareText);
   for (const child of children) result.push(...await inventory(base, path.join(target, child)));
-  return result;
+  return result.sort((a,b)=>compareText(a.path,b.path));
 }
 
 export function cutoverSnapshotPath(base, id) {
@@ -61,7 +62,7 @@ function validateManifest(value, expected) {
     || !Number.isFinite(Date.parse(value.createdAt)) || !Array.isArray(value.files)) {
     throw new Error("CUTOVER_SNAPSHOT_MANIFEST_INVALID");
   }
-  const allowed = new Set(["schemaVersion", "id", "requestId", "workflowId", "backupId", "currentVersion", "status", "createdAt", "files"]);
+  const allowed = new Set(["schemaVersion", "id", "requestId", "workflowId", "backupId", "currentVersion", "status", "createdAt", "files","cohort","restoreTopology","capture"]);
   if (Object.keys(value).some((key) => !allowed.has(key))) throw new Error("CUTOVER_SNAPSHOT_MANIFEST_INVALID");
   const seen = new Set();
   for (const entry of value.files) {
@@ -85,7 +86,7 @@ function validateManifest(value, expected) {
   }
   const sorted = [...value.files].sort((left, right) => compareText(left.path, right.path));
   if (value.files.some((entry, index) => entry.path !== sorted[index].path)) throw new Error("CUTOVER_SNAPSHOT_MANIFEST_NOT_CANONICAL");
-  return value;
+  validateCutoverCohort(value);return value;
 }
 
 export async function verifyCutoverSnapshot(options) {

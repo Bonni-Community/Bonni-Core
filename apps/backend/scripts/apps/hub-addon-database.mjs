@@ -34,3 +34,4 @@ export async function loadHubAddonClient(root, data) {
   assertHubAddonModels(generated.Prisma.dmmf.datamodel.models);
   return generated;
 }
+

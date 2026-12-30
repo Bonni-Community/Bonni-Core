@@ -18,5 +18,9 @@
 !SYSTEM/backend/scripts/backup/update-cutover-snapshot-lib.mjs
 !SYSTEM/backend/scripts/backup/update-cutover-snapshot.mjs
 !SYSTEM/backend/scripts/backup/update-cutover-retention.mjs
+!SYSTEM/backend/scripts/backup/cutover-cohort-contract.mjs
+!SYSTEM/backend/scripts/backup/native-capture-operation-gate.mjs
+!SYSTEM/backend/scripts/storage/
+!SYSTEM/backend/scripts/storage/persistent-storage-root.mjs
 !SYSTEM/backend/scripts/runtime/
 !SYSTEM/backend/scripts/runtime/runtime-mode-exclusion.mjs

@@ -24,7 +24,6 @@ import {
   normalizeLaunchTarget,
 } from "./accessPolicy.js";
 import {
-  DOCUMENT_ARCHIVE_PATH,
   getInitialActiveTarget,
   getInitialRouteIntent,
   resolveInitialRouteIntent,
@@ -346,8 +345,6 @@ export default function AppShell() {
       window.history.replaceState(null, "", "/control-center");
     } else if ((activeTarget?.startsWith("app.") || activeTarget === "addon.docker") && canOpenLaunchTarget(activeTarget, user, shell)) {
       window.history.replaceState(null, "", `/#${activeTarget}`);
-    } else if (activeTarget === "document-archive") {
-      window.history.replaceState(null, "", DOCUMENT_ARCHIVE_PATH);
     } else if (activeTarget === "my-documents") {
       window.history.replaceState(null, "", "/my-documents");
     } else if (activeTarget === "dashboard") {
@@ -362,13 +359,12 @@ export default function AppShell() {
     endRevokedSession(reason);
   }
 
-  function openMyDocuments(section) {
-    const archive = section === "document-archive";
+  function openMyDocuments() {
     setActiveTarget((current) => {
       if (!isPersonalDesktopTarget(current)) documentsReturnTargetRef.current = current || "home";
-      return archive ? "document-archive" : "my-documents";
+      return "my-documents";
     });
-    window.history.replaceState(null, "", archive ? DOCUMENT_ARCHIVE_PATH : "/my-documents");
+    window.history.replaceState(null, "", "/my-documents");
   }
 
   function closeMyDocuments() {
@@ -414,7 +410,7 @@ export default function AppShell() {
       user={user}
       shell={shell}
       branding={branding}
-      initialOpen={activeTarget === "document-archive" ? "document-archive" : activeTarget === "my-documents" ? "documents" : undefined}
+      initialOpen={activeTarget === "my-documents" ? "documents" : undefined}
       appLogoUrl={sourceApp.logoUrl}
       appLabel={sourceApp.label}
       onBack={closeMyDocuments}

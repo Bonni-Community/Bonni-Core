@@ -1,0 +1,82 @@
+{
+  "schema": "bonni.hub-architecture-reproducible-ci/v1",
+  "command": [
+    "npm",
+    "ci",
+    "--offline",
+    "--no-audit",
+    "--no-fund"
+  ],
+  "networkMode": "npm offline; cached public packages only",
+  "workspaceBuildRun": false,
+  "inputs": [
+    {
+      "path": "apps/api/package.json",
+      "bytes": 597,
+      "sha256": "c858454f09de86004ab3c1f531fc9f24b1ee66d174058d4f7e1f3dd56d2910c6"
+    },
+    {
+      "path": "apps/backend/package.json",
+      "bytes": 6937,
+      "sha256": "723ff78f59fef69fdd138fe3c5369316610dc302867fe5c605591a20ce965f85"
+    },
+    {
+      "path": "apps/frontend/package.json",
+      "bytes": 810,
+      "sha256": "b906be4c2dd8d98f97a10fc3021e1e8ae9b0becd151fed3bf5b25c24db85e337"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 198839,
+      "sha256": "93824b07fc65332b6e1d9c5001b2b4c2ebec071d65c3a52e1660305a9cab946f"
+    },
+    {
+      "path": "package.json",
+      "bytes": 3399,
+      "sha256": "6817b029db388d0a67f9fc7140615c88cf43c1cee1898bebaf974a3152333f88"
+    },
+    {
+      "path": "packages/contracts/package.json",
+      "bytes": 458,
+      "sha256": "fc6acf0005339b30c3b2c9136a9dec241beac665fb744c768a4a2f14561a2091"
+    },
+    {
+      "path": "packages/http/package.json",
+      "bytes": 518,
+      "sha256": "2421c21712588ee67db443e74ffe901f62fe989de298e9ebcbc2ce875e9e2eb5"
+    },
+    {
+      "path": "packages/sdk/package.json",
+      "bytes": 518,
+      "sha256": "142e0759d5dd4c7b8b1a712b1181ccc2f5c3657d51be3b7540cd3691cb120ae4"
+    },
+    {
+      "path": "vendor/capture/bonni-capture-contracts-0.1.0.tgz",
+      "bytes": 12528,
+      "sha256": "df4c3064c6cd9a8f1ad21a538b85f556b5c651ed893b99fadbde85854bbac52b"
+    },
+    {
+      "path": "vendor/capture/bonni-capture-sdk-0.1.0.tgz",
+      "bytes": 8171,
+      "sha256": "960d878851bac4bb121f18c9e4a55ceb8d4e10e61623b78da409142f9969adf0"
+    },
+    {
+      "path": "vendor/hub/bonni-hub-contracts-0.1.0-b7169b13e7de.tgz",
+      "bytes": 22480,
+      "sha256": "b7169b13e7de5afbecac6c1659579f8174197e17a3c1857d9de4fff89e340ddb"
+    },
+    {
+      "path": "vendor/outbox/bonni-outbox-0.1.0.tgz",
+      "bytes": 5498,
+      "sha256": "62c46649d97cc7a3ef0874c0ce3d5fa3dcb1a79c3e395614fcfb7b9d7bbbe53a"
+    }
+  ],
+  "ignoreScripts": "false",
+  "exitCode": 0,
+  "installedInputFilesUnchanged": true,
+  "exportsProbeExitCode": 1,
+  "verificationError": "Installed contract export or metadata probe failed; see reproducible-ci-exports.log",
+  "temporaryDirectoryRemoved": true,
+  "sourceInputsUnchanged": true,
+  "passed": false
+}

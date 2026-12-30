@@ -1,208 +1,104 @@
 import crypto from "node:crypto";
-import { spawn } from "node:child_process";
-import { createReadStream, existsSync } from "node:fs";
+import { constants as fsConstants } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { resolvePersistentStorageRoot } from "../storage/persistent-storage-root.mjs";
-import { findBackupLocation } from "./backup-paths.mjs";
 
 function storageRoot() {
   return resolvePersistentStorageRoot();
 }
 
-function backupsRoot() {
-  return process.env.BONNI_BACKUP_ROOT
-    ? path.resolve(process.env.BONNI_BACKUP_ROOT)
-    : path.join(storageRoot(), "system", "backups");
-}
-
 const requestFile = path.join(storageRoot(), "system", "restore-request.json");
 const resultFile = path.join(storageRoot(), "system", "restore-result.json");
+const MAX_RESTORE_RECORD_BYTES = 64 * 1024;
+const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/u;
+const SHA256 = /^[a-f0-9]{64}$/u;
 
-async function readJson(file) {
-  try {
-    return JSON.parse(await fs.readFile(file, "utf8"));
-  } catch (error) {
+function restoreError(code) {
+  return Object.assign(new Error(code), { code });
+}
+
+function digest(bytes) {
+  return crypto.createHash("sha256").update(bytes).digest("hex");
+}
+
+async function readRestoreRecord(file) {
+  const observed = await fs.lstat(file).catch(error => {
     if (error.code === "ENOENT") return null;
     throw error;
-  }
-}
-
-async function writeJson(file, value) {
-  await fs.mkdir(path.dirname(file), { recursive: true });
-  const temporary = `${file}.${process.pid}.${crypto.randomBytes(4).toString("hex")}.tmp`;
-  await fs.writeFile(temporary, `${JSON.stringify(value, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
-  await fs.rename(temporary, file);
-}
-
-function isInside(candidate, parent) {
-  const relative = path.relative(parent, candidate);
-  return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
-}
-
-function sha256File(file) {
-  return new Promise((resolve, reject) => {
-    const hash = crypto.createHash("sha256");
-    const stream = createReadStream(file);
-    stream.on("error", reject);
-    stream.on("data", (chunk) => hash.update(chunk));
-    stream.on("end", () => resolve(hash.digest("hex")));
   });
-}
-
-async function listFiles(root, current = root) {
-  if (!existsSync(current)) return [];
-  const entries = await fs.readdir(current, { withFileTypes: true });
-  const files = [];
-  for (const entry of entries) {
-    const entryPath = path.join(current, entry.name);
-    if (entry.isDirectory()) files.push(...await listFiles(root, entryPath));
-    else if (entry.isFile()) files.push(entryPath);
-  }
-  return files;
-}
-
-function databaseEnvironment() {
-  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL fehlt.");
-  const connection = new URL(process.env.DATABASE_URL);
-  return {
-    ...process.env,
-    PGHOST: connection.hostname,
-    PGPORT: connection.port || "5432",
-    PGUSER: decodeURIComponent(connection.username),
-    PGPASSWORD: decodeURIComponent(connection.password),
-    PGDATABASE: decodeURIComponent(connection.pathname.replace(/^\//, "")),
-    PGCONNECT_TIMEOUT: "10",
-  };
-}
-
-function run(command, args, env) {
-  return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { env, stdio: ["ignore", "inherit", "pipe"], windowsHide: true });
-    let stderr = "";
-    child.stderr.on("data", (chunk) => {
-      stderr = `${stderr}${String(chunk)}`.slice(-8_000);
-    });
-    child.once("error", reject);
-    child.once("close", (code) => code === 0
-      ? resolve()
-      : reject(new Error(stderr.trim() || `${command} wurde mit Status ${code} beendet.`)));
-  });
-}
-
-async function copyTree(source, destination, filter = () => true, root = source) {
-  if (!existsSync(source) || !filter(source, path.relative(root, source).replaceAll("\\", "/"))) return;
-  const stat = await fs.lstat(source);
-  if (stat.isSymbolicLink()) return;
-  if (stat.isDirectory()) {
-    await fs.mkdir(destination, { recursive: true });
-    const entries = await fs.readdir(source);
-    for (const entry of entries) {
-      await copyTree(path.join(source, entry), path.join(destination, entry), filter, root);
+  if (!observed) return null;
+  if (!observed.isFile() || observed.isSymbolicLink() || observed.nlink !== 1
+    || observed.size < 1 || observed.size > MAX_RESTORE_RECORD_BYTES) throw restoreError("RESTORE_RECORD_INVALID");
+  const handle = await fs.open(file, fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW || 0));
+  try {
+    const before = await handle.stat();
+    if (before.dev !== observed.dev || before.ino !== observed.ino || before.size !== observed.size) throw restoreError("RESTORE_RECORD_CHANGED");
+    const buffer = Buffer.alloc(MAX_RESTORE_RECORD_BYTES + 1);
+    let length = 0;
+    while (length < buffer.length) {
+      const read = await handle.read(buffer, length, buffer.length - length, length);
+      if (!read.bytesRead) break;
+      length += read.bytesRead;
     }
-    return;
-  }
-  if (stat.isFile()) {
-    await fs.mkdir(path.dirname(destination), { recursive: true });
-    await fs.copyFile(source, destination);
-  }
+    const bytes = buffer.subarray(0, length);
+    const after = await handle.stat();
+    if (bytes.length > MAX_RESTORE_RECORD_BYTES || bytes.length !== before.size || after.size !== before.size || after.mtimeMs !== before.mtimeMs
+      || after.ctimeMs !== before.ctimeMs) throw restoreError("RESTORE_RECORD_CHANGED");
+    let value;
+    try { value = JSON.parse(bytes.toString("utf8")); } catch { throw restoreError("RESTORE_RECORD_INVALID"); }
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw restoreError("RESTORE_RECORD_INVALID");
+    return { value, sha256: digest(bytes) };
+  } finally { await handle.close(); }
 }
 
-async function validateBackup(root, manifest) {
-  if (manifest?.status !== "completed" || !Array.isArray(manifest.files)) {
-    throw new Error("Backup ist nicht vollständig abgeschlossen.");
-  }
-  const expectedPaths = new Set();
-  for (const expected of manifest.files) {
-    const normalizedPath = String(expected.path || "").replaceAll("\\", "/");
-    if (!normalizedPath || expectedPaths.has(normalizedPath)) {
-      throw new Error(`Ungültiger oder doppelter Backup-Eintrag: ${normalizedPath || "(leer)"}`);
-    }
-    expectedPaths.add(normalizedPath);
-    const file = path.resolve(root, expected.path);
-    if (!isInside(file, root) || !existsSync(file)) throw new Error(`Backup-Datei fehlt: ${expected.path}`);
-    const stat = await fs.lstat(file);
-    if (!stat.isFile() || path.relative(file, await fs.realpath(file))) throw new Error("Ungültige Datei im Backup.");
-    if (stat.size !== expected.sizeBytes) throw new Error(`Backup-Größe stimmt nicht: ${expected.path}`);
-    if (await sha256File(file) !== expected.sha256) throw new Error(`Backup-Prüfsumme stimmt nicht: ${expected.path}`);
-  }
-  const rootManifest = path.resolve(root, "manifest.json");
-  const actualFiles = (await listFiles(root))
-    .filter((file) => path.resolve(file) !== rootManifest)
-    .map((file) => path.relative(root, file).replaceAll("\\", "/"));
-  const unexpected = actualFiles.find((file) => !expectedPaths.has(file));
-  if (unexpected) throw new Error(`Unerwartete Datei im Backup: ${unexpected}`);
+function validRequestIdentity(request) {
+  return request.schemaVersion === 1 && typeof request.backupId === "string" && Boolean(request.backupId)
+    && request.backupId.length <= 256 && typeof request.backupPath === "string"
+    && path.isAbsolute(request.backupPath) && Number.isFinite(Date.parse(request.requestedAt))
+    && (request.backupDirectory === undefined || typeof request.backupDirectory === "string")
+    && (request.safetyBackupId === undefined || (typeof request.safetyBackupId === "string" && Boolean(request.safetyBackupId)));
 }
 
-async function restore() {
-  const request = await readJson(requestFile);
-  if (!request || request.status !== "pending-restart") return;
+/** A failed/interrupted restore is never interpreted as an absent request. */
+export async function inspectPendingRestoreStart() {
+  const record = await readRestoreRecord(requestFile);
+  if (!record) return { state: "absent" };
+  const request = record.value;
+  if (!validRequestIdentity(request)) throw restoreError("RESTORE_REQUEST_INVALID");
+  if (request.status === "pending-restart") return { state: "pending", request, sha256: record.sha256 };
+  if (request.status !== "completed") throw restoreError("RESTORE_INCOMPLETE_START_BLOCKED");
 
-  const role = String(process.env.SYSTEM_SLOT_ROLE || "active").toLowerCase();
-  if (!["active", "previous"].includes(role)) return;
-
-  const id = String(request.backupId || "");
-  const location = await findBackupLocation(backupsRoot(), id);
-  if (!location || location.directory !== (request.backupDirectory ?? "")) throw new Error("Die vorgemerkte Sicherung wurde am erwarteten Ort nicht gefunden.");
-  const root = location.absolutePath;
-  const manifestFile = path.join(root, "manifest.json");
-  if (!(await fs.lstat(manifestFile)).isFile()) throw new Error("Ungültiges Backup-Manifest.");
-  const manifest = await readJson(manifestFile);
-  if (manifest?.id !== id) throw new Error("Die ID des Backup-Manifests stimmt nicht überein.");
-  await validateBackup(root, manifest);
-  const erasureLedger = await readJson(path.join(storageRoot(), "system", "erasure-ledger.json"));
-  if (erasureLedger?.entries?.some(entry => Date.parse(entry.completedAt) >= Date.parse(manifest.createdAt))) {
-    throw new Error("RESTORE_ERASURE_REPLAY_REQUIRED: Die Sicherung enthält inzwischen gelöschte Benutzerdaten. Wiederherstellung vor dem Login angehalten.");
+  // Legacy {ok:true} result files predate operation binding and cannot prove
+  // that this particular request completed before a crash.
+  const result = await readRestoreRecord(resultFile);
+  const receipt = result?.value;
+  if (!receipt || receipt.schemaVersion !== 2 || receipt.status !== "completed" || receipt.ok !== true
+    || !UUID.test(String(request.operationId || "")) || receipt.operationId !== request.operationId
+    || receipt.backupId !== request.backupId || receipt.safetyBackupId !== (request.safetyBackupId || null)
+    || !SHA256.test(String(request.backupManifestSha256 || "")) || receipt.backupManifestSha256 !== request.backupManifestSha256
+    || !SHA256.test(String(receipt.requestSha256 || "")) || receipt.requestSha256 !== record.sha256
+    || !Number.isFinite(Date.parse(request.restoredAt)) || receipt.restoredAt !== request.restoredAt) {
+    throw restoreError("RESTORE_COMPLETION_RECEIPT_INVALID");
   }
-  if (manifest.domainDatabases?.length) {
-    throw new Error("RESTORE_ISOLATED_DOMAINS_REQUIRED: Getrennte Datenbanken müssen gemeinsam kontrolliert wiederhergestellt werden.");
-  }
-
-  const databaseDump = path.join(root, "database", "database.dump");
-  await run("pg_restore", [
-    "--clean",
-    "--if-exists",
-    "--no-owner",
-    "--no-privileges",
-    "--single-transaction",
-    databaseDump,
-  ], databaseEnvironment());
-
-  const storedFiles = path.join(root, "storage");
-  if (existsSync(storedFiles)) {
-    await copyTree(storedFiles, storageRoot(), (_entry, relative) => (
-      relative !== "system/backups"
-      && !relative.startsWith("system/backups/")
-      && relative !== "system/restore-request.json"
-      && relative !== "system/erasure-ledger.json"
-    ));
-  }
-
-  const configuration = path.join(root, "configuration");
-  if (existsSync(configuration)) {
-    await copyTree(configuration, path.resolve(process.cwd(), "config"));
-  }
-
-  await writeJson(resultFile, {
-    ok: true,
-    backupId: id,
-    safetyBackupId: request.safetyBackupId || null,
-    restoredAt: new Date().toISOString(),
-  });
-  await fs.unlink(requestFile);
+  return { state: "completed", request, receipt, sha256: record.sha256 };
 }
 
-try {
-  await restore();
-} catch (error) {
-  const request = await readJson(requestFile);
-  await writeJson(requestFile, {
-    ...(request || {}),
-    status: "failed",
-    failedAt: new Date().toISOString(),
-    error: error instanceof Error ? error.message : String(error),
-  });
-  console.error("[bonni-core] Wiederherstellung fehlgeschlagen:", error instanceof Error ? error.message : error);
-  process.exit(1);
+/** Legacy startup hook is now only a gate. The host receiver owns the
+ * maintenance profile, writer fence, staging and publication; a backend slot
+ * can never turn a pending JSON record into restore authority. */
+export async function restorePendingBackup() {
+  const start = await inspectPendingRestoreStart();
+  if (start.state === "absent") return { state: "absent" };
+  throw restoreError("RESTORE_HOST_RECEIVER_REQUIRED");
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try { await restorePendingBackup(); }
+  catch (error) {
+    console.error("[bonni-core] Wiederherstellung fehlgeschlagen:", error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  }
 }

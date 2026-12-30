@@ -14,3 +14,7 @@ run_system/
 .secrets/
 ci-output/
 ci-core/
+
+.release/
+
+.build/

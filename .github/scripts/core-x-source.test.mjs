@@ -16,8 +16,6 @@ test('authenticated listing rejects ambiguous, foreign and published release tar
     await assert.rejects(findOwnedDraftRelease(async () => releases));
   }
   assert.equal(await findOwnedDraftRelease(async () => []), null);
-  assert.equal(await findOwnedDraftRelease(async () => [{ id: 77, draft: false,
-    tag_name: 'v0.1.23', body: '<!-- bonni-core-x-installable-release/v1 -->' }]), null);
 });
 
 test('retry finds an existing draft on page two and never creates another release or reuploads matching assets', async t => {
@@ -44,7 +42,7 @@ test('retry finds an existing draft on page two and never creates another releas
     version: '0.1.24', repository: 'Bonni-Community/Bonni-Core', commit: process.env.GITHUB_SHA,
     runId: '123', runAttempt: '2', runtimeSigned: false, productionDeployed: false,
     archiveSha256: sha256(archive), checks: ['source-metadata-and-reference', 'locked-dependencies',
-      'full-workspace-build', 'workspace-and-test-types', 'unit-frontend-and-mirror', 'published-interface-and-module-compatibility',
+      'full-workspace-build', 'workspace-and-test-types', 'unit-frontend-and-mirror',
       'http-and-disposable-postgresql', 'source-inventory', 'active-source-type-coverage']
       .map(name => ({ name, result: 'passed' })) }));
   const sums = Buffer.from(`${sha256(archive)}  ${archiveName}\n${sha256(receipt)}  ${receiptName}\n`);

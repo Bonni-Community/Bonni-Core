@@ -1,0 +1,20 @@
+✔ failed module registration waits for pending PDF disposal and revokes other staged ports (385.74735ms)
+✔ failed PDF disposal is consumed by the registration error path without losing the original failure (122.388127ms)
+✔ PDF initialization failure still disposes every previously staged Core port (79.736143ms)
+✔ an early staged-port factory failure drains all already-created capabilities (61.381999ms)
+✔ successful module unload revokes customer access before awaiting slow app cleanup (79.279501ms)
+✔ denied execution authority stops database preparation and main-process entry execution (38.790443ms)
+✔ failed database scope setup still disposes every previously staged Core port (42.298538ms)
+✔ retained identity port is inactive immediately after module unload (31.684841ms)
+✔ native Capture receives only registration/authority ports and revokes before add-on cleanup (26.325561ms)
+✔ failed FirstParty cleanup permanently retains its module fence and shared rejection (31.915879ms)
+✔ an in-flight dispatch skips a module disabled while another route awaits (293.435162ms)
+✔ an in-flight dispatch skips a module replaced while another route awaits (27.949355ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1720.421695

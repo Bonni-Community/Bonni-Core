@@ -1,3 +1,4 @@
+import { assertNativeCaptureOperationSafe } from '../../../../../scripts/backup/native-capture-operation-gate.mjs';
 import crypto from "node:crypto";
 import { spawn } from "node:child_process";
 import { createReadStream, existsSync } from "node:fs";
@@ -11,6 +12,7 @@ import { resolvePostgreSqlTool } from "./postgres-tool.service.js";
 import { resolvePersistentStorageRoot } from "../../../../../scripts/storage/persistent-storage-root.mjs";
 import { BackupFolderError, findBackupLocation, listBackupLocations, resolveBackupFolder, type BackupLocation } from "../../../../../scripts/backup/backup-paths.mjs";
 import { acquirePersistentSnapshotLock } from "../../../../core/storage/persistent-snapshot-lock.js";
+import { requireRestoreReceiver, DOCKER_RESTORE_REQUEST_ROOT } from './restore-receiver.service.js';
 
 export type SystemBackupComponentStatus = "pending" | "running" | "completed" | "failed" | "skipped";
 
@@ -40,6 +42,10 @@ export type SystemBackupManifest = {
     sha256: string;
   }>;
   domainDatabases?: Array<{ domain: string; relativePath: string }>;
+  restoreTopology?: { schemaVersion: 1; profileSha256: string; physicalDatabases: Array<{
+    key: string; clusterKey?: string; database: string; domains: string[]; bindings: Array<{ domain: string; target: 'normal' | 'redundant' | 'local'; schema: string; role: string }>;
+    dumpPath: string; dumpSha256: string; dumpSizeBytes: number; sourceClusterId: string; sourceDatabaseOid: number;
+  }> };
 };
 
 let activeBackupId: string | null = null;
@@ -54,8 +60,14 @@ export function systemBackupsRoot() {
     : path.join(persistentStorageRoot(), "system", "backups");
 }
 
-export function systemRestoreRequestPath() {
-  return path.join(persistentStorageRoot(), "system", "restore-request.json");
+export function systemRestoreRequestPath(mode?: 'local-source' | 'docker') {
+  return path.join(mode === 'docker' ? DOCKER_RESTORE_REQUEST_ROOT : path.join(persistentStorageRoot(), 'system'), 'restore-request.json');
+}
+async function readRestoreRequest() {
+  const records = (await Promise.all([...new Set([systemRestoreRequestPath(), systemRestoreRequestPath('docker')])]
+    .map(file => readJson<Record<string, unknown>>(file)))).filter((value): value is Record<string, unknown> => value !== null);
+  if (records.length > 1) throw Object.assign(new Error('RESTORE_REQUEST_SOURCE_CONFLICT'), { code: 'RESTORE_REQUEST_SOURCE_CONFLICT', statusCode: 409 });
+  return records[0] || null;
 }
 
 async function writeJson(file: string, value: unknown) {
@@ -278,6 +290,7 @@ export async function createSystemBackup(options: {
     status: SystemBackupComponentStatus;
   }) => Promise<void> | void;
 } = {}) {
+  assertNativeCaptureOperationSafe("system-backup");
   if (activeBackupId) {
     return { ok: false, error: "BACKUP_ALREADY_RUNNING", activeBackupId };
   }
@@ -446,6 +459,14 @@ export async function listSystemBackups() {
     })))
     .filter((entry): entry is SystemBackupManifest => Boolean(entry));
 
+  const queued = await readJson<{ schemaVersion?: number; status?: string; backupId?: string; reason?: string; requestedAt?: string; directory?: string }>(
+    path.join(persistentStorageRoot(), 'system', 'backup-request.json')).catch(() => null);
+  if (queued?.schemaVersion === 1 && queued.status === 'pending-backup' && typeof queued.backupId === 'string'
+    && typeof queued.requestedAt === 'string' && !backups.some(backup => backup.id === queued.backupId)) {
+    backups.push({ schemaVersion: 1, id: queued.backupId, status: 'running', reason: queued.reason || 'manual-full-cohort',
+      createdAt: queued.requestedAt, coreVersion: getSystemRuntimeConfig().version, components: [], files: [], ...(queued.directory ? { directory: queued.directory } : {}) });
+  }
+
   return backups.sort((left, right) => right.createdAt.localeCompare(left.createdAt));
 }
 
@@ -527,7 +548,28 @@ async function validateLocatedBackup(id: string, location: BackupLocation | unde
   for (const actualPath of actualFiles) {
     if (!expectedPaths.has(actualPath)) errors.push({ path: actualPath, reason: "UNEXPECTED_FILE" });
   }
-  if (!expectedPaths.has("database/database.dump")) errors.push({ path: "database/database.dump", reason: "DATABASE_DUMP_MISSING" });
+  if (manifest.restoreTopology) {
+    const topology = manifest.restoreTopology;
+    const keys = new Set<string>();
+    if (topology.schemaVersion !== 1 || !/^[a-f0-9]{64}$/u.test(topology.profileSha256 || '') || !Array.isArray(topology.physicalDatabases)
+      || !topology.physicalDatabases.length || topology.physicalDatabases.length > 128) errors.push({ path: 'restoreTopology', reason: 'FULL_DATABASE_COHORT_INVALID' });
+    else for (const target of topology.physicalDatabases) {
+      const dump = manifest.files.find(file => file.path === target.dumpPath);
+      if (!/^[a-z][a-z0-9_-]{0,62}$/u.test(target.key || '') || keys.has(target.key)
+        || target.clusterKey !== undefined && !/^[a-z][a-z0-9_-]{0,62}$/u.test(target.clusterKey)
+        || target.dumpPath !== `database/physical/${target.key}.dump` || !dump || dump.sizeBytes <= 0
+        || dump.sizeBytes !== target.dumpSizeBytes || dump.sha256 !== target.dumpSha256
+        || !Array.isArray(target.domains) || !target.domains.length || !Array.isArray(target.bindings) || !target.bindings.length
+        || typeof target.sourceClusterId !== 'string' || !Number.isSafeInteger(target.sourceDatabaseOid)) errors.push({ path: target.dumpPath || 'restoreTopology', reason: 'FULL_DATABASE_DUMP_INVALID' });
+      keys.add(target.key);
+    }
+    const canonical = Array.isArray(topology.physicalDatabases) ? topology.physicalDatabases.find(target => Array.isArray(target.bindings)
+      && target.bindings.some(binding => binding.domain === 'core' && binding.target === 'normal')) : undefined;
+    const legacy = manifest.files.find(file => file.path === 'database/database.dump');
+    if (canonical && (!legacy || legacy.sha256 !== canonical.dumpSha256 || legacy.sizeBytes !== canonical.dumpSizeBytes)) {
+      errors.push({ path: 'database/database.dump', reason: 'CORE_DUMP_IDENTITY_MISMATCH' });
+    }
+  } else if (!expectedPaths.has("database/database.dump")) errors.push({ path: "database/database.dump", reason: "DATABASE_DUMP_MISSING" });
   for (const domain of manifest.domainDatabases || []) {
     if (!/^[a-z][a-z0-9_]{0,40}$/.test(domain.domain) || domain.relativePath !== `database/domains/${domain.domain}.dump` ||
       !manifest.files.some(f => f.path === domain.relativePath && f.sizeBytes > 0)) errors.push({ path: domain.relativePath, reason: "DOMAIN_DUMP_MISSING" });
@@ -548,6 +590,7 @@ export async function validateSystemBackup(id: string) {
 }
 
 export async function requestSystemRestore(id: string, confirmation: string) {
+  assertNativeCaptureOperationSafe("system-restore-request");
   if (confirmation !== id) return { ok: false, error: "RESTORE_CONFIRMATION_REQUIRED", id };
   const validation = await validateSystemBackup(id);
   if (!validation.ok) return { ok: false, error: "BACKUP_VALIDATION_FAILED", validation };
@@ -558,8 +601,17 @@ export async function requestSystemRestore(id: string, confirmation: string) {
   if (validation.backup?.domainDatabases?.length) return { ok: false, error: "RESTORE_ISOLATED_DOMAINS_REQUIRED",
     message: "Diese Sicherung enthält getrennte Datenbanken. Sie muss über den dokumentierten Wiederherstellungsablauf für alle enthaltenen Datenbereiche zurückgespielt werden." };
 
-  const safetyBackup = await createSystemBackup({ reason: `before-restore:${id}` });
-  if (!safetyBackup.ok) return { ok: false, error: "SAFETY_BACKUP_FAILED", safetyBackup };
+  const receiver = await requireRestoreReceiver();
+  const backupDirectoryIdentity = await fs.stat(systemBackupsRoot(), { bigint: true });
+  if (receiver.backupRootSha256 !== crypto.createHash('sha256').update(backupDirectoryIdentity.dev.toString() + ':' + backupDirectoryIdentity.ino.toString()).digest('hex')) {
+    throw Object.assign(new Error('RESTORE_BACKUP_ROOT_MISMATCH'), { code: 'RESTORE_BACKUP_ROOT_MISMATCH', statusCode: 503 });
+  }
+  const topology = validation.backup?.restoreTopology;
+  if (topology ? topology.profileSha256 !== receiver.profileSha256
+      || topology.physicalDatabases.length !== receiver.physicalKeys.length
+      || topology.physicalDatabases.some(target => !receiver.physicalKeys.includes(target.key))
+    : receiver.physicalKeys.length !== 1) return { ok: false, error: 'RESTORE_FULL_DATABASE_COHORT_REQUIRED',
+      message: 'Die Sicherung deckt die geschützte Datenbankkohorte des Wiederherstellungsempfängers nicht vollständig ab.' };
 
   const location = await findBackupLocation(systemBackupsRoot(), id);
   const finalValidation = await validateLocatedBackup(id, location);
@@ -574,9 +626,25 @@ export async function requestSystemRestore(id: string, confirmation: string) {
     ...(location.directory ? { backupDirectory: location.directory } : {}),
     requestedAt: new Date().toISOString(),
     status: "pending-restart",
-    safetyBackupId: safetyBackup.backup?.id,
   };
-  await writeJson(systemRestoreRequestPath(), request);
+  if (await readRestoreRequest()) return { ok: false, error: 'RESTORE_ALREADY_PENDING' };
+  const requestFile = systemRestoreRequestPath(receiver.mode), requestDirectory = path.dirname(requestFile);
+  if (receiver.mode === 'local-source') await fs.mkdir(requestDirectory, { recursive: true, mode: 0o700 });
+  const requestRoot = await fs.lstat(requestDirectory).catch(() => null);
+  if (!requestRoot?.isDirectory() || requestRoot.isSymbolicLink() || requestRoot.mode & 0o022 || await fs.realpath(requestDirectory) !== requestDirectory) {
+    throw Object.assign(new Error('RESTORE_DATA_REQUEST_INBOX_UNAVAILABLE'), { code: 'RESTORE_DATA_REQUEST_INBOX_UNAVAILABLE', statusCode: 503 });
+  }
+  const handle = await fs.open(requestFile, 'wx', 0o600).catch(error => {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') return null;
+    throw error;
+  });
+  if (!handle) return { ok: false, error: 'RESTORE_ALREADY_PENDING' };
+  try {
+    const owner = await handle.stat();
+    if (owner.uid !== requestRoot.uid || owner.gid !== requestRoot.gid) await handle.chown(requestRoot.uid, requestRoot.gid);
+    await handle.writeFile(JSON.stringify(request, null, 2) + '\n'); await handle.sync();
+  } finally { await handle.close(); }
+  if (process.platform !== 'win32') { const directory = await fs.open(requestDirectory, 'r'); try { await directory.sync(); } finally { await directory.close(); } }
 
   return {
     ok: true,
@@ -613,7 +681,7 @@ export async function rotateErasureBackups(options: { retentionDays: number; ver
 export async function getSystemBackupOverview() {
   const [backups, restoreRequest] = await Promise.all([
     listSystemBackups(),
-    readJson<Record<string, unknown>>(systemRestoreRequestPath()),
+    readRestoreRequest(),
   ]);
 
   return {

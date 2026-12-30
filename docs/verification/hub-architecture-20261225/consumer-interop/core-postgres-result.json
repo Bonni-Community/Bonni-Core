@@ -1,0 +1,34 @@
+{
+  "schema": "bonni.hub-core-postgres-interop/v1",
+  "database": "disposable-local-postgresql",
+  "completed": [
+    "Hub starts headlessly without consumer-owned data or an additional listener",
+    "the actual Stueberl wrapper retains restore, Core readiness and invalidation semantics",
+    "the versioned SDK preserves actual Core capability subsets and legacy inventory consumers",
+    "the actual Hocket catalog reads multiple pages, exact quantities and change epochs",
+    "actual Works product and tree gateways retain physical identity and idempotent structural moves",
+    "committed inventory survives response loss, authenticated retry and userless Core recovery exactly once",
+    "cross-app reservations and Core authorization prevent unauthorized or duplicate stock writes",
+    "new Hub provider generation preserves PostgreSQL records and retained consumer ports after restart",
+    "deactivation drains an admitted real PostgreSQL transaction without committing or publishing it"
+  ],
+  "legacyBaselinePassed": true,
+  "legacyReferenceSha256": "7e12274072c57c7d1fab75d84f37dbdf8c042ddc632d524db54294b973e7efb8",
+  "actualCoreRegistries": true,
+  "actualScopedDatabaseProxy": true,
+  "actualHubNestModule": true,
+  "actualVersionedSdkClient": true,
+  "capabilitySubsetsPreserved": true,
+  "actualConsumerWrappers": [
+    "StueberlHubConnection",
+    "HocketHubWarehouseCatalog",
+    "WorksHubGateway",
+    "WorksTreeGateway"
+  ],
+  "consumerSourceArchive": "Bonni-Apps-Entwicklungsprojekte-20261221.zip",
+  "wholeAppsBooted": false,
+  "browserAcceptance": false,
+  "signedInstallationAcceptance": false,
+  "productionDataAccessed": false,
+  "cleanupConfirmed": true
+}

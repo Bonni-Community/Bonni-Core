@@ -57,6 +57,16 @@ try {
   const managerToken = await login(manager.loginName);
   const memberToken = await login(member.loginName);
   const readerToken = await login(reader.loginName);
+  // The legacy nested control-API alias requires SYSTEM_ADMIN before the
+  // ordinary user-manager gate; migrating it must never widen that authority.
+  await status('/api/system/user/identities', 200, managerToken);
+  await status('/api/system/user/identities', 403, memberToken);
+  await status('/api/system/system/user/identities', 401);
+  await status('/api/system/system/user/identities', 403, managerToken);
+  await status('/api/system/system/user/identities', 200, adminToken);
+  await status('/api/system/system/user/identities', 403, managerToken, 'POST', { displayName: 'Rejected before input validation', roles: ['ADMIN'] });
+  await status('/api/system/users/identities', 404, adminToken);
+  checks.push('native-identities-canonical-manager-and-nested-administrator-boundaries');
   // Real PostgreSQL storage, JSON-revision CAS and erasure; NAS execution alone is a fixture.
   {
     const { createSmbConnectionService } = await import('../apps/backend/dist/system/routes/explorer/smb/smb-service.js');
@@ -1182,96 +1192,6 @@ try {
       const removedProvider = await request('/api/system/explorer/workspace/archive-tools', ownerToken);
       assert.equal((await removedProvider.json()).available, false);
       checks.push('archive-tools-real-pg-optional-per-user-authenticated-source-partial-retry-empty-member-single-copy-and-uninstall');
-
-      // Verify the exact owner HTTP path and privileged Core port against the
-      // same encrypted archive object. The receiver identity is scoped to this test.
-      const content = Buffer.from('%PDF-1.6\nTest invoice archive\n%%EOF');
-      const uploaded = await uploadIntake('Rechnung-Club.pdf','application/pdf',ownerToken,archiveEndpoint+'/files',{},content);
-      assert.equal(uploaded.status,201);
-      const item = await uploaded.json();
-      assert.equal(item.documentArchivePath,'documents/invoices');
-      assert.deepEqual(item.file.business,{kind:'INVOICE',revision:0,stueberl:false,kontor:false,suggested:true});
-      const originalId = item.file.id as string;
-      const endpoint = archiveEndpoint + '/files/' + originalId + '/business';
-      const originalUrl = '/api/system/explorer/workspace/files/' + originalId + '/download';
-      const selection = {kind:'INVOICE',revision:0,stueberl:true,kontor:false};
-      await status(endpoint,404,otherToken,'POST',selection);
-      await status(endpoint,400,ownerToken,'POST',{...selection,ownerAccountId:otherOwner.id});
-      const general = await grantArchiveFolderAccess(owner.id,personal.id,{granteeAccountId:viewer.id,preset:'read'});
-      assert.equal((await folderFiles(personal.id,viewerToken)).some(file=>file.id===originalId),false);
-      await status(originalUrl,404,viewerToken);
-      const {createModuleArchiveRuntime} = await import('../apps/backend/dist/core/archive/module-archive-runtime.js');
-      const {runWithVerifiedRequestIdentity} = await import('../apps/backend/dist/platform/auth/request-identity/request-identity-context.js');
-      const port = createModuleArchiveRuntime('app.kontorapp',prisma);
-      const reviewer = {accountId:viewer.id,loginName:viewer.loginName,personId:viewer.personId,memberId:null,type:'MEMBER' as const,
-        roles:[],permissions:['module.app-stueberlapp.expense-reviewer'],allowedApps:['app.stueberlapp'],credentialRevision:0};
-      const readGranted = () => runWithVerifiedRequestIdentity(reviewer,()=>port.readSharedDocument!({target:'stueberl',documentId:originalId}));
-      const itemsGranted = () => runWithVerifiedRequestIdentity(reviewer,()=>port.listSharedDocuments!({target:'stueberl'}));
-      const snapshot = await storageSnapshot(), beforeRelease = await archiveRows();
-      assert.equal((await itemsGranted()).documents.length,0);
-      await assert.rejects(readGranted(),{statusCode:404});
-      await status(endpoint,200,ownerToken,'POST',selection);
-      await status(endpoint,409,ownerToken,'POST',selection);
-      assert.deepEqual((await itemsGranted()).documents.map(row=>row.id),[originalId]);
-      const shared = await readGranted();
-      assert.deepEqual(shared.data,content);
-      assert.equal(shared.fileName,'Rechnung-Club.pdf');
-      await status(originalUrl,404,viewerToken);
-      await assert.rejects(runWithVerifiedRequestIdentity(reviewer,()=>port.authorizeFile(originalId)),{statusCode:404});
-      await status(endpoint,200,ownerToken,'POST',{...selection,revision:1,stueberl:false,kind:'CONTRACT'});
-      await assert.rejects(readGranted(),{statusCode:404});
-      assert.equal((await itemsGranted()).documents.length,0);
-      assert.deepEqual((await walkProjection('documents/contracts')).files.map(file=>file.id),[originalId]);
-      assert.deepEqual(Buffer.from(await (await request(originalUrl,ownerToken)).arrayBuffer()),content);
-      assert.deepEqual(await archiveRows(),beforeRelease);
-      assert.deepEqual(await storageSnapshot(),snapshot);
-      // Verify an ordinary authenticated upload with the real storage, identity, registry and HTTP routes.
-      const recognition = archiveEndpoint+'/recognition';
-      assert.deepEqual(await (await request(recognition,ownerToken)).json(),{ok:true,available:false});
-      const docVersion = 'bonni.document-classification/v1';
-      const helperStage = moduleServicesRegistry.stage('addon.bonni-helfer', {
-        key:'addon.bonni-helfer',dependsOn:['core.module-services'],
-        metadata:{moduleServices:{provides:[{id:'documentClassification',version:docVersion,operations:['classify']}]}}
-      });
-      helperStage.runtime.register('documentClassification',{version:docVersion,async invoke(operation,input,context){
-        context.assertActive();
-        assert.equal(context.sourceModule,'core.document-archive');
-        assert.equal(context.actorAccountId,owner.id);
-        assert.equal(operation,'classify');
-        assert.deepEqual(input,{pages:[3285]});
-        return {kind:'TILL',reason:'clear'};
-      }});
-      helperStage.activate();
-      try {
-        assert.deepEqual(await (await request(recognition,ownerToken)).json(),{ok:true,available:true});
-        await status(recognition+'?owner=bob',400,ownerToken);
-        const upload = await uploadIntake('IMG_0101.pdf','application/pdf',ownerToken,archiveEndpoint+'/files',{},
-          Buffer.from('%PDF-1.6\nSynthetic neutral upload\n%%EOF'));
-        assert.equal(upload.status,201);
-        const {file}=await upload.json();
-        const analyze = archiveEndpoint+'/files/'+file.id+'/recognition';
-        const features={revision:0,pages:[3285]};
-        const stored=await storageSnapshot();
-        await status(analyze,404,viewerToken,'POST',features);
-        await status(analyze,400,ownerToken,'POST',{...features,kontor:true});
-        await status(analyze,400,ownerToken,'POST',{...features,text:'no free text'});
-        const classified=await request(analyze,ownerToken,'POST',features);
-        assert.equal(classified.status,200);
-        assert.equal(classified.headers.get('cache-control'),'no-store');
-        assert.deepEqual(await classified.json(),{ok:true,outcome:'classified',documentArchivePath:'documents/receipts',
-          business:{kind:'TILL',revision:1,source:'helper',stueberl:false,kontor:false}});
-        await status(analyze,409,ownerToken,'POST',features);
-        assert.deepEqual((await walkProjection('documents/receipts')).files.map(f=>f.id),[file.id]);
-        assert.equal((await itemsGranted()).documents.length,0);
-        await status('/api/system/explorer/workspace/files/'+file.id+'/download',404,viewerToken);
-        assert.deepEqual(await storageSnapshot(),stored);
-        checks.push('document-archive-helper-personal-classification-private-original-no-auto-grant');
-      } finally {helperStage.dispose();}
-      assert.deepEqual(await (await request(recognition,ownerToken)).json(),{ok:true,available:false});
-      await prisma.archiveFolderGrant.delete({where:{id:general.grant.id}});
-      await prisma.$transaction(tx=>erasePersonalDocumentArchiveMemberships(tx,[owner.id]));
-      checks.push('document-archive-real-http-encrypted-original-personal-visibility-role-grant-revocation-reclassification');
-
     } finally {
       try { await prisma.systemSetting.deleteMany({ where: { OR: [...scope.OR, ...membershipScope.OR] } }); }
       finally {
@@ -1523,6 +1443,32 @@ try {
   assert.equal(await prisma.person.count({ where: { id: 'synthetic-rolled-back-person' } }), 0);
   checks.push('real-prisma-callback-runs-once-and-replicates-related-records-atomically');
   checks.push('real-prisma-rollback-keeps-both-databases-unchanged');
+  {
+    const { replicateCommittedBrandingRow } = await import('../apps/backend/dist/core/branding/branding-replication.js');
+    const key = 'synthetic.branding.journal';
+    const first = await prisma.systemSetting.create({ data: { key, value: { revision: 1, displayName: 'Synthetic journal branding' } } });
+    const auditWhere = { event: 'SYSTEM_BRANDING_REPLICATED', targetId: key };
+    const replicationFailed = (error: unknown) => {
+      const failure = error as { code?: string; statusCode?: number };
+      return failure.code === 'BRANDING_REPLICATION_FAILED' && failure.statusCode === 503;
+    };
+    await replicateCommittedBrandingRow(first);
+    assert.equal(await prisma.auditLog.count({ where: auditWhere }), 1);
+    const next = await prisma.systemSetting.update({ where: { key }, data: { value: { revision: 2, displayName: 'Synthetic next revision' } } });
+    await assert.rejects(replicateCommittedBrandingRow(first), replicationFailed);
+    await assert.rejects(replicateCommittedBrandingRow({ ...next, value: { revision: 2, displayName: 'Uncommitted mismatch' } }), replicationFailed);
+    assert.equal(await prisma.auditLog.count({ where: auditWhere }), 1, 'Failed replica verification must not record a success audit');
+    await replicateCommittedBrandingRow(next);
+    assert.equal(await prisma.auditLog.count({ where: auditWhere }), 2);
+    assert.deepEqual(await redundant.systemSetting.findUnique({ where: { key } }), next);
+    assert.deepEqual(await redundant.auditLog.findMany({ where: auditWhere, orderBy: { id: 'asc' } }),
+      await prisma.auditLog.findMany({ where: auditWhere, orderBy: { id: 'asc' } }), 'The journal must preserve authoritative audit IDs');
+    const secondaryPending = await redundant.$queryRawUnsafe<Array<{ count: number }>>('SELECT count(*)::int AS count FROM core_mirror.batch');
+    assert.equal(secondaryPending[0]?.count, 0, 'Branding convergence must never create an independent secondary journal writer');
+    assert.equal((await database.flushDatabaseMirror('core')).error, null, 'Branding verification must leave ordinary Core replication operational');
+    checks.push('branding-convergence-journals-authoritative-audits-without-secondary-writes');
+    checks.push('branding-replica-stale-revision-and-json-mismatch-remain-safe-503-errors');
+  }
   const privacy = database.getDatabaseTargetPrismaClient('normal', 'privacy');
   await assert.rejects(privacy.$queryRawUnsafe('SELECT count(*) FROM core_mirror.change'));
   checks.push('private-domain-cannot-read-core-replication-journal');

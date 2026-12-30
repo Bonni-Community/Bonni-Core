@@ -1,13 +1,15 @@
 # Bonni Core v0.1.24 installieren
 
-Dieses Paket ist für Docker Engine mit Docker Compose ab v2.17 auf Linux gedacht. Es verwendet den Core mit NestJS/Fastify, Node.js 24 und der Version 0.1.24. Programme und Daten bleiben getrennt. Es stellt keinen Umzug einer vorhandenen Express-Installation oder einer älteren Vereinsdatenbank dar.
+Dieses Paket ist für Docker Engine mit Docker Compose v2 auf Linux gedacht. Es verwendet den Core mit NestJS/Fastify, Node.js 24 und der Version 0.1.24. Programme und Daten bleiben getrennt. Es stellt keinen Umzug einer vorhandenen Express-Installation oder einer älteren Vereinsdatenbank dar.
 
 Eine endgültige Auslieferung muss `release.env`, `SHA256SUMS`, das signierte Core-Image und die hier beschriebenen Installationsdateien enthalten. Der reine Quellcode oder das Zwischenimage `unsigned` reicht nicht aus. Der Core startet ausschließlich mit einer gültigen Referenzsignatur des bereits vorhandenen Schlüssels `bonni-release-set-01`. Die Einrichtung erstellt keinen neuen Signierschlüssel.
+
+Vor der Installation ist die ausdrückliche AppArmor-/Seccomp-Einrichtung nach [Add-on-Isolation](addon-isolation/README-DE.md) erforderlich. Der Installer verlangt danach eine erfolgreiche echte Hostprobe mit allen17Checks.
 
 ## Neuinstallation
 
 1. Das vollständige Installationspaket in einen eigenen dauerhaften Ordner entpacken.
-2. Docker Engine und Compose ab v2.17 müssen bereits verfügbar sein. Der Benutzer benötigt Zugriff auf den Docker-Dienst.
+2. Docker Engine und Compose v2 müssen bereits verfügbar sein. Der Benutzer benötigt Zugriff auf den Docker-Dienst.
 3. Optional `settings.env.example` nach `.env` kopieren und Name, Port oder bestehende öffentliche HTTPS-Adresse anpassen. Standard ist `http://127.0.0.1:8080` auf dem Docker-Rechner. Für einen ausdrücklich gewünschten direkten LAN-Zugriff kann `BONNI_HTTP_BIND=0.0.0.0` eingetragen werden.
 4. Im Paketordner ausführen:
 
@@ -29,7 +31,7 @@ Das vollständige Offline-Paket enthält zusätzlich `images/core.tar.gz`, `imag
 bash install.sh offline
 ```
 
-Die Prüfsummen aller drei Archive werden geprüft. Anschließend werden ihre tatsächlichen Docker-Image-IDs mit `release.env` verglichen. Compose verwendet danach lokale Tags mit `pull_policy=never`; ein fehlendes Image wird nicht unbemerkt über das Internet ergänzt. Die Core-Signaturprüfung bleibt dieselbe wie bei der Online-Installation.
+Die Prüfsummen aller drei Archive werden geprüft. Anschließend werden ihre tatsächlichen Docker-Image-IDs mit `release.env` verglichen. Compose verwendet danach die tatsächlichen lokalen Image-IDs mit `pull_policy=never`; ein fehlendes Image wird nicht unbemerkt über das Internet ergänzt. Die Core-Signaturprüfung bleibt dieselbe wie bei der Online-Installation.
 
 ## Daten und Betrieb
 
@@ -50,32 +52,24 @@ Das Modul-Volume liegt unter `/opt/bonni/core/modules`, außerhalb der festen ge
 Zum Stoppen ohne Datenlöschung:
 
 ```bash
-docker compose --env-file .env --env-file release.env down
+docker compose --env-file .env --env-file release.env --env-file .resolved-images.env -f compose.yaml -f addon-isolation/compose-abi4.yaml down
 ```
 
-Bei einer Offline-Installation zusätzlich `--env-file .resolved-images.env` verwenden. `down -v` löscht die Daten-Volumes und gehört nicht zu einem regulären Stop oder Update.
+Bei jedem Compose-Aufruf `.resolved-images.env` und das ausdrücklich gewählte ABI-Overlay verwenden; im obigen Beispiel ist es ABI4. `down -v` löscht die Daten-Volumes und gehört nicht zu einem regulären Stop oder Update.
 
-## Signierte App oder Hub installieren
+## Signierte App installieren
 
-Nach der Core-Einrichtung kann ein freigegebenes Paket über die kurzlebige Core-Wartungsinstallation übernommen werden. Die Wartung unterstützt die fest zugeordneten Datendomänen von KontorApp, StüberlApp und Hub. Beispielsweise:
+Nach der Core-Einrichtung kann ein freigegebenes App-Paket über die kurzlebige Core-Wartungsinstallation übernommen werden. Beispielsweise für das separat bereitgestellte, signierte Kontor-Paket:
 
 ```bash
 bash install-app.sh /Pfad/KontorApp-v0.0.1.zip
 ```
 
-Für StüberlApp wird das separat freigegebene Paket verwendet:
-
-```bash
-bash install-app.sh /Pfad/StueberlApp-v0.0.6.zip
-```
-
-StüberlApp benötigt ein kompatibles, regulär freigegebenes und aktiviertes Hub-Paket für das gemeinsame Lager. Installiere zuerst dessen separat signiertes Add-on-ZIP mit demselben `install-app.sh`-Befehl und anschließend StüberlApp. Hub wird mit den vorhandenen Signaturen `RELEASE` und `ADDON:HUB` geprüft; die dafür bestätigte öffentliche Hub-Identität muss im signierten Core enthalten sein. Fehlt diese Voraussetzung, verweigert der Core die Installation. Die StüberlApp-Datei enthält keine Ersatzfassung des Hub.
-
 Der Helfer kopiert ausschließlich die gewählte Paketdatei in den bestehenden Updateeingang. Der Core prüft weiterhin beide erforderlichen Paketsignaturen, die vollständige Dateiliste, Version, Freigabefolge, Mindest-Core-Version, Modulvertrag und Abhängigkeiten. Ein Quellcode-ZIP oder ein unsigniertes Baupaket wird dadurch nicht installierbar.
 
 Während der Wartung stoppen Core und Proxy kurz. Nur der einmalige Wartungsdienst erhält das administrative Datenbankgeheimnis. Er übergibt die Verbindung gezielt an den geprüften Core-Installationsablauf und bereitet ausschließlich die dafür unterstützte, signierte App-Domäne vor. Die normale Core-Umgebung erhält weder dieses Geheimnis noch allgemeine DDL-Rechte. Die neue App wird über den vorhandenen Installationsablauf mit dessen Sicherungs-, Registry- und Rückrollregeln übernommen. Anschließend starten Core und Proxy wieder. Ein vorhandenes Bonni-Administratorkennwort bleibt erhalten.
 
-KontorApp verwendet weiterhin ihren bestehenden begrenzten Schemavertrag. StüberlApp erhält ihre eigene, geprüfte Domäne. Hub verwendet ausschließlich seine sechs festgelegten Modelle in der getrennten Domäne `hub`; sein Laufzeitkonto kann weder Tabellen anlegen noch auf Core zugreifen. Vorhandene andere Domänen und ihre Verbindungsdaten werden erhalten. Die Wartung stellt keinen allgemeinen SQL-, Shell- oder Paketmanagerzugang dar. Die Pakete bleiben im eigenen Modul-Volume; der geschützte Core wird weder umgebaut noch nachträglich mit `npm install` verändert. Ein vorhandener höherer Paketstand wird durch ein niedrigeres Release nicht herabgestuft.
+Diese erste Wartungsanbindung unterstützt die frische Kontor-Installation mit dem bestehenden begrenzten Kontor-Schemavertrag. Sie stellt keinen allgemeinen SQL-, Shell- oder Paketmanagerzugang dar. Die App bleibt im eigenen Modul-Volume; der geschützte Core wird weder umgebaut noch nachträglich mit `npm install` verändert. Ein vorhandener höherer Kontor-DEV-Stand wird durch Version 0.0.1 nicht herabgestuft.
 
 ## Aktualisierung dieser Installation
 
@@ -85,12 +79,12 @@ Vor Änderungen Datenbank, alle drei Volumes und `.secrets` sichern. Die neuen g
 bash install.sh update
 ```
 
-Ein Update einer anderen Produktlinie, eine automatische Rückkehr zu älteren Datenbankschemas und ein Downgrade werden hiermit nicht zugesichert. Ein reines Quellcode-Paket enthält kein lauffähiges Container-Image. Bereits veröffentlichte Dateien von v0.1.23 werden für dieses Release nicht ersetzt.
+Ein Update einer anderen Produktlinie, eine automatische Rückkehr zu älteren Datenbankschemas und ein Downgrade werden hiermit nicht zugesichert. Die bereits veröffentlichten Dateien von0.1.23 bleiben unverändert. Dieser0.1.24-Kandidat benötigt seinen eigenen frischen Bau und seine reguläre Freigabe.
 
 ## Bau und Abnahme
 
 `Dockerfile` baut sämtliche fünf aktiven Workspaces mit dem gemeinsamen Lockfile und Node 24. Nach vollständigem Bau und Lizenzinventar erzeugt erst die endgültige Runtime `CORE-INTEGRITY.pending.json`. Diese konkrete Runtime wird zum Signieren exportiert. `Dockerfile.signed` übernimmt anschließend dasselbe Zwischenimage und ausschließlich die extern erstellte öffentliche `CORE-INTEGRITY.json`. Es installiert keine Pakete nach und baut nichts neu. Sein Bau verweigert eine nicht passende oder ungültige Signatur.
 
-Die maßgeblichen Basisimage-Digests und Image-IDs stehen im tatsächlichen CI-Bauergebnis. Der Container-Abnahmelauf `smoke.sh` prüft mit einer wegwerfbaren PostgreSQL-Instanz den signierten Start, Datenbank-Bootstrap, echte Anmeldung, API-Version, bereitgestelltes Frontend, gespeicherte Identität nach Neustart sowie die erwartete Sperre unsignierter oder veränderter Laufzeiten. Der Proxy wird bei einem ausdrücklichen Compose-Neustart des Core mit neu gestartet. Ein Quellbuild allein ersetzt diese Abnahme nicht. Tatsächliche Kontor- und Stüberl-Installationen einschließlich Hub und Laufzeitprüfung sind zusätzliche Modulabnahmen.
+Die maßgeblichen Basisimage-Digests und Image-IDs stehen im tatsächlichen CI-Bauergebnis. Der Container-Abnahmelauf `smoke.sh` prüft mit einer wegwerfbaren PostgreSQL-Instanz den signierten Start, Datenbank-Bootstrap, echte Anmeldung, API-Version, bereitgestelltes Frontend, gespeicherte Identität nach Neustart sowie die erwartete Sperre unsignierter oder veränderter Laufzeiten. Ein Quellbuild allein ersetzt diese Abnahme nicht. Eine tatsächliche Kontor-Installation und Laufzeitprüfung ist eine zusätzliche Modulabnahme.
 
 Diese Dateien sind Installationsvorbereitung. Eine erfolgreiche signierte Container-Abnahme und endgültige Releasefreigabe werden erst durch den tatsächlichen CI-Lauf bestätigt.

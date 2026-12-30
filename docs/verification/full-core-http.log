@@ -1,6 +1,2207 @@
 Seed started
-Bootstrap-Administrator admin wurde mit dem konfigurierten Kennwort angelegt.
+[Ausgabe ausgelassen]
 Seed finished
 Bootstrap-Administrator admin ist als sichtbares Mitglied im Core-Schema vorhanden, aktiv und besitzt die Administratorrolle.
 Zentrale Anmeldung sieht den aktiven Bootstrap-Administrator im Core-Schema.
-2026-12-21T15:01:18.214Z ERROR [middleware][9d2dff9e-0080-4287-825b-3f5ef3dca4b8] [Ausgabe ausgelassen] {"service":"backend","module":"middleware","method":"POST","path":"[Pfad ausgelassen]","errorName":"Error","stack":" at errorHandler.js:16:30\n at index.ts:124:35\n at index.ts:128:7\n at index.ts:119:36\n at index.ts:120:51\n at index.ts:128:7\n at index.ts:98:128\n at index.ts:119:36\n at index.ts:120:51\n at index.ts:128:7","error":{"name":"Error","message":"[Ausgabe ausgelassen]","stack":" at errorHandler.js:16:30\n at index.ts:124:35\n at index.ts:128:7\n at index.ts:119:36\n at index.ts:120:51\n at index.ts:128:7\n at index.ts:98:128\n at index.ts:119:36\n at index.ts:120:51\n at index.ts:128:7"},"requestId":"9d2dff9e-0080-4287-825b-3f5ef3dca4b8","errorId":"2a800be1-e960-415b-8681-96c1415141a4","runtime":{"schema":"bonni.diagnostic-context/v1","sessionId":"9cba6f65-7406-4eb7-9055-51633dba34dd","startedAt":"2026-12-21T15:01:17.111Z","coreVersion":"0.1.24","publishedFrontendVersion":"0.1.24","node":"v24.24.0","platform":"linux","architecture":"x64","pid":773,"slotRole":null,"modules":[]}}
+[Ausgabe ausgelassen] { code: 'CORE_ERROR' }
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at token.service.js:14:21\n' +
+    ' at auth.service.js:370:12\n' +
+    ' at requireAuth.js:16:19\n' +
+    ' at create-system-app.js:179:16\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:105:21'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:105:21'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at token.service.js:14:21\n' +
+    ' at auth.service.js:370:12\n' +
+    ' at requireAuth.js:16:19\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:125:84\n' +
+    ' at [Position ausgelassen]\n' +
+    ' at request-identity-context.js:42:35\n' +
+    ' at current-user.middleware.js:85:24'
+}
+2026-12-25T13:19:45.885Z ERROR [ad75cddf-5b5c-4969-857f-c3c50f6bd9c4] IDENTITY_SERVICE_UNAVAILABLE {"service":"backend","code":"IDENTITY_SERVICE_UNAVAILABLE","errorName":"Error","stack":" at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]","error":{"name":"Error","message":"IDENTITY_SERVICE_UNAVAILABLE","stack":" at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]"},"requestId":"ad75cddf-5b5c-4969-857f-c3c50f6bd9c4","method":"POST","path":"[Pfad ausgelassen]","errorId":"67d302ca-5660-44db-b110-d65f7af0b354","runtime":{"schema":"bonni.diagnostic-context/v1","sessionId":"f6ad854b-3737-4414-bacb-ba1d41bd01bf","startedAt":"2026-12-25T13:19:38.197Z","coreVersion":"0.1.23","publishedFrontendVersion":"0.1.23","node":"v24.24.0","platform":"linux","architecture":"x64","pid":5305,"slotRole":null,"modules":[]}}
+2026-12-25T13:19:48.398Z ERROR [809a800b-44ab-4d53-9d41-f4ad1b9ed1b8] NFC_SERVICE_UNAVAILABLE {"service":"backend","code":"NFC_SERVICE_UNAVAILABLE","errorName":"Error","stack":" at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]","error":{"name":"Error","message":"NFC_SERVICE_UNAVAILABLE","stack":" at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]"},"requestId":"809a800b-44ab-4d53-9d41-f4ad1b9ed1b8","method":"POST","path":"[Pfad ausgelassen]","errorId":"6c72a008-83ba-472c-992f-40d723cbcc9b","runtime":{"schema":"bonni.diagnostic-context/v1","sessionId":"f6ad854b-3737-4414-bacb-ba1d41bd01bf","startedAt":"2026-12-25T13:19:38.197Z","coreVersion":"0.1.23","publishedFrontendVersion":"0.1.23","node":"v24.24.0","platform":"linux","architecture":"x64","pid":5305,"slotRole":null,"modules":[]}}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+2026-12-25T13:19:52.477Z ERROR [middleware][ffe051d7-b9de-4a97-8c5d-a919209f804d] [Ausgabe ausgelassen] {"service":"backend","module":"middleware","method":"POST","path":"[Pfad ausgelassen]","errorName":"Error","stack":" at errorHandler.js:16:30\n at index.ts:127:35\n at index.ts:131:7\n at index.ts:122:36\n at index.ts:123:51\n at index.ts:131:7\n at index.ts:101:128\n at index.ts:122:36\n at index.ts:123:51\n at index.ts:131:7","error":{"name":"Error","message":"[Ausgabe ausgelassen]","stack":" at errorHandler.js:16:30\n at index.ts:127:35\n at index.ts:131:7\n at index.ts:122:36\n at index.ts:123:51\n at index.ts:131:7\n at index.ts:101:128\n at index.ts:122:36\n at index.ts:123:51\n at index.ts:131:7"},"requestId":"ffe051d7-b9de-4a97-8c5d-a919209f804d","errorId":"8730195a-3bba-4593-ac07-1ffb3f556e93","runtime":{"schema":"bonni.diagnostic-context/v1","sessionId":"f6ad854b-3737-4414-bacb-ba1d41bd01bf","startedAt":"2026-12-25T13:19:38.197Z","coreVersion":"0.1.23","publishedFrontendVersion":"0.1.23","node":"v24.24.0","platform":"linux","architecture":"x64","pid":5305,"slotRole":null,"modules":[]}}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}
+[Ausgabe ausgelassen] {
+  name: '[Bezeichner ausgelassen]',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at [Position ausgelassen]\n' +
+    ' at jwt-policy.js:20:25\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84'
+}

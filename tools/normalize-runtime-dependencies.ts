@@ -14,6 +14,7 @@ const DEPENDENCY_ROOTS = [
   'apps/frontend/node_modules',
   'packages/contracts/node_modules',
   'packages/http/node_modules',
+  'packages/sdk/node_modules',
 ] as const;
 const CHUNK_BYTES = 1024 * 1024;
 const MAX_FILE_BYTES = 256 * 1024 * 1024;

@@ -1,3 +1,4 @@
+import {managedNativeBackupMode,supportsManagedNativeBackup,reserveManagedNativeBackup} from './managed-backup-reservation.js';
 import {loadUpdateSettings, parseUpdateSettings, scheduledOccurrence, automaticInstallAuthorized, type UpdateSettings} from "./update-schedule.js";
 import crypto from "node:crypto";
 import dns from "node:dns/promises";
@@ -5,7 +6,10 @@ import { createReadStream, existsSync, statfsSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import { getInstalledModulesCompatibilityForCoreVersion } from "../../../../platform/module-manager/compatibility/index.js";
+import { evaluateModuleCompatibility, getInstalledModulesCompatibilityForCoreVersion } from "../../../../platform/module-manager/compatibility/index.js";
+import { listInstalledModulesStrict } from "../../../../platform/module-manager/registry/index.js";
+import { listModuleManifests } from "../../../../platform/module-manager/manifests/index.js";
+import { getRuntimeModuleSummary } from "../../../../platform/module-manager/loader/index.js";
 import { getProductRoot } from "../../../boot/run-system/run-system.paths.js";
 import {
   assertReleaseArtifactIdentity,
@@ -82,6 +86,7 @@ type SelectedRelease = {
 };
 
 type RunnerHeartbeat = {
+  capabilities?: string[];
   version?: string;
   runnerVersion?: string;
   updatedAt?: string;
@@ -106,7 +111,7 @@ export type DeploymentLifecycleStatus = {
   protocol: "bonni-deployment-lifecycle/1";
   schemaVersion: 1;
   generation: number;
-  state: "idle" | "holding" | "finalizing" | "finalized";
+  state: "idle" | "holding" | "finalizing" | "finalized" | "rolling-back" | "rolled-back";
   holdId?: string;
   workflowId?: string;
   previousVersion?: string;
@@ -122,6 +127,10 @@ export type DeploymentLifecycleStatus = {
   blockReason?: string | null;
   blocksUpdates: boolean;
   canFinalize: boolean;
+  canRollback?: boolean;
+  rollbackMode?: "software-preserve-data" | null;
+  rollbackState?: "rolling-back" | "rolled-back";
+  activeVersion?: string;
   mode: "single-active-fail-closed-hold";
   updatedAt: string;
 };
@@ -263,7 +272,7 @@ async function readDeploymentLifecycleStatus(): Promise<DeploymentLifecycleStatu
   if (value.protocol !== "bonni-deployment-lifecycle/1"
     || value.schemaVersion !== 1
     || !Number.isSafeInteger(value.generation) || value.generation < 0
-    || !["idle", "holding", "finalizing", "finalized"].includes(value.state)
+    || !["idle", "holding", "finalizing", "finalized", "rolling-back", "rolled-back"].includes(value.state)
     || typeof value.blocksUpdates !== "boolean"
     || typeof value.canFinalize !== "boolean"
     || !Number.isSafeInteger(value.observedHoldMs) || value.observedHoldMs < 0
@@ -281,13 +290,20 @@ async function readDeploymentLifecycleStatus(): Promise<DeploymentLifecycleStatu
       code: "RUNNER_DEPLOYMENT_LIFECYCLE_INVALID",
     });
   }
-  if (value.blocksUpdates !== !["idle", "finalized"].includes(value.state)
-    || value.canFinalize !== (value.state === "holding")) {
+  if (value.blocksUpdates !== !["idle", "finalized", "rolled-back"].includes(value.state)
+    || value.canFinalize !== (value.state === "holding")
+    || (value.canRollback !== undefined && typeof value.canRollback !== "boolean")
+    || (value.rollbackMode !== undefined && ![null,"software-preserve-data"].includes(value.rollbackMode))
+    || (value.canRollback === true && (value.state !== "holding" || value.rollbackMode !== "software-preserve-data"))
+    || (value.rollbackState !== undefined && (
+      value.rollbackMode !== "software-preserve-data"
+      || !((value.rollbackState === "rolling-back" && value.state === "finalizing")
+        || (value.rollbackState === "rolled-back" && value.state === "finalized"))))) {
     throw Object.assign(new Error("Der Deployment-Lifecycle-Status ist widersprüchlich."), {
       code: "RUNNER_DEPLOYMENT_LIFECYCLE_INVALID",
     });
   }
-  return value;
+  return value.rollbackState ? {...value,state:value.rollbackState} : value;
 }
 
 function configuredAllowedOrigins() {
@@ -378,7 +394,7 @@ async function verifyManifest(value: unknown) {
     trustedKeys: await trustedReleaseKeys(manifest),
     expectedProduct: "bonni-core",
     expectedChannel: "stable",
-    runnerVersion: UPDATE_RUNNER_PROTOCOL_VERSION,
+    runnerVersion: managedNativeBackupMode() ? '0.7.0' : UPDATE_RUNNER_PROTOCOL_VERSION,
     nodeEnv: process.env.NODE_ENV,
     allowUnsignedDevelopment: String(process.env.BONNI_ALLOW_UNSIGNED_UPDATES || "").toLowerCase() === "true",
   });
@@ -616,30 +632,6 @@ function installationPolicy(manifest: ReleaseManifest | null, runner: Awaited<Re
   return { allowed: true, reason: null };
 }
 
-type ModuleCheck = Awaited<ReturnType<typeof getInstalledModulesCompatibilityForCoreVersion>>;
-
-function compatibilityFailure(check: ModuleCheck | null) {
-  if (!check || check.ok) return null;
-  const packages = check.incompatible.map(module => module.name || module.key).join(", ");
-  return { ok: false as const, error: "CORE_MODULE_INCOMPATIBLE", compatibility: check,
-    message: `Core-Update angehalten. Bitte diese Pakete prüfen: ${packages}` };
-}
-
-async function requireCompatibleModules(targetVersion: string) {
-  const block = compatibilityFailure(await getInstalledModulesCompatibilityForCoreVersion(targetVersion));
-  if (block) throw new Error(block.message);
-}
-
-async function checkLocalComponents(
-  current: Awaited<ReturnType<typeof getLocalSourceUpdateStatus>>,
-  check = getInstalledModulesCompatibilityForCoreVersion,
-) {
-  if (!current.components.some(c => c.path === "SYSTEM/backend" || c.path === "SYSTEM/frontend")) return null;
-  return check(current.to?.coreVersion || getSystemRuntimeConfig().version, {
-    replacesKontor: current.components.some(c => c.path === "SYSTEM/app/kontorapp"),
-  });
-}
-
 async function queueRunnerInstall(workflow: UpdateWorkflow, manifest: ReleaseManifest) {
   if (!automaticInstallAuthorized(await loadSettings(), workflow.automaticRevision)) {
     workflow.status = "ready";
@@ -647,8 +639,6 @@ async function queueRunnerInstall(workflow: UpdateWorkflow, manifest: ReleaseMan
     await saveWorkflow(workflow);
     return;
   }
-  // Also covers cached downloads, scheduled updates and changes during backup.
-  await requireCompatibleModules(manifest.version);
   if (!workflow.artifactPath || !workflow.backupId) throw new Error("Updatepaket oder Rückkehrpunkt fehlt.");
   const relative = path.relative(updateCenterRoot(), workflow.artifactPath).replaceAll("\\", "/");
   if (!/^downloads\/bonni-core-[A-Za-z0-9.+-]+\.bonni$/.test(relative)) throw new Error("Updatepaket liegt nicht im freigegebenen Downloadbereich.");
@@ -698,6 +688,11 @@ async function createVerifiedUpdateBackup(workflow: UpdateWorkflow, manifest: Re
   delete verifyStep.detail;
   await saveWorkflow(workflow);
 
+  if(managedNativeBackupMode()){
+    const reservation=reserveManagedNativeBackup(await getRunnerStatus(),`before-update:${manifest.version}`);workflow.backupId=reservation.backupId;
+    for(const key of [...Object.values(BACKUP_STEP_BY_COMPONENT),'backup-verify'])await updateStep(workflow,key,'waiting','Der Verwaltungsdienst erstellt und prüft die vollständige Sicherung bei gestoppten Schreibern.');
+    return;
+  }
   const backup = await createSystemBackup({
     reason: `before-update:${manifest.version}`,
     onProgress: async ({ backupId, component, status }) => {
@@ -756,8 +751,12 @@ async function runPreparation(workflow: UpdateWorkflow, selected: SelectedReleas
     await updateStep(workflow, "preflight", "completed", `${Math.round(preflight.freeBytes / 1024 / 1024)} MB frei`);
 
     await updateStep(workflow, "store", "running");
-    await requireCompatibleModules(manifest.version);
-    await updateStep(workflow, "store", "completed", "Die aktiven Apps und Add-ons sind kompatibel.");
+    const compatibility = await getInstalledModulesCompatibilityForCoreVersion(manifest.version);
+    if (!compatibility.ok) {
+      const packages = compatibility.incompatible.map((module) => module.name || module.key).join(", ");
+      throw new Error(`Store verweigert die Freigabe: ${packages}`);
+    }
+    await updateStep(workflow, "store", "completed", "Alle installierten Erweiterungen sind freigegeben.");
 
     await updateStep(workflow, "download", "running");
     const target = artifactTarget(manifest);
@@ -782,7 +781,7 @@ async function runPreparation(workflow: UpdateWorkflow, selected: SelectedReleas
       }
       await updateStep(workflow, "candidate", "waiting", "Paket ist bereit zur bestätigten Installation.");
       workflow.status = "ready";
-      workflow.message = "Updatepaket und geprüfter Rückkehrpunkt sind vorbereitet.";
+      workflow.message = "Updatepaket ist geprüft. Eine frische Sicherung wird unmittelbar vor der bestätigten Installation erstellt.";
       await saveWorkflow(workflow);
     }
   } catch (error) {
@@ -824,7 +823,9 @@ async function getRunnerStatus() {
   } catch {
     versionCompatible = false;
   }
-  const available = heartbeatFresh && versionCompatible && heartbeat?.available !== false
+  const capabilities=Array.isArray(heartbeat?.capabilities)?heartbeat.capabilities:[];
+  const managedBackupReady=!managedNativeBackupMode()||supportsManagedNativeBackup({version,capabilities});
+  const available = managedBackupReady && heartbeatFresh && versionCompatible && heartbeat?.available !== false
     && state !== "error" && !requestSecretError && Boolean(lifecycle) && !lifecycleError;
   const deploymentLifecycle = lifecycle || {
     protocol: "bonni-deployment-lifecycle/1" as const,
@@ -846,11 +847,14 @@ async function getRunnerStatus() {
     lifecycleAuthority,
     lifecycleError,
     version,
+    capabilities,
     updatedAt: heartbeat?.updatedAt || null,
     state,
     deploymentLifecycle,
     reason: available
       ? null
+      : !managedBackupReady
+        ? 'Der verwaltete Rückkehrpunkt benötigt Update-Runner 0.7.0 mit vollständiger Sicherungsfunktion.'
       : !heartbeatFresh
         ? "Der sichere Docker-Update-Runner ist nicht erreichbar."
         : requestSecretError
@@ -908,14 +912,98 @@ export async function finalizeDeploymentLifecycle(input: { holdId: string; gener
   };
 }
 
+async function rollbackModulesCompatibility(targetCoreVersion: string) {
+  // Registry rows also retain uninstall/delete history. Only retained packages
+  // can be loaded by the predecessor, including installed but disabled ones.
+  const [rows,manifests] = await Promise.all([listInstalledModulesStrict(),listModuleManifests({strict:managedNativeBackupMode()})]);
+  const installed = rows.filter(item=>item.installed);
+  const modules = installed.map(item=>{
+    const discovered=manifests.find(entry=>entry.key===item.key);
+    const manifest = managedNativeBackupMode() ? (discovered?.version===item.version?discovered:null) : discovered || item.manifestJson || item.manifest;
+    const compatibility = manifest ? evaluateModuleCompatibility(manifest,{coreVersion:targetCoreVersion,installedModules:installed,manifests,requireDependenciesEnabled:Boolean(item.enabled)}) : null;
+    return {key:item.key,name:item.name,version:item.version,enabled:item.enabled,ok:compatibility?.ok===true,
+      reasons:compatibility?.reasons || ["Installiertes Paket besitzt kein prüfbares Manifest."],compatibility};
+  });
+  return {ok:modules.every(item=>item.ok),modules,incompatible:modules.filter(item=>!item.ok)};
+}
+
+async function rollbackModuleSnapshot(proof: Awaited<ReturnType<typeof rollbackModulesCompatibility>>) {
+  const [rows,manifests,summary] = await Promise.all([listInstalledModulesStrict(),listModuleManifests({strict:managedNativeBackupMode()}),getRuntimeModuleSummary()]);
+  const installed = rows.filter(item=>item.installed);
+  if (installed.length !== proof.modules.length || summary.counts.error !== 0) throw new Error("ROLLBACK_MODULE_STATE_CHANGED");
+  const installedByKey = new Map(installed.map(item=>[item.key,item]));
+  if (summary.modules.some(item=>!installedByKey.has(item.key))) throw new Error("ROLLBACK_MODULE_STATE_CHANGED");
+  return proof.modules.map(item=>{
+    const actual = installedByKey.get(item.key);
+    const enabled = "enabled" in item && Boolean(item.enabled);
+    if (!actual || actual.version !== item.version || Boolean(actual.enabled) !== enabled) throw new Error("ROLLBACK_MODULE_STATE_CHANGED");
+    const current = summary.modules.find(entry=>entry.key===item.key);
+    let runtime: "backend" | "frontend-only" | "disabled" = "disabled";
+    if (enabled) {
+      const manifest = manifests.find(entry=>entry.key===item.key);
+      const installPath = manifest?.sourcePath || actual.sourcePath || actual.installPath;
+      const entry = manifest?.backend?.entry || actual.backendEntry;
+      if (!manifest || !installPath) throw new Error("ROLLBACK_MODULE_RUNTIME_UNSUPPORTED");
+      runtime = entry ? "backend" : manifest.frontend ? "frontend-only" : "disabled";
+      if (runtime === "disabled" || !current || current.version !== item.version
+        || (runtime === "backend" ? current.status !== "loaded" : !["loaded","skipped"].includes(current.status))) {
+        throw new Error("ROLLBACK_MODULE_RUNTIME_UNSUPPORTED");
+      }
+    } else if (current && (current.version !== item.version || current.status !== "skipped")) {
+      throw new Error("ROLLBACK_MODULE_STATE_CHANGED");
+    }
+    return {key:item.key,version:item.version,enabled,runtime};
+  }).sort((a,b)=>a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+}
+
 export async function rollbackDeploymentLifecycle(input: { holdId: string; generation: number }) {
   const localResult = await rollbackLocalSourceDeploymentLifecycle(input);
   if (localResult) return localResult;
-  return {
-    ok: false,
-    error: "DEPLOYMENT_ROLLBACK_NOT_AVAILABLE",
-    message: "Für diesen Deployment-Stand ist kein sicherer manueller Rückfall freigegeben.",
-  };
+  const runner = await getRunnerStatus();
+  const lifecycle = runner.deploymentLifecycle;
+  if (lifecycle.holdId !== input.holdId || lifecycle.generation !== input.generation) {
+    return {ok:false,error:"DEPLOYMENT_HOLD_CHANGED",message:"Der angezeigte Hold ist nicht mehr aktuell."};
+  }
+  if (["rolling-back","rolled-back"].includes(lifecycle.state)) {
+    return {ok:true,accepted:false,existing:true,deploymentLifecycle:lifecycle};
+  }
+  if (!runner.available) return {ok:false,error:"RUNNER_NOT_READY",message:runner.reason};
+  if (!runner.version || compareStrictSemVer(runner.version,"0.6.0") < 0) return {ok:false,error:"DEPLOYMENT_ROLLBACK_RUNNER_TOO_OLD",message:"Die Software-Rücksetzung benötigt Update-Runner 0.6.0 oder neuer."};
+  if (lifecycle.state !== "holding" || lifecycle.canRollback !== true || lifecycle.rollbackMode !== "software-preserve-data") {
+    return {ok:false,error:"DEPLOYMENT_ROLLBACK_NOT_AVAILABLE",message:"Für diesen Stand ist keine belegte datenerhaltende Software-Rücksetzung verfügbar."};
+  }
+  if (!lifecycle.previousVersion) return {ok:false,error:"DEPLOYMENT_ROLLBACK_PREVIOUS_VERSION_MISSING",message:"Der belegte Vorgängerstand fehlt."};
+  const before = await rollbackModulesCompatibility(lifecycle.previousVersion);
+  if (!before.ok) return {ok:false,error:"DEPLOYMENT_ROLLBACK_MODULES_INCOMPATIBLE",message:"Installierte Erweiterungen sind nicht mit dem Vorgänger-Core kompatibel.",incompatible:before.incompatible};
+  let moduleVersions: Awaited<ReturnType<typeof rollbackModuleSnapshot>>;
+  try { moduleVersions = await rollbackModuleSnapshot(before); }
+  catch { return {ok:false,error:"DEPLOYMENT_ROLLBACK_MODULE_RUNTIME_UNSUPPORTED",message:"Der aktuelle Erweiterungszustand besitzt keinen belegbaren Laufzeittyp. Es wurde kein Rücksetzauftrag erstellt."}; }
+  const commandId = `rollback-${Date.now()}-${crypto.randomBytes(8).toString("hex")}`;
+  const reason = `before-deployment-rollback:${input.holdId}:${input.generation}:${commandId}`;
+  const reserved=managedNativeBackupMode()?reserveManagedNativeBackup(runner,reason):null;
+  const backup = reserved?{ok:true,backup:{id:reserved.backupId},message:''}:await createSystemBackup({reason});
+  if (!backup.ok || !backup.backup) return {ok:false,error:"DEPLOYMENT_ROLLBACK_BACKUP_FAILED",message:backup.message || "Die aktuelle Sicherung vor der Rücksetzung ist fehlgeschlagen."};
+  const verified = reserved?null:await validateSystemBackup(backup.backup.id);
+  if (!reserved && (!verified?.ok || verified.id !== backup.backup.id || verified.backup?.id !== backup.backup.id || verified.backup.reason !== reason)) {
+    return {ok:false,error:"DEPLOYMENT_ROLLBACK_BACKUP_INVALID",message:"Die aktuelle Sicherung konnte nicht vollständig geprüft werden."};
+  }
+  const current = await getRunnerStatus();
+  if (!current.available || current.deploymentLifecycle.holdId !== input.holdId
+    || current.deploymentLifecycle.generation !== input.generation || current.deploymentLifecycle.state !== "holding"
+    || current.deploymentLifecycle.canRollback !== true || current.deploymentLifecycle.rollbackMode !== "software-preserve-data") {
+    return {ok:false,error:"DEPLOYMENT_HOLD_CHANGED",message:"Der Hold wurde während der Sicherung verändert. Es wurde kein Rücksetzauftrag erstellt."};
+  }
+  const after = await rollbackModulesCompatibility(lifecycle.previousVersion);
+  let afterVersions: Awaited<ReturnType<typeof rollbackModuleSnapshot>> | null = null;
+  try { if (after.ok) afterVersions = await rollbackModuleSnapshot(after); } catch { /* fail closed below */ }
+  if (!afterVersions || JSON.stringify(afterVersions) !== JSON.stringify(moduleVersions)) {
+    return {ok:false,error:"DEPLOYMENT_ROLLBACK_MODULES_CHANGED",message:"Der Erweiterungsbestand wurde während der Sicherung verändert oder ist nicht mehr mit dem Vorgänger-Core kompatibel."};
+  }
+  const now = new Date();
+  const command = signLifecycleCommand({schemaVersion:1,commandId,action:"rollback",holdId:input.holdId,generation:input.generation,
+    backupId:backup.backup.id,moduleVersions,issuedAt:now.toISOString(),expiresAt:new Date(now.getTime()+10*60_000).toISOString(),nonce:crypto.randomBytes(32).toString("base64url")},await loadUpdateRequestSecret());
+  await writeJson(path.join(runnerLifecycleRequestRoot(),`${commandId}.json`),command);
+  return {ok:true,accepted:true,commandId,backupId:backup.backup.id,deploymentLifecycle:current.deploymentLifecycle};
 }
 
 function normalizeRunnerStepStatus(value: unknown): UpdateStepStatus | null {
@@ -990,7 +1078,6 @@ export function checkForLocalSourceUpdate() {
 
 type LocalSourceInstallDependencies = {
   getStatus: typeof getLocalSourceUpdateStatus;
-  checkModules?: typeof getInstalledModulesCompatibilityForCoreVersion;
   queue: typeof queueLocalSourceUpdate;
   createBackup: typeof createSystemBackup;
   validateBackup: typeof validateSystemBackup;
@@ -1102,9 +1189,6 @@ export async function startLocalSourceUpdateInstallation(
     };
   }
 
-  const beforeBackup = compatibilityFailure(await checkLocalComponents(current, dependencies.checkModules));
-  if (beforeBackup) return beforeBackup;
-
   // The backup receipt itself records the immutable package identity. The
   // subsequent queue call performs a fresh ID+SHA scan and therefore cannot
   // silently switch to a different package after this proof was created.
@@ -1150,8 +1234,6 @@ export async function startLocalSourceUpdateInstallation(
       message: "Die Sicherung vor der lokalen Aktualisierung konnte nicht vollständig geprüft werden.",
     };
   }
-  const beforeQueue = compatibilityFailure(await checkLocalComponents(current, dependencies.checkModules));
-  if (beforeQueue) return beforeQueue;
   let queued: Awaited<ReturnType<LocalSourceInstallDependencies["queue"]>>;
   try {
     queued = await dependencies.queue(input);
@@ -1181,8 +1263,6 @@ async function beginPreparationInternal(queueInstall: boolean, targetVersion?: s
   if (existing?.targetVersion === selected.manifest.version && existing.status === "installing") {
     return { ok: true, accepted: false, existing: true, workflow: existing };
   }
-  const failure = compatibilityFailure(await getInstalledModulesCompatibilityForCoreVersion(selected.manifest.version));
-  if (failure) return failure;
   if (existing?.targetVersion === selected.manifest.version && existing.status === "ready" && existing.artifactPath) {
     if (queueInstall) {
       const runner = await getRunnerStatus();
@@ -1250,9 +1330,7 @@ export async function getCoreUpdateCenterStatus() {
   const releaseAvailable = releaseComparison !== null && releaseComparison > 0;
   const localSourceAvailable = localSourceUpdate.updateAvailable;
   const available = releaseAvailable || localSourceAvailable;
-  const compatibility = localSourceAvailable ? await checkLocalComponents(localSourceUpdate)
-    : releaseAvailable && manifest ? await getInstalledModulesCompatibilityForCoreVersion(manifest.version) : null;
-  const conflict = compatibilityFailure(compatibility);
+  const compatibility = releaseAvailable && manifest ? await getInstalledModulesCompatibilityForCoreVersion(manifest.version) : null;
   const progress = storedWorkflow ? await readJson<RunnerProgress>(runnerProgressPath(storedWorkflow.id)).catch(() => null) : null;
   const workflow = mergeRunnerProgress(storedWorkflow, progress);
   const releasePolicy = installationPolicy(manifest, runner);
@@ -1321,8 +1399,7 @@ export async function getCoreUpdateCenterStatus() {
     manifest: releaseAvailable ? manifest : null,
     localSourceUpdate,
     compatibility,
-    installation: conflict ? { allowed: false, reason: conflict.message }
-      : localSourceAvailable ? localSourcePolicy : releasePolicy,
+    installation: localSourceAvailable ? localSourcePolicy : releasePolicy,
     settings,
     serverTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     workflow,

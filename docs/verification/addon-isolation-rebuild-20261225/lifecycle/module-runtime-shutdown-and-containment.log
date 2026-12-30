@@ -1,0 +1,28 @@
+✔ manifest package-path policy rejects traversal, absolute and portable/encoded aliases while preserving normal entries (102.640247ms)
+✔ normal bundles and safe historical registry fallbacks resolve within the actual package (9.793851ms)
+✔ real file redirection cannot become a module entry (5.276868ms)
+✔ real directory redirection cannot become a module entry (4.860581ms)
+✔ real package redirection cannot become a module entry (4.535576ms)
+✔ real inside-link redirection cannot become a module entry (6.085991ms)
+✔ real hardlink redirection cannot become a module entry (3.349635ms)
+✔ a denied execution authority stops the loader before preparation or any main-process import (164.452498ms)
+✔ the production loader blocks an escaping entry before database preparation or top-level module execution (108.26073ms)
+✔ the production loader rechecks paths after awaited preparation and never imports a newly redirected entry (63.355083ms)
+✔ a late fallback change is rejected, while an unchanged real backend bundle still reaches its import (102.073485ms)
+✔ lifecycle seal closes admission synchronously and drains previously queued operations after rejection (3.095773ms)
+✔ once cleanup revokes synchronously, shares the barrier under reentrancy, and retains rejection (0.695928ms)
+✔ runtime stop immediately invalidates admitted loads and waits for unpublished cleanup (13.329572ms)
+✔ failed drain reports error and never records unloaded (0.998464ms)
+✔ failed FirstParty cleanup fences retry before and after a deactivation barrier (1.025154ms)
+✔ supervisor shutdown seals admission synchronously and retains images until runtime and Prisma drain (2.396179ms)
+✔ unconfirmed runtime drain blocks Prisma, image deletion and supervisor acknowledgement (1.144304ms)
+✔ route removal retains an unconfirmed cleanup and retries it before admitting replacement (2.008675ms)
+✔ failed unpublished cleanup remains fenced after an activation failure (1.170784ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1839.672755

@@ -7,32 +7,14 @@ import {verifyApp,loadAppTrust,readFile,plainDirectory,sha256,fail,compareVersio
 import {repository,listGitHubApps,downloadApp} from './github-download.mjs';
 
 // No shell command or package-manager download belongs to target installation.
-export function createAppInstaller({productRoot,systemRoot,backendRoot,stateRoot,trustRoot=systemRoot,preflight,beforeReplace,install,rollback,getInstalled=async()=>[],createLocalAppDescriber,fetchImpl=fetch}) {
+export function createAppInstaller({productRoot,systemRoot,backendRoot,stateRoot,trustRoot=systemRoot,preflight,beforeReplace,install,rollback,prepareProvenance,getInstalled=async()=>[],createLocalAppDescriber,fetchImpl=fetch}) {
   const inbox=path.join(productRoot,'UPDATE');
   const home=path.join(stateRoot,'app-install');
   const kindOf=value=>value?.moduleKind==='addon'?'addon':'app';
   const idOf=value=>kindOf(value)==='addon'?value.addonId:value.appId;
   const moduleKeyOf=value=>(kindOf(value)==='addon'?'addon.':'app.')+String(idOf(value)||'').toLowerCase();
   const receiptName=(directory,kind)=>kind==='addon'?path.join('addons',directory+'.json'):directory+'.json';
-  async function payloadParent(kind,directory) {
-    if(kind!=='addon')return 'app';
-    if(directory!=='gourmet')return 'addons';
-    // x module workspaces use add-on/. Keep an existing Gourmet installation
-    // there rather than creating a second provider in the Store's addons/.
-    const found=[];
-    for(const parent of ['addons','add-on','addon']){
-      const dir=path.join(systemRoot,parent);
-      const entry=await fs.lstat(dir).catch(e=>{if(e.code!=='ENOENT')throw e;});
-      if(!entry)continue;
-      if(!entry.isDirectory()||entry.isSymbolicLink())fail('APP_DIRECTORY_UNSAFE');
-      const target=await fs.lstat(path.join(dir,directory)).catch(e=>{if(e.code!=='ENOENT')throw e;});
-      if(!target)continue;
-      if(!target.isDirectory()||target.isSymbolicLink())fail('APP_DIRECTORY_UNSAFE');
-      found.push(parent);
-    }
-    if(found.length>1)fail('APP_DUPLICATE_INSTALLATION');
-    return found[0]||'addons';
-  }
+  const payloadParent=kind=>kind==='addon'?'addons':'app';
   const validFilename=name=>isAppArchiveFilename(name)||isAddonArchiveFilename(name);
   async function init() {
     for(const root of [productRoot,systemRoot,stateRoot])await plainDirectory(root);
@@ -71,7 +53,7 @@ export function createAppInstaller({productRoot,systemRoot,backendRoot,stateRoot
     const previous=await receipt(m.directory,checked.moduleKind);
     if(previous&&previous.releaseSequence>=m.releaseSequence) {
       if(previous.sha256===sha256(bytes)&&previous.status==='installed'){
-        const live=await inventory(path.join(systemRoot,await payloadParent(checked.moduleKind,m.directory),m.directory)).catch(()=>null);
+        const live=await inventory(path.join(systemRoot,payloadParent(checked.moduleKind),m.directory)).catch(()=>null);
         if(live?.treeSha256!==m.treeSha256)fail('APP_INSTALLED_STATE_CHANGED');
         return {...checked,alreadyInstalled:true};
       }
@@ -165,7 +147,7 @@ export function createAppInstaller({productRoot,systemRoot,backendRoot,stateRoot
     request={...request,moduleKind};
     await init();const lock=path.join(home,'LOCK');
     await fs.mkdir(lock,{mode:0o700}).catch(e=>{if(e.code==='EEXIST')fail('APP_INSTALL_BUSY_OR_RECOVERY_REQUIRED');throw e;});
-    const work=path.join(lock,'WORK');await fs.mkdir(work);let staging,destination,previous,hadPrevious=false,moved=false,context,checked,recovery=false;
+    const work=path.join(lock,'WORK');await fs.mkdir(work);let staging,destination,previous,hadPrevious=false,moved=false,context,checked,recovery=false,provenance;
     try {
       let bytes;
       if(request.source==='offline') {
@@ -189,9 +171,16 @@ export function createAppInstaller({productRoot,systemRoot,backendRoot,stateRoot
       if(sha256(bytes)!==request.sha256)fail('APP_SELECTION_CHANGED');
       checked=await inspect(bytes,work,request);
       if(checked.manifest.channel==='dev'&&request.acceptDevRisk!==true)fail('APP_DEV_CONFIRMATION_REQUIRED');
-      if(checked.alreadyInstalled)return {ok:true,alreadyInstalled:true,...(moduleKind==='addon'?{moduleKind,addonId:identifier,moduleKey:checked.moduleKey}:{appId:identifier}),version:request.version};
+      if(checked.alreadyInstalled){
+        // A reverified identical archive may restore the missing signed proof
+        // of an old installation. It never reactivates or executes app code.
+        destination=path.join(systemRoot,payloadParent(moduleKind),checked.manifest.directory);
+        provenance=await prepareProvenance?.(checked,{destination,archiveSha256:request.sha256});
+        await provenance?.commit();
+        return {ok:true,alreadyInstalled:true,...(moduleKind==='addon'?{moduleKind,addonId:identifier,moduleKey:checked.moduleKey}:{appId:identifier}),version:request.version};
+      }
       if(typeof preflight!=='function'||typeof install!=='function'||typeof rollback!=='function')fail('APP_INSTALL_ADAPTER_MISSING');
-      const appDirectory=path.join(systemRoot,await payloadParent(moduleKind,checked.manifest.directory));await fs.mkdir(appDirectory,{recursive:true});await plainDirectory(appDirectory);
+      const appDirectory=path.join(systemRoot,payloadParent(moduleKind));await fs.mkdir(appDirectory,{recursive:true});await plainDirectory(appDirectory);
       destination=path.join(appDirectory,checked.manifest.directory);
       const old=await fs.lstat(destination).catch(e=>{if(e.code==='ENOENT')return null;throw e;});
       if(old&&(!old.isDirectory()||old.isSymbolicLink()))fail('APP_DIRECTORY_UNSAFE');
@@ -199,6 +188,10 @@ export function createAppInstaller({productRoot,systemRoot,backendRoot,stateRoot
       previous=path.join(staging,'PREVIOUS');
       const next=path.join(staging,'NEXT');await fs.cp(checked.appRoot,next,{recursive:true,errorOnExist:true,force:false});
       if(canonical((await inventory(next)).files)!==canonical(checked.manifest.files))fail('APP_PAYLOAD_CHANGED');
+      // Only the Core adapter issues this context, after independently verifying
+      // the original envelope. No request/manifest boolean grants authority.
+      provenance=await prepareProvenance?.(checked,{destination,archiveSha256:request.sha256});
+      const finishInstallation=async()=>{
       context=await preflight(checked);
       await beforeReplace?.(checked,context);
       await fs.writeFile(path.join(lock,'transaction.json'),JSON.stringify({moduleKind,...(moduleKind==='addon'?{addonId:identifier}:{appId:identifier}),version:request.version,sha256:request.sha256,destination,previous})+'\n',{flag:'wx',mode:0o600});
@@ -212,13 +205,17 @@ export function createAppInstaller({productRoot,systemRoot,backendRoot,stateRoot
       const pending=path.join(lock,'state.json');await fs.writeFile(pending,JSON.stringify(state)+'\n',{flag:'wx',mode:0o600});
       // Preserve exactly the previous app tree; a failed attempt never deletes it.
       if(hadPrevious){const backup=path.join(appDirectory,'.bonni-'+checked.manifest.directory+'-backup-'+randomUUID());await fs.rename(previous,backup);previous=backup;}
+      await provenance?.commit();
       await fs.rename(pending,path.join(home,receiptName(checked.manifest.directory,moduleKind)));
       moved=false;hadPrevious=false;
       return {ok:true,...state,result};
+      };
+      return provenance?await provenance.run(finishInstallation):await finishInstallation();
     } catch(error) {
       try {
         if(moved)await fs.rm(destination,{recursive:true,force:true});
         if(hadPrevious)await fs.rename(previous,destination);
+        await provenance?.rollback();
         if(context)await rollback(checked,context);
       } catch {recovery=true;fail('APP_INSTALL_RECOVERY_REQUIRED');}
       throw error;

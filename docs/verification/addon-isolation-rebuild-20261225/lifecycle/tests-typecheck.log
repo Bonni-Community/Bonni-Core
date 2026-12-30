@@ -1,0 +1,6 @@
+apps/backend/src/platform/module-manager/security/module-image-root.ts(86,70): error TS2412: Type 'undefined' is not assignable to type 'Promise<void>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the type of the target.
+apps/backend/src/platform/module-manager/security/module-image-root.ts(134,61): error TS2379: Argument of type '{ configuredRoot: string | undefined; }' is not assignable to parameter of type '{ configuredRoot?: string; fallbackDirectory?: string; removeRoot?: (root: string) => Promise<void>; }' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+  Types of property 'configuredRoot' are incompatible.
+    Type 'string | undefined' is not assignable to type 'string'.
+      Type 'undefined' is not assignable to type 'string'.
+tests/config.test.ts(3,35): error TS2307: Cannot find module '../apps/api/dist/config/runtime.config.js' or its corresponding type declarations.

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "bonni.module-execution-policy/v1",
+  "firstPartySignerBindings": [
+    { "moduleKey": "app.hocketapp", "releaseKeyId": "bonni-release-set-01", "moduleKeyId": "bonni-app-hocketapp-01", "scope": "APP:HOCKETAPP" },
+    { "moduleKey": "app.kassenapp", "releaseKeyId": "bonni-release-set-01", "moduleKeyId": "bonni-app-kassenapp-01", "scope": "APP:KASSENAPP" },
+    { "moduleKey": "app.kontorapp", "releaseKeyId": "bonni-release-set-01", "moduleKeyId": "bonni-app-kontorapp-01", "scope": "APP:KONTORAPP" },
+    { "moduleKey": "app.stueberlapp", "releaseKeyId": "bonni-release-set-01", "moduleKeyId": "bonni-app-stueberlapp-01", "scope": "APP:STUEBERLAPP" }
+  ],
+  "approvedBundlePins": []
+}

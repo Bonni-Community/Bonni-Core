@@ -43,7 +43,8 @@ async function tableSpec(client: Queryable, schema: string, table: string): Prom
 }
 
 /** Run with setup/owner credentials, never by granting DDL to the application. */
-export async function installMirrorJournal(client: Queryable, schema: string, owner: string, runtimeRole: string) {
+export async function installMirrorJournal(client: Queryable, schema: string, owner: string, runtimeRole: string,
+  options: { transaction?: 'owned' | 'existing' } = {}) {
   const q = identifier; const j = q(journalSchema(schema));
   const tables = await client.query<{ name: string; kind: string; partition: boolean }>(`SELECT c.relname AS name,
     c.relkind AS kind,c.relispartition AS partition FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
@@ -53,7 +54,9 @@ export async function installMirrorJournal(client: Queryable, schema: string, ow
     if (table.kind !== 'r' || table.partition) throw new MirrorError('DATABASE_MIRROR_PARTITION_REQUIRES_MIGRATION');
     specs.set(table.name, await tableSpec(client, schema, table.name));
   }
-  await client.query('BEGIN');
+  const ownsTransaction = options.transaction !== 'existing';
+  if (ownsTransaction) await client.query('BEGIN');
+  else { await client.query('SAVEPOINT bonni_mirror_existing_transaction'); await client.query('RELEASE SAVEPOINT bonni_mirror_existing_transaction'); }
   try {
     await client.query(`CREATE SCHEMA IF NOT EXISTS ${j} AUTHORIZATION ${q(owner)}`);
     await client.query(`REVOKE ALL ON SCHEMA ${j} FROM PUBLIC`);
@@ -112,11 +115,35 @@ export async function installMirrorJournal(client: Queryable, schema: string, ow
     await client.query(`GRANT SELECT,INSERT ON ${j}.receipt TO ${q(runtimeRole)}`);
     await client.query(`REVOKE ALL ON FUNCTION ${j}.lock_writes() FROM PUBLIC`);
     await client.query(`REVOKE ALL ON FUNCTION ${j}.capture() FROM PUBLIC`);
-    await client.query('COMMIT');
-  } catch (error) { await client.query('ROLLBACK'); throw error; }
+    if (ownsTransaction) await client.query('COMMIT');
+  } catch (error) { if (ownsTransaction) await client.query('ROLLBACK'); throw error; }
 }
 
-export async function assertMirrorJournal(pool: Pool, schema: string) {
+/** A trigger count alone does not detect stale captured column signatures.
+ * Setup uses this read-only check before reopening financial module writers. */
+export async function assertMirrorJournalSignatures(client: Queryable, schema: string) {
+  const tables = await client.query<{ name: string; args: Buffer | null; functionSchema: string | null; functionName: string | null }>(`SELECT c.relname AS name,t.tgargs AS args,f.nspname AS "functionSchema",p.proname AS "functionName"
+    FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+    LEFT JOIN pg_trigger t ON t.tgrelid=c.oid AND t.tgname='zz_bonni_mirror_capture' AND t.tgenabled IN ('O','A')
+    LEFT JOIN pg_proc p ON p.oid=t.tgfoid LEFT JOIN pg_namespace f ON f.oid=p.pronamespace
+    WHERE n.nspname=$1 AND c.relkind IN ('r','p')
+      AND c.relname NOT IN ('_prisma_migrations','_BonniRuntimeMigration','_bonni_app_schema')
+      ORDER BY c.relname`, [schema]);
+  const signature = (spec: TableSpec) => JSON.stringify([spec.keys, spec.columns.map(column => [column.name,column.type,column.generated,column.identity,column.sequence])]);
+  const signatures: Array<[string, string]> = [];
+  for (const table of tables.rows) {
+    if (table.functionSchema !== journalSchema(schema) || table.functionName !== 'capture') throw new MirrorError('DATABASE_MIRROR_SCHEMA_MISMATCH');
+    let captured: TableSpec;
+    try { captured = JSON.parse(table.args!.toString('utf8').replace(/\0$/u, '')); }
+    catch { throw new MirrorError('DATABASE_MIRROR_SCHEMA_MISMATCH'); }
+    try { if (signature(captured) !== signature(await tableSpec(client, schema, table.name))) throw new Error(); signatures.push([table.name, signature(captured)]); }
+    catch { throw new MirrorError('DATABASE_MIRROR_SCHEMA_MISMATCH'); }
+  }
+  await assertMirrorJournal(client, schema);
+  return JSON.stringify(signatures);
+}
+
+export async function assertMirrorJournal(pool: Queryable, schema: string) {
   const result = await pool.query<{ ready: boolean }>(`SELECT to_regclass($1) IS NOT NULL AND to_regclass($2) IS NOT NULL AS ready`,
     [`${identifier(journalSchema(schema))}.batch`, `${identifier(journalSchema(schema))}.receipt`]);
   if (!result.rows[0]?.ready) throw new MirrorError('DATABASE_MIRROR_SETUP_REQUIRED');

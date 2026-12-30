@@ -1,0 +1,12 @@
+✔ activation closes the registry after throw failure, including drain failure=false (203.09348ms)
+✔ activation closes the registry after throw failure, including drain failure=true (53.029537ms)
+✔ activation closes the registry after status failure, including drain failure=false (38.601697ms)
+✔ activation closes the registry after status failure, including drain failure=true (37.322897ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2714.146909

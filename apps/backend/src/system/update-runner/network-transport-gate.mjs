@@ -29,7 +29,9 @@ export async function openNetworkTransportGate(file, {
   clock = () => new Date(),
   reason,
   runnerVersion,
+  mode = 0o600,
 } = {}) {
+  if (![0o600,0o644].includes(mode)) throw new Error('NETWORK_TRANSPORT_GATE_MODE_INVALID');
   const openedAt = clock().toISOString();
   if (!Number.isFinite(Date.parse(openedAt))) {
     throw new Error("NETWORK_TRANSPORT_GATE_CLOCK_INVALID");
@@ -49,5 +51,5 @@ export async function openNetworkTransportGate(file, {
     openedAt,
     reason: cleanReason,
     runnerVersion: cleanRunnerVersion,
-  });
+  },mode);
 }

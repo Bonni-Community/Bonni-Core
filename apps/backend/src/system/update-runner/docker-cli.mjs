@@ -75,6 +75,7 @@ export class DockerCli {
     this.execute = config.execute || spawnCommand;
     this.commandTimeoutMs = Number(config.commandTimeoutMs ?? 30 * 60_000);
     this.tarBinary = config.tarBinary || "/bin/tar";
+    this.healthUrl = config.healthUrl || 'http://127.0.0.1:4000/api/health/ready';
     this.leaseAbortSignal = null;
   }
 
@@ -151,7 +152,7 @@ export class DockerCli {
     return this.run(["image", "tag", imageId, target], { timeoutMs: 30_000 });
   }
 
-  async health(service, url = "http://127.0.0.1:4000/api/health/ready") {
+  async health(service, url = this.healthUrl) {
     const result = await this.compose(["exec", "-T", service, "node", "-e", HEALTH_SCRIPT, url], { timeoutMs: 15_000 });
     try {
       return JSON.parse(result.stdout);

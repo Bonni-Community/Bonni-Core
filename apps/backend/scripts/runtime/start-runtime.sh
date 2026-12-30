@@ -45,6 +45,8 @@ trap release_runtime_activation EXIT
 # shellcheck source=host-paths.sh
 source "$SCRIPT_DIR/host-paths.sh"
 bonni_runtime_export_host_paths "$ROOT_DIR"
+mkdir -p "$BONNI_HOST_CONFIGURATION_ROOT"
+CHECKPOINT_DISABLE=1 node "$SCRIPT_DIR/validate-restore-profile-host.mjs"
 cd "$BONNI_BACKEND_ROOT"
 
 # A legacy Supervisor does not know the new activation marker. Recheck after
@@ -261,6 +263,7 @@ fi
 # Active overlay. It also performs the one-time migration from the former
 # runner-private overlay without granting Backend access to either location.
 "${compose[@]}" run --rm --no-deps update-secret-init
+"${compose[@]}" run --rm --no-deps restore-inbox-init
 
 # A previous clean shutdown may have left a positive transport grant in the
 # shared runner outbox. No application starts until the trusted runner removes

@@ -1,0 +1,111 @@
+{
+  "schema": "bonni.addon-deployment-local-checks/v1",
+  "recordedAt": "2026-12-25T13:06:54.251894+00:00",
+  "checks": [
+    {
+      "command": [
+        "node",
+        "deploy/core-x/addon-isolation/generate.mjs",
+        "--check"
+      ],
+      "exitCode": 0
+    },
+    {
+      "command": [
+        "node",
+        "--test",
+        ".github/scripts/core-x-container.test.mjs"
+      ],
+      "exitCode": 0
+    },
+    {
+      "kind": "offline AppArmor parser4.1.0, supplied ABI feature set",
+      "abi": 3,
+      "diagnosticsBytes": 0,
+      "kernelLoaded": false
+    },
+    {
+      "kind": "offline AppArmor parser4.1.0, supplied ABI feature set",
+      "abi": 4,
+      "diagnosticsBytes": 0,
+      "kernelLoaded": false
+    },
+    {
+      "kind": "per-file bash/node syntax checks",
+      "results": [
+        {
+          "file": "deploy/core-x/install.sh",
+          "exitCode": 0,
+          "diagnostics": ""
+        },
+        {
+          "file": "deploy/core-x/install-app.sh",
+          "exitCode": 0,
+          "diagnostics": ""
+        },
+        {
+          "file": "deploy/core-x/smoke.sh",
+          "exitCode": 0,
+          "diagnostics": ""
+        },
+        {
+          "file": "deploy/core-x/addon-isolation/host-policy.sh",
+          "exitCode": 0,
+          "diagnostics": ""
+        },
+        {
+          "file": "deploy/core-x/addon-isolation/local-daemon.sh",
+          "exitCode": 0,
+          "diagnostics": ""
+        },
+        {
+          "file": ".github/scripts/setup-addon-isolation-host.sh",
+          "exitCode": 0,
+          "diagnostics": ""
+        },
+        {
+          "file": "apps/backend/scripts/deployment/core-x-container/addon-probe.mjs",
+          "exitCode": 0,
+          "diagnostics": ""
+        },
+        {
+          "file": "apps/backend/scripts/deployment/core-x-container/entrypoint.mjs",
+          "exitCode": 0,
+          "diagnostics": ""
+        },
+        {
+          "file": "apps/backend/scripts/deployment/core-x-container/host-policy.mjs",
+          "exitCode": 0,
+          "diagnostics": ""
+        },
+        {
+          "file": "apps/backend/scripts/deployment/core-x-container/host-policy-contract.mjs",
+          "exitCode": 0,
+          "diagnostics": ""
+        },
+        {
+          "file": "apps/backend/scripts/deployment/core-x-container/health.mjs",
+          "exitCode": 0,
+          "diagnostics": ""
+        }
+      ]
+    },
+    {
+      "kind": "portable contract and complete shell/protected-CLI synthetic integration",
+      "testsPassed": 21,
+      "log": "addon-deployment-contract.log",
+      "realDocker": false,
+      "integrityReceipt": "synthetic only for isolated contract exercise"
+    }
+  ],
+  "bubblewrapVersion": "bubblewrap 0.12.0",
+  "dockerExecutable": null,
+  "localDockerSocketPresent": false,
+  "apparmorKernelProfilesReadable": false,
+  "realDockerHostAcceptance": false,
+  "productionChanged": false,
+  "limitations": [
+    "Docker daemon/CLI and AppArmor kernel interface unavailable here. Offline parser and portable tests do not constitute native/Docker acceptance.",
+    "No full image build or production installation executed."
+  ]
+}

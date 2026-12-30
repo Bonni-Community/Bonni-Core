@@ -1,0 +1,24 @@
+{
+  "checks": [
+    "effective-auth-role-rejects-password-role-finance-delete-and-ddl",
+    "signed-emergency-process-readonly-base-and-unavailable-local-database",
+    "only-live-interactive-administrators-may-obtain-emergency-sessions",
+    "real-session-trigger-failure-rolls-back-session-and-last-login-together",
+    "emergency-audience-shell-and-token-cannot-authorize-normal-or-business-writes",
+    "legacy-administrator-session-remains-readable-on-emergency",
+    "verified-audience-free-legacy-member-retains-own-read-contract-without-admin-expansion",
+    "emergency-restore-requires-live-system-admin-confirmation-and-fresh-receiver-with-exclusive-handoff-and-no-business-write",
+    "unchanged-browser-login-and-control-center-access-on-signed-emergency-backend",
+    "mfa-login-scope-and-proof-replay-fenced-with-normal-null-scope-compatibility",
+    "existing-recovery-code-is-one-use-and-missing-provider-or-legacy-binding-fails-closed",
+    "emergency-auth-does-not-repair-enrollment-roles-or-register-devices",
+    "administrator-authority-revocation-disabled-account-and-logout-are-live",
+    "missing-auth-writer-keeps-status-and-legacy-admin-reads-but-denies-new-login"
+  ],
+  "readonlyBase": true,
+  "restrictedAuthRole": true,
+  "authoritativeCore": true,
+  "unavailableLocal": true,
+  "signedEmergencyProcess": true,
+  "productionDataAccessed": false
+}

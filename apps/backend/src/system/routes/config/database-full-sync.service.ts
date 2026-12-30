@@ -1,3 +1,4 @@
+import { assertNativeCaptureOperationSafe } from '../../../../scripts/backup/native-capture-operation-gate.mjs';
 import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
@@ -128,6 +129,7 @@ export async function runDatabaseFullSync(
   input: unknown,
   dependencies: FullSyncDependencies = {},
 ) {
+  assertNativeCaptureOperationSafe("database-full-sync");
   const body = input && typeof input === "object" ? input as Record<string, unknown> : {};
   const source: DatabaseTarget | null = body.source === "normal" || body.source === "redundant"
     ? body.source

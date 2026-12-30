@@ -1,3 +1,7 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { getDiagnosticRequest } from '../logger/diagnostic-context.js';
+import { getProcessingJobAuthorization } from '../background-jobs/job-authority-context.js';
+import {getVerifiedRequestSessionAssurance, type RequestSessionAssurance} from '../../platform/auth/request-identity/request-identity-context.js';
 import {createHelferPort, HELFER_VERSION, type HelferPort} from '../helfer/bonni-helfer.js';
 import {getVerifiedRequestIdentity,type RequestIdentity} from '../../platform/auth/request-identity/request-identity-context.js';
 
@@ -13,19 +17,47 @@ function canAdministerSystem(actor:RequestIdentity):boolean {
 export const canReviewSystemErasure=canAdministerSystem;
 
 type Offer = {id:string; version:string; operations:string[]; control?:boolean};
-type Use = Offer & {provider:string; permission:string};
+type Use = Offer & {provider:string; permission:string; permissionAnyOf?: string[]};
 export type ModuleServiceContext = Readonly<{sourceModule:string; actorAccountId:string; assertActive():void;
   retention?: import('../../platform/auth/users/erasure-retention-vault.js').RetentionBridge }>;
 export type ModuleServiceProvider = {version:string; invoke(operation:string,input:unknown,context:ModuleServiceContext):Promise<unknown>};
 export type ModuleServicesPort = {
   contractVersion:typeof MODULE_SERVICES_VERSION;
   readonly helfer?: HelferPort;
-  features: Readonly<{ accountErasureCycle: 'bonni.account-erasure/v2'; retentionArchive: 'bonni.retention/v1' }>;
+  features: Readonly<{ accountErasureCycle: 'bonni.account-erasure/v2'; retentionArchive: 'bonni.retention/v1'; permissionAnyOf?: 'bonni.module-permission-any-of/v1' }>;
   register(id:string,provider:ModuleServiceProvider):void;
   /** Read-only presence of a declared partner; safe for scheduled work without an actor. */
   connectionState(provider:string):Promise<Readonly<{installed:boolean;enabled:boolean}>>;
   invoke(provider:string,id:string,version:string,operation:string,input:unknown):Promise<any>;
 };
+/** Host-owned bindings are not properties of the context handed to a module. */
+export type VerifiedModuleServiceCall = Readonly<{
+  providerModule: string; sourceModule: string; id: string; version: string; operation: string;
+  inputDigest: string; permission: string | null; kind: 'user' | 'control' | 'erasure'; requestId: string;
+  identity: RequestIdentity | null; session: RequestSessionAssurance | null;
+  assertActive(): void;
+  authorizeContinuation?: () => Promise<void>;
+}>;
+const callBindings = new WeakMap<object, VerifiedModuleServiceCall>();
+export function getVerifiedModuleServiceCall(context: object): VerifiedModuleServiceCall | null {
+  return callBindings.get(context) ?? null;
+}
+function bindCall(context: ModuleServiceContext, call: Omit<VerifiedModuleServiceCall,
+  'inputDigest' | 'requestId' | 'identity' | 'session' | 'assertActive'>, input: unknown): ModuleServiceContext {
+  const continuation = getProcessingJobAuthorization();
+  if (continuation && (continuation.moduleKey !== call.sourceModule || continuation.accountId !== getVerifiedRequestIdentity()?.accountId)) {
+    throw Object.assign(new Error('MODULE_SERVICE_CONTINUATION_INVALID'), { code: 'MODULE_SERVICE_CONTINUATION_INVALID', statusCode: 403 });
+  }
+  callBindings.set(context, Object.freeze({ ...call,
+    inputDigest: createHash('sha256').update(JSON.stringify(input)).digest('hex'),
+    requestId: getDiagnosticRequest()?.requestId || randomUUID(),
+    identity: getVerifiedRequestIdentity(), session: getVerifiedRequestSessionAssurance(),
+    assertActive: context.assertActive,
+    ...(continuation ? { authorizeContinuation: continuation.assertAuthorized } : {}),
+  }));
+  return context;
+}
+
 const issue=(code:string,statusCode:number)=>Object.assign(new Error(code),{code,statusCode});
 const record=(v:unknown):v is Record<string,any>=>Boolean(v)&&typeof v==='object'&&!Array.isArray(v);
 const moduleId=(v:unknown)=>typeof v==='string'&&/^(?:app|addon|plugin)\.[a-z0-9][a-z0-9.-]{0,90}$/.test(v)&&!v.includes('..');
@@ -52,8 +84,11 @@ export function validateModuleServicesManifest(manifest:Record<string,any>):stri
     errors.push('Ungültige angebotene Modulschnittstellen.');
   }
   if (!Array.isArray(consumed) || consumed.length > 32 ||
-      consumed.some(v => !offer(v) || !moduleId(v.provider) || typeof v.permission !== 'string' || !rights.includes(v.permission) ||
-        Object.keys(v).some(k => !['id','version','operations','provider','permission'].includes(k))) ||
+      consumed.some(v => !offer(v) || !moduleId(v.provider) || typeof v.permission !== 'string' || !rights.includes(v.permission)
+        || v.permissionAnyOf !== undefined && (!Array.isArray(v.permissionAnyOf) || !v.permissionAnyOf.length
+          || v.permissionAnyOf.length > 8 || new Set(v.permissionAnyOf).size !== v.permissionAnyOf.length
+          || !v.permissionAnyOf.includes(v.permission) || v.permissionAnyOf.some((p:unknown) => typeof p !== 'string' || !rights.includes(p)))
+        || Object.keys(v).some(k => !['id','version','operations','provider','permission','permissionAnyOf'].includes(k))) ||
       new Set(consumed.map(v => v.provider + ':' + v.id + ':' + v.version)).size !== consumed.length) {
     errors.push('Ungültige angeforderte Modulschnittstellen oder fehlende deklarierte Berechtigung.');
   }
@@ -193,7 +228,7 @@ export function createModuleServicesRegistry(options: {connectionState?: (provid
       if(!moduleId(module)||!['freeze','inspect','erase','verify','retentionPreview'].includes(operation)||!approvedBy)throw issue('ERASURE_OPERATION_DENIED',403);
       const key=module+':accountErasure',slot=erasureTarget(key,false);
       if(!slot?.active||!['bonni.account-erasure/v2','bonni.account-erasure/v3'].includes(slot.offer.version)||!slot.offer.operations.includes(operation))throw issue('ERASURE_PARTICIPANT_UNAVAILABLE',503);
-      const context:ModuleServiceContext=Object.freeze({sourceModule:'core.account-erasure-cycle',actorAccountId:approvedBy,retention,assertActive(){if(!current(key,slot))throw issue('ERASURE_PARTICIPANT_UNAVAILABLE',503);}});
+      const context:ModuleServiceContext=Object.freeze({sourceModule:'core.account-erasure-cycle',actorAccountId:approvedBy,...(retention?{retention}:{}),assertActive(){if(!current(key,slot))throw issue('ERASURE_PARTICIPANT_UNAVAILABLE',503);}});
       context.assertActive();const result=await slot.provider.invoke(operation,structuredClone(subject),context);context.assertActive();return structuredClone(result);
     },
     // Host-only. The runtime handed to an app never exposes this method.
@@ -227,6 +262,7 @@ export function createModuleServicesRegistry(options: {connectionState?: (provid
       let value:unknown;
       try{const json=JSON.stringify(input);if(!json||Buffer.byteLength(json)>inputLimit)throw Error();value=JSON.parse(json);}catch{throw issue('MODULE_SERVICE_INPUT_INVALID',400);}
       const context:ModuleServiceContext=Object.freeze({sourceModule:'core.control-center',actorAccountId:identity.accountId,assertActive(){if(!current(key,target))throw issue('MODULE_SERVICE_CALL_CANCELLED',503);}});
+      bindCall(context,{providerModule:module,sourceModule:context.sourceModule,id:'maintenance',version:target.offer.version,operation,permission:null,kind:'control'},value);
       context.assertActive();const result=await target.provider.invoke(operation,value,context);context.assertActive();return structuredClone(result);
     },
     stage(module:string,manifest:Record<string,any>){
@@ -240,7 +276,7 @@ export function createModuleServicesRegistry(options: {connectionState?: (provid
     }) : undefined;
     const runtime:ModuleServicesPort=Object.freeze({contractVersion:MODULE_SERVICES_VERSION,
       ...(helfer ? {helfer} : {}),
-      features:Object.freeze({accountErasureCycle:'bonni.account-erasure/v2' as const,retentionArchive:'bonni.retention/v1' as const}),
+      features:Object.freeze({accountErasureCycle:'bonni.account-erasure/v2' as const,retentionArchive:'bonni.retention/v1' as const,permissionAnyOf:'bonni.module-permission-any-of/v1' as const}),
       register(id,provider){
         const contract = provider?.version;
         if (live || disposed || owned.get(id)?.has(contract)) throw issue('MODULE_SERVICE_REGISTRATION_CLOSED',409);
@@ -269,7 +305,8 @@ export function createModuleServicesRegistry(options: {connectionState?: (provid
         if(!use)throw issue('MODULE_SERVICE_OPERATION_DENIED',403);
         const identity=getVerifiedRequestIdentity();
         if(!identity)throw issue('MODULE_SERVICE_AUTHENTICATION_REQUIRED',401);
-        if(!identity.permissions.includes(use.permission))throw issue('MODULE_SERVICE_PERMISSION_DENIED',403);
+        const permission=(use.permissionAnyOf??[use.permission]).find(p=>identity.permissions.includes(p));
+        if(!permission)throw issue('MODULE_SERVICE_PERMISSION_DENIED',403);
         const key = provider + ':' + id;
         const versions = active.get(key);
         if (!versions) throw issue('MODULE_SERVICE_UNAVAILABLE',503);
@@ -284,6 +321,7 @@ export function createModuleServicesRegistry(options: {connectionState?: (provid
         let value:unknown;
         try{const json=JSON.stringify(input);if(!json||Buffer.byteLength(json)>48*1024*1024)throw Error();value=JSON.parse(json);}catch{throw issue('MODULE_SERVICE_INPUT_INVALID',400);}
         const context:ModuleServiceContext=Object.freeze({sourceModule:module,actorAccountId:identity.accountId,assertActive(){if(disposed||!live||!current(key,target))throw issue('MODULE_SERVICE_CALL_CANCELLED',503);}});
+        bindCall(context,{providerModule:provider,sourceModule:module,id,version:contract,operation,permission,kind:'user'},value);
         context.assertActive();const result=await target.provider.invoke(operation,value,context);context.assertActive();
         return structuredClone(result);
       }

@@ -1,36 +1,8 @@
 # Bonni Core v0.1.24
 
-Dieser Veröffentlichungskandidat ergänzt die reguläre Installation von StüberlApp und Hub und übernimmt die Schnittstellen-Erweiterungen bis DEV64. Der veröffentlichte Core v0.1.23 und seine Signaturen bleiben als Herkunft erhalten. Vor einer Auslieferung sind der vollständige Bau, die Abnahme und die Freigabe mit den vorhandenen Schlüsseln erforderlich.
+Dieser unveröffentlichte Kandidat verbindet den authentischen verwalteten Core-Stand vom26.12. mit dem nativen Fachmodul-Delta vom29.12. und dem neuen StüberlApp-Anschluss. Alle sechs Workspaces, interne Abhängigkeiten und die API-Versionsangabe tragen0.1.24.
 
-Die bestehenden Schnittstellen bleiben erhalten; frühere Referenzen und Verbraucher werden weiter geprüft. Der folgende Verlauf dokumentiert die übernommenen Entwicklungsstände.
-
-# Bonni-Core-0.1.22-x-DEV64
-
-Bei der Weiterentwicklung von Core, Apps und Add-ons bleiben bestehende Schnittstellenversionen erhalten. Neue Versionen können parallel hinzukommen. Die [Entwicklungsregeln](AGENTS.md) und die [Prüfungen zur Abwärtskompatibilität](docs/DEV64-SCHNITTSTELLEN.md) gelten auch für Folgeversionen. Dieser Entwicklungsstand ist unsigniert.
-
-# Bonni-Core-0.1.22-x-DEV63
-
-Bei einem Core-Update behalten kompatible Apps und Add-ons ihren bisherigen Stand. Maßgeblich sind ihre Anforderungen an die Schnittstellen der x-Linie und die benötigten Dienste. [Umfang und Prüfung](docs/DEV63-APP-KOMPATIBILITAET.md). Dieser Entwicklungsstand ist unsigniert.
-
-# Bonni-Core-0.1.22-x-DEV62
-
-Die StüberlApp x und das optionale Add-on Gourmet x lassen sich einzeln aktualisieren, solange ihre gemeinsamen Schnittstellen kompatibel bleiben. DEV62 ergänzt dafür die Installationsprüfung und die Einbindung der Gourmet-Datenbank. [Voraussetzungen und Prüffälle](docs/DEV62-GOURMET-X.md). Dieser Entwicklungsstand ist unsigniert.
-
-# Bonni-Core-0.1.22-x-DEV61
-
-Die persönliche Dokumentenablage erstellt aus einem Foto eine zweiseitige PDF. Auf die optimierte Ansicht folgt das vollständige Foto. [Bedienung, Grenzen und Prüfung](docs/DEV61-ZWEISEITIGE-FOTO-PDF.md). Dieser Entwicklungsstand ist unsigniert.
-
-# Bonni-Core-0.1.22-x-DEV60
-
-Fotos können in der persönlichen Dokumentenablage vor dem Hochladen als kompakte PDF gespeichert werden. [Bedienung, Grenzen und Prüfung](docs/DEV60-FOTO-PDF.md). Dieser Entwicklungsstand ist unsigniert.
-
-# Bonni-Core-0.1.22-x-DEV59
-
-Die persönliche Dokumentenablage unterstützt die Erkennung von Kassenbons, Rechnungen und Verträgen aus PDFs und Fotos. [Bonni Helfer, Bedienung und Prüfung](docs/DEV59-BONNI-HELFER.md). Die [Lizenzhinweise zur Texterkennung](apps/frontend/public/notices/NOTICE.txt) liegen der Oberfläche bei. Dieser Entwicklungsstand ist unsigniert.
-
-# Bonni-Core-0.1.22-x-DEV58
-
-Die persönliche Dokumentenablage unter **Arbeitsplatz** ordnet Kassenbons, Rechnungen und Verträge ein. Mitglieder können einzelne Originale für die Stüberl-Auslagenprüfung und die Kontor-Verwaltung freigeben. [Bedienung, Rechte und Prüfung](docs/DEV58-DOKUMENTENABLAGE.md). Dieser Entwicklungsstand ist unsigniert.
+Der native Modulport, First-Party-Ausführungsnachweise, Emergency-Schreibschutz, App-Schemamigrationen und Add-on-Isolation bleiben erhalten. Hub bekommt seinen festen Sechs-Modell-Client; ausschließlich Datenbank-Delegatelisten erhalten die Kapazität512. Aktuelle Abnahme und Grenzen stehen in [RELEASE-0.1.24.md](docs/RELEASE-0.1.24.md). Historische DEV-Nachweise unten bleiben historische Nachweise.
 
 # Bonni-Core-0.1.22-x-DEV57
 
@@ -204,7 +176,7 @@ Die Integrationsprüfung verwendet ausschließlich ihre temporäre Datenbank und
 | Core | StüberlApp |
 | --- | --- |
 | Bisheriger Bonni Core | Reguläre TS-StüberlApp und deren DEV-Stände |
-| Bonni-Core-x | Eigene StüberlApp-x |
+| Bonni Core (laufender Umbau) | Eigene StüberlApp-Anbindung des bisherigen x-Zweigs |
 
 Die reguläre TS-StüberlApp ist kein Kompatibilitätsziel für Core-x. Die eigene StüberlApp-x deklariert metadata.coreLine = "x". Installation und Laufzeitprüfung verweigern reguläre StüberlApp-Pakete ohne diese Deklaration. StüberlApp-x selbst ist kein Bestandteil dieses Pakets.
 

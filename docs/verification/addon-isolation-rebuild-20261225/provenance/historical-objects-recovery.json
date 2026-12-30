@@ -1,0 +1,17 @@
+{
+  "schema": "bonni.provenance-recovery-check/v1",
+  "recordedAt": "2026-12-25T13:18:07.716622+00:00",
+  "localObjectStoresChecked": 25,
+  "localLookupLazyFetchDisabled": true,
+  "localCommitFindings": [],
+  "targetedFetch": {
+    "commit": "bb2affd65fa8d95c5e6c928b9ce1f8c11c4005af",
+    "exitCode": 128,
+    "reason": "server_not_our_ref",
+    "certificateVerification": true,
+    "trustedCaEnvironment": "SSL_CERT_FILE",
+    "writesFetchHead": false
+  },
+  "sourceFilesChanged": false,
+  "baselineOrSyncReferencesAdvanced": false
+}

@@ -1,0 +1,23 @@
+✔ fixed managed normal/reserve and optional POS physical cohorts are complete (14.659669ms)
+✔ candidate rejects legacy single database before any database operation (0.905006ms)
+✔ candidate rejects missing full-cohort binding before any database operation (0.521404ms)
+✔ candidate rejects unbound dump hash before any database operation (2.201502ms)
+✔ candidate rejects custom Core43 database before any database operation (1.291083ms)
+✔ candidate rejects source host override before any database operation (0.537019ms)
+✔ candidate rejects schema override before any database operation (0.567397ms)
+✔ candidate rejects administrative fallback before any database operation (0.453608ms)
+✔ candidate rejects missing reserve route before any database operation (0.803467ms)
+✔ candidate rejects unknown target kind before any database operation (0.608605ms)
+✔ candidate rejects duplicate physical key before any database operation (0.982209ms)
+✔ candidate rejects duplicate binding before any database operation (1.410025ms)
+✔ candidate rejects multiple source clusters before any database operation (1.423706ms)
+✔ candidate rejects missing required base domain before any database operation (1.129947ms)
+✔ candidate rejects wrong master before any database operation (0.690112ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 484.664811

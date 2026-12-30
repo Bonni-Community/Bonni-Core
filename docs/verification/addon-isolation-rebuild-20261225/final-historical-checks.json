@@ -1,0 +1,10 @@
+{
+  "verify:baseline": {
+    "exitCode": 1,
+    "passed": false
+  },
+  "sync:check": {
+    "exitCode": 1,
+    "passed": false
+  }
+}

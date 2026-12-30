@@ -66,7 +66,7 @@ export async function upgradeAppSchema(client, migration) {
   let phase='begin';
   await client.query('BEGIN');
   try {
-    await client.query("SET LOCAL lock_timeout='10s'");
+    await client.query("SET LOCAL lock_timeout='1s'");
     await client.query("SET LOCAL statement_timeout='120s'");
     await client.query("SET LOCAL standard_conforming_strings='on'");
     // Keep this dedicated connection locked across the enum commit below.
@@ -118,7 +118,7 @@ export async function upgradeAppSchema(client, migration) {
       // after a later failure safely reuses the labels already committed.
       await client.query('COMMIT');
       await client.query('BEGIN');
-      await client.query("SET LOCAL lock_timeout='10s'");
+      await client.query("SET LOCAL lock_timeout='1s'");
       await client.query("SET LOCAL statement_timeout='120s'");
       await client.query("SET LOCAL standard_conforming_strings='on'");
       await client.query('SET LOCAL search_path TO '+quote(domain));

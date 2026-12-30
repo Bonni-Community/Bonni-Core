@@ -1,0 +1,26 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.23 test:addons:isolation
+> node --import tsx --test tools/test-addon-linux-isolation.ts
+
+✔ real Linux namespace/rootfs/seccomp boundary denies host files, writes, network and process creation (441.976606ms)
+✔ bounded private tmpfs reaches ENOSPC and both tmp aliases share the same budget (311.860028ms)
+✔ RLIMIT_DATA refuses actual Buffer allocations while the parent remains alive (198.026984ms)
+✔ RLIMIT_DATA refuses actual SharedArrayBuffer allocations while the parent remains alive (214.409131ms)
+✔ RLIMIT_CPU terminates hostile computation without terminating the parent (1322.112249ms)
+✔ native crash is contained and kernel core dumps remain disabled (393.57023ms)
+✔ RLIMIT_FSIZE bounds a single scratch file independently of its filesystem quota (138.14419ms)
+✔ killTree awaits namespace-process cleanup, including a hostile worker ignoring SIGTERM (224.41581ms)
+✔ automatic wall limit closes an idle hostile worker (1068.842164ms)
+✔ unexpected launcher-parent death terminates the real namespace worker (407.353547ms)
+✔ unsafe references and unbounded limits fail before sandbox package execution (3.727778ms)
+✔ real production host/bootstrap performs readiness through the mandatory Linux boundary (677.87092ms)
+✔ NPROC stays effective inside the namespace while unrelated host-UID threads cannot block its creation (335.900922ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6095.399641

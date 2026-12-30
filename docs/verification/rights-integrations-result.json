@@ -1,5 +1,6 @@
 {
   "checks": [
+    "native-identities-canonical-manager-and-nested-administrator-boundaries",
     "smb-real-pg-encrypted-storage-and-http-owner-isolation",
     "smb-real-pg-json-revision-cas-rejects-concurrent-and-stale-writes",
     "smb-real-pg-erasure-rollback-commit-and-other-owner-retention",
@@ -33,8 +34,6 @@
     "file-references-real-pg-erasure-rollback-commit-retains-originals-and-other-owner",
     "document-archive-real-pg-membership-erasure-rollback-commit-isolated-from-originals-and-other-members",
     "archive-tools-real-pg-optional-per-user-authenticated-source-partial-retry-empty-member-single-copy-and-uninstall",
-    "document-archive-helper-personal-classification-private-original-no-auto-grant",
-    "document-archive-real-http-encrypted-original-personal-visibility-role-grant-revocation-reclassification",
     "works-full-field-five-personal-match",
     "works-registration-replacement-duplicates-removal",
     "user-manager-can-create-unprivileged-member",
@@ -62,6 +61,8 @@
     "historical-stueberl-dev2-client-rejects-stable-release-version-without-claiming-app-readiness",
     "real-prisma-callback-runs-once-and-replicates-related-records-atomically",
     "real-prisma-rollback-keeps-both-databases-unchanged",
+    "branding-convergence-journals-authoritative-audits-without-secondary-writes",
+    "branding-replica-stale-revision-and-json-mismatch-remain-safe-503-errors",
     "private-domain-cannot-read-core-replication-journal",
     "primary-outage-does-not-run-callback-on-backup-or-silently-fall-back"
   ],

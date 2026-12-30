@@ -125,90 +125,6 @@
   },
   {
     "method": "GET",
-    "path": "/api/core"
-  },
-  {
-    "method": "GET",
-    "path": "/api/core/capabilities"
-  },
-  {
-    "method": "GET",
-    "path": "/api/health"
-  },
-  {
-    "method": "GET",
-    "path": "/api/health/live"
-  },
-  {
-    "method": "GET",
-    "path": "/api/health/ready"
-  },
-  {
-    "method": "GET",
-    "path": "/api/health/local-update-ready"
-  },
-  {
-    "method": "GET",
-    "path": "/api/health/update-probe"
-  },
-  {
-    "method": "GET",
-    "path": "/api/contacts/groups"
-  },
-  {
-    "method": "POST",
-    "path": "/api/contacts/csv/preview"
-  },
-  {
-    "method": "POST",
-    "path": "/api/contacts/csv/import"
-  },
-  {
-    "method": "POST",
-    "path": "/api/contacts/groups"
-  },
-  {
-    "method": "PUT",
-    "path": "/api/contacts/groups/:id/template"
-  },
-  {
-    "method": "POST",
-    "path": "/api/contacts/import-people"
-  },
-  {
-    "method": "GET",
-    "path": "/api/contacts"
-  },
-  {
-    "method": "POST",
-    "path": "/api/contacts"
-  },
-  {
-    "method": "GET",
-    "path": "/api/contacts/:id"
-  },
-  {
-    "method": "PUT",
-    "path": "/api/contacts/:id"
-  },
-  {
-    "method": "GET",
-    "path": "/api/contacts/:id/deletion"
-  },
-  {
-    "method": "DELETE",
-    "path": "/api/contacts/:id"
-  },
-  {
-    "method": "GET",
-    "path": "/api/bridge/presence"
-  },
-  {
-    "method": "GET",
-    "path": "/api/bridge/presence/members/:memberId"
-  },
-  {
-    "method": "GET",
     "path": "/api/branding"
   },
   {
@@ -749,38 +665,6 @@
   },
   {
     "method": "GET",
-    "path": "/api/system/system/user/identities"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/system/user/identities"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/system/user/identities/identify"
-  },
-  {
-    "method": "GET",
-    "path": "/api/system/system/user/identities/:identityId"
-  },
-  {
-    "method": "GET",
-    "path": "/api/system/system/user/identities/:identityId/codes"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/system/user/identities/:identityId/codes"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/system/user/identities/:identityId/codes/:codeId/display"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/system/user/identities/:identityId/codes/:codeId/revoke"
-  },
-  {
-    "method": "GET",
     "path": "/api/system/system/user"
   },
   {
@@ -793,43 +677,7 @@
   },
   {
     "method": "GET",
-    "path": "/api/system/system/user/presence"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/system/user/presence/settings"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/system/user/presence"
-  },
-  {
-    "method": "GET",
-    "path": "/api/system/system/user/presence/bridges"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/system/user/presence/bridges"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/system/user/presence/bridges/:id/revoke"
-  },
-  {
-    "method": "GET",
     "path": "/api/system/system/user/members/:memberId"
-  },
-  {
-    "method": "GET",
-    "path": "/api/system/system/user/members/:memberId/nfc"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/system/user/members/:memberId/nfc"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/system/user/members/:memberId/nfc/:tagId/revoke"
   },
   {
     "method": "POST",
@@ -1090,18 +938,6 @@
   {
     "method": "GET",
     "path": "/api/system/explorer/workspace/document-archive/uploads/:uploadId"
-  },
-  {
-    "method": "GET",
-    "path": "/api/system/explorer/workspace/document-archive/recognition"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/explorer/workspace/document-archive/files/:fileId/recognition"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/explorer/workspace/document-archive/files/:fileId/business"
   },
   {
     "method": "POST",
@@ -1481,35 +1317,11 @@
   },
   {
     "method": "GET",
-    "path": "/api/system/runtime"
-  },
-  {
-    "method": "GET",
-    "path": "/api/system/runtime/ready"
-  },
-  {
-    "method": "GET",
     "path": "/api/system/core-modules"
   },
   {
     "method": "POST",
     "path": "/api/system/core-modules/sync"
-  },
-  {
-    "method": "GET",
-    "path": "/api/runtime"
-  },
-  {
-    "method": "GET",
-    "path": "/api/runtime/slot"
-  },
-  {
-    "method": "GET",
-    "path": "/api/runtime/ready"
-  },
-  {
-    "method": "GET",
-    "path": "/api/runtime/notlauf"
   },
   {
     "method": "GET",
@@ -1530,14 +1342,6 @@
   {
     "method": "GET",
     "path": "/api/oidc/status"
-  },
-  {
-    "method": "POST",
-    "path": "/api/debug/operations"
-  },
-  {
-    "method": "POST",
-    "path": "/api/debug/client-log"
   },
   {
     "method": "GET",
@@ -1649,38 +1453,6 @@
   },
   {
     "method": "GET",
-    "path": "/api/system/user/identities"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/user/identities"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/user/identities/identify"
-  },
-  {
-    "method": "GET",
-    "path": "/api/system/user/identities/:identityId"
-  },
-  {
-    "method": "GET",
-    "path": "/api/system/user/identities/:identityId/codes"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/user/identities/:identityId/codes"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/user/identities/:identityId/codes/:codeId/display"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/user/identities/:identityId/codes/:codeId/revoke"
-  },
-  {
-    "method": "GET",
     "path": "/api/system/user"
   },
   {
@@ -1693,43 +1465,7 @@
   },
   {
     "method": "GET",
-    "path": "/api/system/user/presence"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/user/presence/settings"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/user/presence"
-  },
-  {
-    "method": "GET",
-    "path": "/api/system/user/presence/bridges"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/user/presence/bridges"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/user/presence/bridges/:id/revoke"
-  },
-  {
-    "method": "GET",
     "path": "/api/system/user/members/:memberId"
-  },
-  {
-    "method": "GET",
-    "path": "/api/system/user/members/:memberId/nfc"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/user/members/:memberId/nfc"
-  },
-  {
-    "method": "POST",
-    "path": "/api/system/user/members/:memberId/nfc/:tagId/revoke"
   },
   {
     "method": "POST",

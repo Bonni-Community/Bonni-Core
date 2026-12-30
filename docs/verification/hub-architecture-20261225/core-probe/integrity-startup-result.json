@@ -1,0 +1,13 @@
+{
+  "mode": "addon-probe",
+  "signed": true,
+  "changedDistBlocked": true,
+  "testEnvironmentBlocked": true,
+  "restored": true,
+  "unsignedPendingBlocked": true,
+  "restoredAfterUnsigned": true,
+  "disposableRuntime": true,
+  "productionKeyUsed": false,
+  "originalRuntimeModified": false,
+  "publicKeyFingerprint": "4ab6d1acb5b09ad8d0e9531d3dacabbb060863a5098f6981f8dcb549fe45b07b"
+}

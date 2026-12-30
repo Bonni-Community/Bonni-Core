@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from '@bonni/core-http';
 import { getServerPrismaClient } from "../../../../core/database/database.js";
 import { getVerifiedRequestIdentity } from "../../../auth/request-identity/request-identity-context.js";
+import { isEmergencyAdministration } from '../../../auth/emergency-admin/emergency-auth-context.js';
 
 const prisma = getServerPrismaClient("core");
 
@@ -113,7 +114,9 @@ export function requireAnyPermission(...permissionKeys: string[]) {
 
     if (!requiredPermissions.some((permission) => hasRequiredPermission(permissions, permission))) {
       const auditedPermission = requiredPermissions.join("|").slice(0, 240);
-      await prisma.auditLog
+      // Emergency request logging records the denial. Its read-only Core
+      // connection must not attempt an AuditLog write before sending 403.
+      if (!isEmergencyAdministration()) await prisma.auditLog
         .create({
           data: {
             category: "ACCESS",

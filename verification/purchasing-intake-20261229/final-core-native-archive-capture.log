@@ -1,0 +1,51 @@
+✔ host archive bridge requires a verified matching personal actor and a live declared provider (15.596393ms)
+✔ host archive bridge bounds provider output before copying it into Core (1.461337ms)
+✔ 7-Zip is optional per actor and absence blocks work before source bytes are read (1.149753ms)
+✔ inspection returns bounded safe paths and no source storage data (2.527976ms)
+✔ extract imports selected members including empty files, and retries skip confirmed uploads (1.013239ms)
+✔ partial failure retains the exact pending member and the same operation resumes without duplicates (1.111085ms)
+✔ a slow archive returns resumable pending members before starting more worker calls (0.333366ms)
+✔ copy rights and selected member validation run before any imports (0.377743ms)
+✔ actual archive routes authenticate first, reject client destinations, and preserve partial response envelopes (112.733803ms)
+✔ only an internal extraction option enables empty document intake; normal upload remains rejected (1.04092ms)
+✔ opaque grants require real Core-minted context and bind origin, durable row, actor, tenant and expiry (16.570935ms)
+✔ every accept, read and commit rereads current authority and revocation has no stale identity fallback (9.768622ms)
+✔ durable storage failure refuses issuance, released references and a restarted generation cannot authorize (0.913571ms)
+✔ public-web callback uses only the URL from the exact original authorized web input (1.299205ms)
+✔ service callback derives the sole reviewed target and unchanged OCR text from the original Kontor call (1.666512ms)
+✔ a configured native Capture bridge requires database-less opt-in and never grants another module the port (0.620464ms)
+﹣ private callback socket validates both sides, rejects privilege fields and token confusion, and closes on revocation (67.883011ms) # Execution environment forbids AF_UNIX bind; Linux callback socket acceptance remains open.
+✔ paired callback streams exercise strict request/result validation, authentication and revocation without a listener (11.787469ms)
+✔ callback intake reserves before body parsing, bounds aggregate work and holds active reservations through disconnect (1.794723ms)
+✔ release or expiry during an awaited tenant check revokes authorization before callback side effects (1.257383ms)
+✔ private token files reject group-writable ancestors and socket preparation never replaces an ordinary file (9.380995ms)
+✔ native Capture refuses unsupported current routes before issuance and before callback dispatch (1.662377ms)
+✔ Core original port stores once, reuses actor/module-bound upload proof and reads through the existing authorized download (4.206837ms)
+✔ revoked current archive rights block original reads and upload replay before returning private metadata (1.400776ms)
+✔ Capture support is additive, optional and independent of the legacy Redis enabled flag (12.857433ms)
+✔ the actual staged registry still enforces declaration, actor permission and provider lifetime (1.225355ms)
+✔ shared Capture input validation refuses supplied authority, extra fields and noncanonical document data (144.761281ms)
+✔ shared Capture response validation withholds malformed or unexpected provider results (3.193867ms)
+✔ caller, provider and PDF-port deactivation invalidate in-flight results (1.588336ms)
+✔ document calls obtain a real bound Core reference and recheck session, rights and tenant before commit (17.922558ms)
+✔ First-Party port uses actual Nest DI and preserves admitted actor, Request-Id and async contexts without business dispatch (194.877681ms)
+✔ native admission rejects origin, malformed or oversized JSON, missing session and revoked App permission before service work (12.670975ms)
+✔ actual native Zod input and response validation remain effective and JSON cannot spoof the authorized actor (15.247804ms)
+✔ staged routes are unavailable until activation and revoke immediately while cleanup drains admitted native work (8.495015ms)
+✔ failed or cancelled registration removes unpublished Nest contributions before startup (8.778837ms)
+✔ cancelled startup can register the same Nest module again without stale lifecycle guards (9.551949ms)
+✔ scope, duplicate paths and global Nest overrides are rejected before publishing controllers (1.850166ms)
+✔ new controller registration after Host initialization requires restart and never creates another listener (7.131783ms)
+✔ async App admission failure follows the shared error path and never reaches the native business service (7.584558ms)
+✔ enabled feature module routes produce native Nest metadata and disappear on deactivation (2.4971ms)
+✔ the additive purchasing operation receives only a real actor/session/input-bound processing reference (8.763003ms)
+✔ permission alternatives preserve singular declarations and require every alternative to be declared (2.716206ms)
+✔ queued Capture reads and commits recheck the host-bound app selection and private grant (30.640293ms)
+ℹ tests 43
+ℹ suites 0
+ℹ pass 42
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 1575.905653

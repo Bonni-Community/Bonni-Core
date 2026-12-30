@@ -1,0 +1,136 @@
+{
+  "schema": "bonni.native-modules-source-delta/v1",
+  "createdAt": "2026-12-29T17:12:27.816739+01:00",
+  "origin": {
+    "archive": "Bonni-Core-Update-Werkzeug-Managed-Quellstand-20261226.zip",
+    "sha256": "2d56a6a1de8497ba249aea5fd0a82a500bde790d090148d3f6e6fd24b85de176",
+    "libraryFileId": "libfile_fde3_f-113feba9a5148191841542c02ff9941d_b28e40a0ca14819182a4c627e29f6d8c",
+    "archiveSourcePrefix": "CORE-QUELLCODE/"
+  },
+  "delivery": {
+    "kind": "source delta with tests/documentation; not installable/signed",
+    "productVersionUnchanged": "0.1.23",
+    "devNumberAssigned": false,
+    "publication": false,
+    "libraryWrite": false,
+    "trustResigned": false
+  },
+  "files": [
+    {
+      "path": "apps/backend/src/platform/module-manager/loader/native-module-runtime.ts",
+      "change": "added",
+      "beforeSha256": null,
+      "afterSha256": "583c8b49d8437649499127a06930e3b4bad09d90c802281fb6a113fbd5e61e03",
+      "bytes": 10981
+    },
+    {
+      "path": "apps/backend/src/platform/module-manager/loader/module-runtime.service.ts",
+      "change": "modified",
+      "beforeSha256": "dcee4aa0bbdf1149f60165138baa77c19cb50ad2df5915c95040e68063b7d670",
+      "afterSha256": "e5e0738998a569a84809d40a9b266eb1ef225396ad4f844c890c0ccd0ef8e75f",
+      "bytes": 47490
+    },
+    {
+      "path": "packages/http/src/index.ts",
+      "change": "modified",
+      "beforeSha256": "95ce63e09e3f228917b3721f6f867aed037790800d08d1f29068b20da49ccd19",
+      "afterSha256": "098c89f99e7d76cc791eeaa07e273ca80be34c9394297104c6e75ca95f9dadb7",
+      "bytes": 28280
+    },
+    {
+      "path": "packages/contracts/src/native-modules.ts",
+      "change": "added",
+      "beforeSha256": null,
+      "afterSha256": "6fb857310ec984e0b836b8df401f7bf5a7f618cc82c19bd9f295584cc2b597a9",
+      "bytes": 604
+    },
+    {
+      "path": "packages/contracts/src/index.ts",
+      "change": "modified",
+      "beforeSha256": "f357bf5a7e48f07e2ce1fdc5a899cd7fb6cf7f23463881c47b891f81f6f5d37e",
+      "afterSha256": "dd91a01706b6cfb092092526d4f403506ccf6f0bb195922e8ec464c2e3c89bd7",
+      "bytes": 2021
+    },
+    {
+      "path": "tests/native-feature-modules.test.ts",
+      "change": "added",
+      "beforeSha256": null,
+      "afterSha256": "f74a5f586310db8c1be8ed482891dcb514fba592f20fb1646ee3880bb15cc0a1",
+      "bytes": 16063
+    },
+    {
+      "path": "tests/first-party-frontend-lifecycle.test.ts",
+      "change": "modified",
+      "beforeSha256": "adfc27fefaf4d7867cb1c5d759fbccd256156e2287b7e9e642b80d6305561203",
+      "afterSha256": "8514c5ee82a40e3bd84eeac66a998845103112a26074c167bbdfb8b4630dfbd7",
+      "bytes": 17961
+    },
+    {
+      "path": "apps/backend/tests/core-loader-review03.test.mjs",
+      "change": "modified",
+      "beforeSha256": "be03c738eee817f27ab949163b3f1f8d6947e0486ba6f5179395424252527602",
+      "afterSha256": "759af85c3dec94bd923ccaec06182c175b809dfe6396efcba91d259c3957f24b",
+      "bytes": 9586
+    },
+    {
+      "path": "docs/ARCHITEKTUR.md",
+      "change": "modified",
+      "beforeSha256": "77898342757966d7eafb1caf3f33370d5d0d8c2c8d2ea7a2bf6886c4e1eec0ca",
+      "afterSha256": "edc78e456d980187a192bc3e6d94d8ecde185f626dd43697995c834cd8031263",
+      "bytes": 21943
+    },
+    {
+      "path": "docs/NATIVE-UMBAU.md",
+      "change": "modified",
+      "beforeSha256": "1734695108d30dc7b0f26be39c2e6647820021d12572959e7d369c66b5d88e2a",
+      "afterSha256": "a0a523f316672ee1318580063fbc6209c9b3153cd9349a858d4d1f4fbeeea1bd",
+      "bytes": 30315
+    },
+    {
+      "path": "docs/NATIVE-FACHMODULE-20261229.md",
+      "change": "added",
+      "beforeSha256": null,
+      "afterSha256": "22f35af03e5fceeea9face19a5445bbe2aec75e4f3bc5a273caae7e81de7a2c5",
+      "bytes": 7898
+    },
+    {
+      "path": "docs/NATIVE-FACHMODULE-UEBERGABE-20261229.md",
+      "change": "added",
+      "beforeSha256": null,
+      "afterSha256": "b35570f7eabb3c8da7b99d2cdfd30a51dd1ee4dd1d843e1cd02eb02d61d76d95",
+      "bytes": 6597
+    }
+  ],
+  "completeOriginalNonGeneratedFileComparison": {
+    "filesCompared": 4141,
+    "missing": 0,
+    "modifiedExistingFiles": 7,
+    "modifiedPaths": [
+      "apps/backend/src/platform/module-manager/loader/module-runtime.service.ts",
+      "packages/http/src/index.ts",
+      "packages/contracts/src/index.ts",
+      "tests/first-party-frontend-lifecycle.test.ts",
+      "apps/backend/tests/core-loader-review03.test.mjs",
+      "docs/ARCHITEKTUR.md",
+      "docs/NATIVE-UMBAU.md"
+    ]
+  },
+  "preserved": {
+    "filesChecked": 1736,
+    "migrationReferenceFiles": 1727,
+    "releaseIntegrityFiles": 2,
+    "manifestSha256": "43e6bf6e5c5c52d8d0507053054550d0eeb17538a10ad51613d0f733f7d8a550",
+    "details": "preserved-files.json"
+  },
+  "mainComparison": {
+    "status": "open",
+    "reason": "Editable main branch/Git history not supplied; frozen migration reference and sync checkpoint preserved."
+  },
+  "verification": "results.json",
+  "patch": {
+    "file": "native-modules.patch",
+    "sha256": "42b6dc3c150526141ea27ca42bac0edbc39944fa6963b6baa4d30e509bb8662e",
+    "applyDirectory": "CORE-QUELLCODE",
+    "strip": 1
+  }
+}

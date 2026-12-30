@@ -2,10 +2,12 @@ import crypto from "node:crypto";
 import { constants as fsConstants } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { isEmergencyAdministration } from '../../../../platform/auth/emergency-admin/emergency-auth-context.js';
 
 import { getProductRoot, getProjectRoot } from "../../../boot/run-system/run-system.paths.js";
 import { createSystemBackup, validateSystemBackup } from "../backup/index.js";
-import { queueLocalSourceUpdate } from "./local-source-inbox.service.js";
+import { queueLocalSourceUpdate, type LocalSourceSupervisorBinding } from "./local-source-inbox.service.js";
+import { assertEmergencyRollbackRuntime } from './emergency-rollback-runtime.js';
 import { localSourceVersionRequiresLifecycle } from "./local-source-lifecycle-policy.js";
 import { removeCoreLicenseVersion } from "../../../../platform/module-manager/licensing/central-license-catalog.service.js";
 
@@ -597,6 +599,12 @@ export async function finalizeExpiredLocalSourceDeploymentLifecycle(now = Date.n
 }
 
 export async function getLocalSourceDeploymentLifecycle() {
+  // A rescue status poll must neither reconcile a rollback intent nor expire
+  // the protected program generation. Those operations are active-writer work.
+  if (isEmergencyAdministration()) {
+    const lifecycle = await readLifecycle();
+    return lifecycle ? publicLifecycle(lifecycle) : null;
+  }
   return finalizeExpiredLocalSourceDeploymentLifecycle();
 }
 
@@ -785,7 +793,9 @@ async function cleanupRollbackIntent(
 async function queueRollbackIntent(
   lifecycle: LocalDeploymentLifecycle,
   intent: RollbackIntent,
+  supervisorBinding?: LocalSourceSupervisorBinding,
 ) {
+  if (supervisorBinding) await assertEmergencyRollbackRuntime(supervisorBinding);
   if (await exactRollbackAlreadyQueued(lifecycle)) {
     const queuedIntent = await updateRollbackIntent(intent, "queued");
     await cleanupRollbackIntent(queuedIntent, { removePublishedPackage: false });
@@ -794,6 +804,7 @@ async function queueRollbackIntent(
   const queued = await queueLocalSourceUpdate({
     updateId: lifecycle.rollbackUpdateId,
     manifestSha256: lifecycle.rollbackManifestSha256,
+    ...(supervisorBinding ? { supervisorBinding } : {}),
   });
   if (!queued.ok && !await exactRollbackAlreadyQueued(lifecycle)) return queued;
   const queuedIntent = await updateRollbackIntent(intent, "queued");
@@ -820,7 +831,7 @@ function rollingBackLifecycle(
   } satisfies LocalDeploymentLifecycle;
 }
 
-async function reconcileRollbackIntentLocked(receipt: LifecycleReceipt | null) {
+async function reconcileRollbackIntentLocked(receipt: LifecycleReceipt | null, supervisorBinding?: LocalSourceSupervisorBinding) {
   const intent = await readRollbackIntent();
   if (!receipt) {
     if (intent) await cleanupRollbackIntent(intent, { removePublishedPackage: true });
@@ -894,17 +905,19 @@ async function reconcileRollbackIntentLocked(receipt: LifecycleReceipt | null) {
   if (currentIntent.phase !== "published" && currentIntent.phase !== "queued") {
     currentIntent = await updateRollbackIntent(currentIntent, "published");
   }
-  await queueRollbackIntent(lifecycle, currentIntent);
+  await queueRollbackIntent(lifecycle, currentIntent, supervisorBinding);
   return readLifecycleReceipt();
 }
 
 export async function rollbackLocalSourceDeploymentLifecycle(input: { holdId: string; generation: number }) {
   const observed = await readLifecycle();
   if (!observed) return null;
+  const supervisorBinding = isEmergencyAdministration() ? await assertEmergencyRollbackRuntime() : undefined;
   assertProof(observed, input);
 
   return withLifecycleLock("developer-rollback", async () => {
-    let receipt = await reconcileRollbackIntentLocked(await readLifecycleReceipt());
+    if (supervisorBinding) await assertEmergencyRollbackRuntime(supervisorBinding);
+    let receipt = await reconcileRollbackIntentLocked(await readLifecycleReceipt(), supervisorBinding);
     if (!receipt) return null;
     let { lifecycle } = receipt;
     // A stale UI proof must never race a finalize request. Check it again only
@@ -917,7 +930,7 @@ export async function rollbackLocalSourceDeploymentLifecycle(input: { holdId: st
       });
     }
     if (Date.parse(lifecycle.holdUntil) <= Date.now()) {
-      await finalizeLifecycle(receipt, "automatic-14-day-expiry");
+      if (!supervisorBinding) await finalizeLifecycle(receipt, "automatic-14-day-expiry");
       throw Object.assign(new Error("LOCAL_DEPLOYMENT_LIFECYCLE_HOLD_EXPIRED"), {
         code: "LOCAL_DEPLOYMENT_LIFECYCLE_HOLD_EXPIRED",
         statusCode: 409,
@@ -948,12 +961,14 @@ export async function rollbackLocalSourceDeploymentLifecycle(input: { holdId: st
       };
     }
 
+    if (supervisorBinding) await assertEmergencyRollbackRuntime(supervisorBinding);
     const intent = await prepareRollbackIntent(receipt, backup.backup.id);
     // Backup and staging may take time. Re-check both the caller proof and the
     // active receipt immediately before the CAS transition/publication.
     assertProof(lifecycle, input);
     await assertForwardActive(lifecycle);
     await assertLifecycleReceiptCurrent(receipt);
+    if (supervisorBinding) await assertEmergencyRollbackRuntime(supervisorBinding);
     const rollingBack = rollingBackLifecycle(lifecycle, intent);
     await writeLifecycleCas(receipt, rollingBack);
     const current = await readLifecycleReceipt();
@@ -963,7 +978,7 @@ export async function rollbackLocalSourceDeploymentLifecycle(input: { holdId: st
 
     await publishRollbackPackage(lifecycle, intent);
     const publishedIntent = await updateRollbackIntent(intent, "published");
-    const queued = await queueRollbackIntent(lifecycle, publishedIntent);
+    const queued = await queueRollbackIntent(lifecycle, publishedIntent, supervisorBinding);
     return {
       ...queued,
       backupId: backup.backup.id,

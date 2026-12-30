@@ -1,0 +1,10 @@
+✔ PG16 emergency reader has no DML, DDL, foreign, function or grant authority (1645.172585ms)
+✔ PG18 emergency reader has no DML, DDL, foreign, function or grant authority (1553.627114ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3765.156278

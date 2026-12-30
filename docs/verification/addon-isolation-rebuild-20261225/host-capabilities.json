@@ -1,0 +1,9 @@
+{
+  "schema": "bonni.local-host-capabilities/v1",
+  "dockerExecutableAvailable": false,
+  "dockerSocketAvailable": false,
+  "appArmorSecurityfsAvailable": false,
+  "realDockerAcceptanceExecuted": false,
+  "productionInstalled": false,
+  "published": false
+}

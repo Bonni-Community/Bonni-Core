@@ -1,0 +1,28 @@
+{
+  "schema": "bonni.frontend-preservation/v1",
+  "results": [
+    {
+      "product": "Bonni Core",
+      "baseline": "b413f25",
+      "jsxSource": "apps/frontend/src/system/feature-modules/FeatureModuleHost.jsx",
+      "jsxRootCount": 10,
+      "jsxSha256": "92e9f8c02a1fc40c36f52888bddbc4d3cdf80c683051187be94957945d33fc10",
+      "jsxByteIdentical": true,
+      "styleAndAssetFiles": 80,
+      "stylesAndAssetsByteIdentical": true,
+      "technicalHooksChanged": true
+    },
+    {
+      "product": "StüberlApp",
+      "baseline": "39814f7",
+      "jsxSource": "apps/app/stueberlapp/frontend/src/stueberlapp/WorkSpace/Bar/pages/BarPages.jsx",
+      "jsxRootCount": 5,
+      "jsxSha256": "c838e26305f0bfcbd6f395df3d77623cd53cb85439835e8f92a26f21c763d0e0",
+      "jsxByteIdentical": true,
+      "styleAndAssetFiles": 124,
+      "stylesAndAssetsByteIdentical": true,
+      "technicalHooksChanged": true
+    }
+  ],
+  "limitations": "Markup/styles/assets proof plus behavioral tests; no physical Safari or live Stüberl installation claim."
+}

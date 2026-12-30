@@ -1,0 +1,12 @@
+✔ prepared transport binds exact repository, architecture, root trust, attempt, immutable images and archives (6.514214ms)
+✔ public approval permits no secret, arbitrary file path, unbound attempt or target version (2.138952ms)
+✔ public signature binding rejects another inventory, signer or runtime profile before full image verification (3.108914ms)
+✔ installable publication requires actual offline completion and binds the exact finish run (1.600121ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 167.350934

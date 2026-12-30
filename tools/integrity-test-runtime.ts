@@ -16,7 +16,7 @@ const BUILT_PIN = 'apps/backend/dist/system/integrity/core-integrity-trust.js';
 const MANIFEST = 'CORE-INTEGRITY.json';
 const PENDING = 'CORE-INTEGRITY.pending.json';
 const toolRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-type Mode = 'unit' | 'integration';
+type Mode = 'unit' | 'integration' | 'addon-probe';
 interface Session {
   schema: typeof SCHEMA; mode: Mode; nonce: string; runtimeRoot: string; originalRoot: string;
   keyId: string; publicKeyPem: string; privateKeyFile: string; creatorPid: number; createdAt: number;
@@ -82,7 +82,7 @@ async function checkedSession(argument: string, expectedRuntimeRoot: string): Pr
   let session: Session;
   try { session = JSON.parse(raw.toString('utf8')) as Session; } catch { fail('SESSION_INVALID'); }
   if (Object.keys(session).sort().join(',') !== 'createdAt,creatorPid,keyId,mode,nonce,originalRoot,privateKeyFile,publicKeyPem,runtimeRoot,schema'
-    || session.schema !== SCHEMA || !['unit', 'integration'].includes(session.mode) || session.nonce !== descriptor.nonce
+    || session.schema !== SCHEMA || !['unit', 'integration', 'addon-probe'].includes(session.mode) || session.nonce !== descriptor.nonce
     || session.runtimeRoot !== join(base, 'runtime') || session.runtimeRoot !== resolve(expectedRuntimeRoot)
     || session.originalRoot === session.runtimeRoot || typeof session.originalRoot !== 'string' || !isAbsolute(session.originalRoot)
     || session.privateKeyFile !== join(base, 'private.pem') || within(session.runtimeRoot, session.privateKeyFile)
@@ -149,7 +149,7 @@ async function localizeCopiedLinks(originalRoot: string, runtimeRoot: string) {
 const allowedEnvironment = new Set(['PATH', 'HOME', 'TMPDIR', 'TMP', 'TEMP', 'LANG', 'LC_ALL', 'TZ', 'SYSTEMROOT', 'WINDIR', 'COMSPEC', 'PATHEXT', 'LD_LIBRARY_PATH', 'BONNI_TEST_CHROMIUM']);
 export function integrityTestEnvironment(root: string, emptyEnvFile: string): NodeJS.ProcessEnv {
   return { ...Object.fromEntries(Object.entries(process.env).filter(([key]) => allowedEnvironment.has(key))),
-    NODE_ENV: 'test', DOTENV_CONFIG_PATH: emptyEnvFile, BONNI_ENV_FILE: emptyEnvFile,
+    NODE_ENV: 'test', CHECKPOINT_DISABLE: '1', DOTENV_CONFIG_PATH: emptyEnvFile, BONNI_ENV_FILE: emptyEnvFile,
     BONNI_PROGRAM_ROOT: root, BONNI_PROJECT_ROOT: root, FRONTEND_DIST_ROOT: join(root, 'apps/backend/public') };
 }
 async function boot(root: string, env: NodeJS.ProcessEnv) {
@@ -174,7 +174,7 @@ export interface IntegrityTestRuntime {
 
 /** This builds a disposable signed distribution, never a production signing identity or a guard exception. */
 export async function createIntegrityTestRuntime(mode: Mode): Promise<IntegrityTestRuntime> {
-  if (!['unit', 'integration'].includes(mode)) fail('MODE_INVALID');
+  if (!['unit', 'integration', 'addon-probe'].includes(mode)) fail('MODE_INVALID');
   const originalRoot = await realpath(toolRoot), temporaryParent = await realpath(tmpdir());
   if (within(originalRoot, temporaryParent)) fail('ROOT_INVALID');
   const base = await mkdtemp(join(temporaryParent, PREFIX)), runtimeRoot = join(base, 'runtime');
@@ -221,6 +221,13 @@ export async function createIntegrityTestRuntime(mode: Mode): Promise<IntegrityT
           await run('testEnvironmentBlocked', /INTEGRITY_MISMATCH/u, false, { NODE_ENV: 'test', BONNI_INTEGRITY_SKIP: '1' });
         } finally { await writeFile(file, original); }
         await run('restored', /CORE_SIGNED_BOOT_OK/u, true);
+        const managedCompose = join(runtimeRoot, 'deploy/core-x/update/compose.yaml');
+        const managedOriginal = await readFile(managedCompose);
+        try {
+          await writeFile(managedCompose, Buffer.concat([managedOriginal, Buffer.from('\n ')]));
+          await run('managedComposeTamperBlocked', /INTEGRITY_MISMATCH/u, false);
+        } finally { await writeFile(managedCompose, managedOriginal); }
+        await run('restoredManagedCompose', /CORE_SIGNED_BOOT_OK/u, true);
         const manifestFile = join(runtimeRoot, MANIFEST), manifest = await readFile(manifestFile), module = await engine(session);
         try {
           await unlink(manifestFile);

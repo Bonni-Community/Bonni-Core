@@ -1,9 +1,11 @@
+import { HUB_TREE_VERSION, hubPortContracts, type HubTreeProvider } from '@bonni/core-contracts';
 import { getVerifiedRequestIdentity } from "../../platform/auth/request-identity/request-identity-context.js";
 import { getCoreInstanceId } from "../instance-identity/core-instance-id.js";
-const VERSION = "hub.tree/v1";
-const operations = ["snapshot", "command", "subscribe"] as const;
+const VERSION = HUB_TREE_VERSION;
+const providerOperations = Object.keys(hubPortContracts.tree.operations) as Array<keyof typeof hubPortContracts.tree.operations>;
+const operations = [...providerOperations, 'subscribe'] as const;
 type Operation = typeof operations[number];
-type Provider = { contractVersion: string; invoke(operation: "snapshot" | "command", input: unknown, context: { sourceInstanceId: string; sourceModule: string; actorAccountId: string; assertActive(): void }): Promise<unknown> };
+type Provider = HubTreeProvider;
 function fail(code: string, statusCode = 503): never { throw Object.assign(new Error(code), { code, statusCode }); }
 export function validateHubTreeManifest(manifest: any): string[] {
   const errors: string[] = [], deps = Array.isArray(manifest.dependsOn) ? manifest.dependsOn : [], declaration = manifest.metadata?.hubTree;

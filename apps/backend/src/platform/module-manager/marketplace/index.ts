@@ -1,7 +1,8 @@
 import { listModulePackages } from "../install/index.js";
+import { sanitizeModulePublicMetadata } from '../public-module-metadata.js';
 
 export async function getInstallationSummary() {
-  const packages = await listModulePackages();
+  const packages = sanitizeModulePublicMetadata(await listModulePackages());
   return {
     ok: true,
     total: packages.length,
@@ -12,9 +13,9 @@ export async function getInstallationSummary() {
 }
 
 export async function listInstallationStates() {
-  return listModulePackages();
+  return sanitizeModulePublicMetadata(await listModulePackages());
 }
 
 export async function listMarketplaceItems() {
-  return listModulePackages();
+  return sanitizeModulePublicMetadata(await listModulePackages());
 }

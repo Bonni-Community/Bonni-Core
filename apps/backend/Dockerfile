@@ -94,6 +94,7 @@ RUN node /app/license-scripts/build-core-license-component.mjs \
       --version "${BONNI_CORE_VERSION}"
 
 FROM bonni-base-${TARGETARCH} AS backend-build
+ENV CHECKPOINT_DISABLE=1
 COPY --from=bonni-engines /opt/bonni-engines /opt/bonni-engines
 
 ARG BONNI_CORE_VERSION=0.1.22
@@ -133,8 +134,7 @@ ENV NODE_ENV=production
 ENV RUN_SYSTEM_ROOT=/app/run_system
 ENV BONNI_PROJECT_ROOT=/app
 
-COPY SYSTEM/backend/scripts/backup/backup-paths.mjs /app/backend/scripts/backup/backup-paths.mjs
-COPY SYSTEM/backend/scripts/backup/backup-paths.d.mts /app/backend/scripts/backup/backup-paths.d.mts
+COPY SYSTEM/backend/scripts/backup ./scripts/backup
 RUN . /opt/bonni-engines/environment.sh && npm run build
 RUN node scripts/licenses/build-core-license-component.mjs \
       --package-root /app/backend \
@@ -149,6 +149,7 @@ RUN node scripts/setup/prebuilt-frontend.mjs --write public/system
 RUN node scripts/setup/prebuilt-frontend.mjs --verify public/system
 
 FROM bonni-base-${TARGETARCH} AS core-runtime
+ENV CHECKPOINT_DISABLE=1
 COPY --from=bonni-engines /opt/bonni-engines /opt/bonni-engines
 
 ARG BONNI_CORE_VERSION=0.1.22
@@ -169,6 +170,7 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/*
 
 ENV NODE_ENV=production
+ENV CHECKPOINT_DISABLE=1
 ENV PORT=4000
 ENV LOCAL_AUTH_BIND=0.0.0.0
 ENV LOCAL_AUTH_PORT=4001
@@ -211,6 +213,8 @@ COPY --from=backend-build /app/backend/prisma.config.ts ./prisma.config.ts
 COPY --from=backend-build /app/backend/config ./config
 COPY SYSTEM/backend/scripts/auth ./scripts/auth
 COPY SYSTEM/backend/scripts/backup ./scripts/backup
+COPY CORE-INTEGRITY.json /CORE-INTEGRITY.json
+COPY CORE-INTEGRITY.json /restore-program/CORE-INTEGRITY.json
 COPY SYSTEM/backend/scripts/maintenance ./scripts/maintenance
 COPY SYSTEM/backend/scripts/runtime ./scripts/runtime
 COPY SYSTEM/backend/scripts/storage ./scripts/storage

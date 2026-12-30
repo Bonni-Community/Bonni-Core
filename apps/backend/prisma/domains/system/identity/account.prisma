@@ -51,6 +51,7 @@ model Account {
   sessions           Session[]
   externalIdentities ExternalIdentity[]
   refreshTokens      RefreshToken[]
+  backgroundPdfTasks BackgroundPdfTask[]
 
   accountMemberCapabilities AccountMemberCapability[]
   twoFactorCredentials      SecurityTwoFactorCredential[]

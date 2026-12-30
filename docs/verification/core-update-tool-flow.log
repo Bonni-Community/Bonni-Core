@@ -1,0 +1,12 @@
+FORWARD_BACKUP_SNAPSHOT_VERIFIED
+MANUAL_ROLLBACK_PRESERVED_REAL_DATABASE_AND_FILES
+FAILED_CUTOVER_RESTORED_REAL_DATABASE_AND_FILES
+✔ tool backup/update/software rollback and failed-cutover database/file restoration (86998.112206ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 88300.832299

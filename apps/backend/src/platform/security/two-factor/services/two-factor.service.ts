@@ -1,4 +1,6 @@
 import { prisma } from "../../../../core/database/prisma.js";
+import { authenticationPrisma } from "../../../auth/emergency-admin/emergency-auth-store.js";
+import { isEmergencyAdministration } from "../../../auth/emergency-admin/emergency-auth-context.js";
 import { verifyExactLocalPassword } from "../../../../core/modules/identity/local-password-policy.js";
 import { cancelPendingRecoveryAfterCredentialChange } from "../../account-recovery/credential-transition.js";
 import {
@@ -33,7 +35,7 @@ import {
   type TwoFactorProofField,
 } from "../two-factor-provider-registry.js";
 
-const db = prisma as any;
+const db = authenticationPrisma(prisma) as any;
 
 export type RequestMeta = { ip?: string; userAgent?: string };
 export type TwoFactorPurpose =
@@ -207,6 +209,13 @@ async function activeLocalCredential(account: { id: string; credentialRevision: 
   ));
   if (current) return current;
 
+  // Recovery authentication may consume existing proof, but cannot adopt or
+  // rebind enrollment state. An existing legacy credential must not look like
+  // an account without MFA merely because this listener cannot repair it.
+  if (isEmergencyAdministration() && credentials.length) {
+    fail("TWO_FACTOR_CREDENTIAL_REVISION_MISMATCH", 409);
+  }
+
   // One-time, evidence-based Core-0.1.19 compatibility migration. Only one
   // already active local credential may be adopted; ambiguous rows fail closed.
   if (credentials.length !== 1) return null;
@@ -251,11 +260,13 @@ async function providerContext(accountId: string): Promise<ProviderContext> {
     ? null
     : await activeLocalCredential(account);
   if (boundProvider === LOCAL_PROVIDER_ID) {
+    if (isEmergencyAdministration() && !localCredential) fail("TWO_FACTOR_PROVIDER_UNAVAILABLE", 503);
     const enrolled = Boolean(account.twoFactorEnrolledAt || localCredential);
     if (
       localCredential
       && (!account.twoFactorEnrolledAt || !account.privateDataTwoFactorEnrolledAt)
     ) {
+      if (isEmergencyAdministration()) fail("TWO_FACTOR_PROVIDER_BINDING_INVALID", 409);
       const enrolledAt = account.twoFactorEnrolledAt || localCredential.confirmedAt || new Date();
       const repaired = await db.account.updateMany({
         where: {
@@ -286,6 +297,7 @@ async function providerContext(accountId: string): Promise<ProviderContext> {
   }
   if (boundProvider) {
     if (!account.twoFactorEnrolledAt || !account.privateDataTwoFactorEnrolledAt) {
+      if (isEmergencyAdministration()) fail("TWO_FACTOR_PROVIDER_BINDING_INVALID", 409);
       const enrolledAt = account.twoFactorEnrolledAt || new Date();
       const repaired = await db.account.updateMany({
         where: {
@@ -306,6 +318,7 @@ async function providerContext(accountId: string): Promise<ProviderContext> {
   }
 
   if (localCredential) {
+    if (isEmergencyAdministration()) fail("TWO_FACTOR_PROVIDER_BINDING_INVALID", 409);
     const enrolledAt = account.twoFactorEnrolledAt || localCredential.confirmedAt || new Date();
     const bound = await db.account.updateMany({
       where: {
@@ -333,6 +346,9 @@ async function providerContext(accountId: string): Promise<ProviderContext> {
     };
   }
 
+  if (isEmergencyAdministration() && (account.twoFactorEnrolledAt || account.privateDataTwoFactorEnrolledAt)) {
+    fail("TWO_FACTOR_PROVIDER_BINDING_INVALID", 409);
+  }
   return {
     id: LOCAL_PROVIDER_ID,
     label: "Authenticator-App (TOTP)",
@@ -1148,7 +1164,18 @@ export async function confirmTotp(accountId: string, input: ConfirmTotpInput, me
   });
 }
 
+export function getLoginChallengeAccessScope() {
+  return isEmergencyAdministration() ? "CORE.EMERGENCY_ADMIN_LOGIN" : "CORE.LOGIN";
+}
+
+function challengeScopeMatches(purpose: TwoFactorPurpose, actual: string | null, expected: string) {
+  // Only pre-upgrade normal LOGIN challenges may have no stored scope. Their
+  // expiry, provider/revision binding and one-time CAS remain mandatory.
+  return actual === expected || (purpose === "LOGIN" && !isEmergencyAdministration() && actual === null);
+}
+
 function canonicalChallengeScope(input: ChallengeInput) {
+  if (input.purpose === "LOGIN") return getLoginChallengeAccessScope();
   if (
     input.purpose === "ACCOUNT_RECOVERY_APPROVAL"
     || input.purpose === "ACCOUNT_RECOVERY_SUPPORT_CODE"
@@ -1330,6 +1357,10 @@ export async function verifyChallenge(accountId: string, challengeId: string, pr
   ]);
   assertInteractiveLocalAccount(account);
   if (!challenge || challenge.accountId !== accountId) fail("TWO_FACTOR_CHALLENGE_NOT_FOUND", 404);
+  if (challenge.purpose === "LOGIN"
+    && !challengeScopeMatches("LOGIN", challenge.accessScope, getLoginChallengeAccessScope())) {
+    fail("TWO_FACTOR_AUTHORIZATION_SCOPE_MISMATCH", 403);
+  }
   const maxAttempts = boundedInteger(challenge.maxAttempts, 8, 1, 20);
   await assertNotLocked(accountId, scopeKey(challenge.purpose), maxAttempts);
   if (challenge.status !== "PENDING") fail("TWO_FACTOR_CHALLENGE_NOT_PENDING", 409);
@@ -1492,6 +1523,9 @@ export async function verifyChallenge(accountId: string, challengeId: string, pr
 export async function verifyLoginChallenge(challengeId: string, proof: TwoFactorProof, meta?: RequestMeta) {
   const challenge = await db.securityTwoFactorChallenge.findUnique({ where: { id: challengeId } });
   if (!challenge || challenge.purpose !== "LOGIN") fail("TWO_FACTOR_LOGIN_CHALLENGE_NOT_FOUND", 404);
+  if (!challengeScopeMatches("LOGIN", challenge.accessScope, getLoginChallengeAccessScope())) {
+    fail("TWO_FACTOR_AUTHORIZATION_SCOPE_MISMATCH", 403);
+  }
   return verifyChallenge(challenge.accountId, challengeId, proof, meta);
 }
 
@@ -1534,7 +1568,7 @@ export async function consumeVerifiedChallenge(input: {
     if (
       challenge.credentialRevision !== account.credentialRevision
       || challenge.providerId !== account.twoFactorProviderId
-      || challenge.accessScope !== expectedScope
+      || !challengeScopeMatches(input.purpose, challenge.accessScope, expectedScope)
       || (input.moduleKey !== undefined && challenge.moduleKey !== String(input.moduleKey).trim().toLowerCase())
       || (challenge.subjectId || null) !== expectedSubjectId
     ) fail("TWO_FACTOR_AUTHORIZATION_SCOPE_MISMATCH", 403);
@@ -1554,7 +1588,7 @@ export async function consumeVerifiedChallenge(input: {
         consumedAt: null,
         credentialRevision: account.credentialRevision,
         providerId: account.twoFactorProviderId,
-        accessScope: expectedScope,
+        accessScope: challenge.accessScope,
       },
       data: { status: "CONSUMED", consumedAt },
     });

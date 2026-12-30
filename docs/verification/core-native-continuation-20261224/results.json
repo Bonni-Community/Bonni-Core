@@ -1,0 +1,26 @@
+[
+  {
+    "phase": "build",
+    "exit_code": 0,
+    "seconds": 58.83,
+    "log": "build.log"
+  },
+  {
+    "phase": "typecheck",
+    "exit_code": 0,
+    "seconds": 23.34,
+    "log": "typecheck.log"
+  },
+  {
+    "phase": "unit-frontend-mirror",
+    "exit_code": 0,
+    "seconds": 223.97,
+    "log": "unit-frontend-mirror.log"
+  },
+  {
+    "phase": "integration",
+    "exit_code": 0,
+    "seconds": 236.51,
+    "log": "integration.log"
+  }
+]

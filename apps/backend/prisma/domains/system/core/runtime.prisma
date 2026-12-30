@@ -165,8 +165,9 @@ enum DomainMessageStatus {
 }
 
 // Core only transports and proves delivery. It never interprets app payloads.
-// The payload is encrypted for the destination domain and removed after the
-// configured retention period; payloadHash/correlationId remain as evidence.
+// The payload is encrypted for the destination domain. Durable financial
+// mutations remain available until delivery/rejection; temporary history
+// transfers expire after retention. Hash/correlation remain as evidence.
 model DomainMessage {
   id                   String              @id @default(cuid())
   correlationId        String
@@ -180,14 +181,16 @@ model DomainMessage {
   payloadHash          String
   status               DomainMessageStatus @default(PENDING)
   initiatedByAccountId String?
+  originRequestId      String?
   expiresAt            DateTime
   deliveredAt          DateTime?
   rejectedAt           DateTime?
   failedAt             DateTime?
   lastErrorCode        String?
-  createdAt            DateTime            @default(now())
-  updatedAt            DateTime            @updatedAt
+  createdAt            DateTime            @default(dbgenerated("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')"))
+  updatedAt            DateTime            @default(dbgenerated("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')")) @updatedAt
   attempts             DomainMessageAttempt[]
+  financeTransport     FinanceOutboxEvent?
 
   @@index([correlationId, createdAt])
   @@index([sourceDomain, targetDomain, status])
@@ -203,8 +206,126 @@ model DomainMessageAttempt {
   resultCode     String?
   resultHash     String?
   remoteIdentity String?
-  createdAt      DateTime @default(now())
+  createdAt      DateTime @default(dbgenerated("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')"))
+  financeTransportAttempt FinanceOutboxAttempt?
 
   @@unique([messageId, attemptNumber])
   @@index([decision, createdAt])
+}
+
+// Core queue metadata only. Document contents and artifacts stay in Kontor's
+// existing protected storage; Redis receives only this record's opaque ID.
+model BackgroundPdfTask {
+  id              String   @id
+  requestedBy     String
+  account         Account  @relation(fields: [requestedBy], references: [id], onDelete: Cascade)
+  documentId      String
+  sourceVersion   String
+  operation       String
+  status          String   @default("PENDING")
+  attemptCount    Int      @default(0)
+  leaseToken      String?
+  leaseUntil      DateTime?
+  resultRef       String?
+  lastErrorCode   String?
+  originRequestId String?
+  // Additive registered-workflow metadata. No document bytes or grant tokens.
+  processorKey String?
+  descriptorCiphertext String?
+  descriptorHash String?
+  authorizationCiphertext String?
+  authorizationRevision Int @default(0)
+  lastErrorStatus Int?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  transportEvents OutboxEvent[]
+
+  @@index([status, leaseUntil, createdAt])
+  @@index([requestedBy, createdAt])
+}
+
+// Owning-Core transport journal only. Apps keep their financial outboxes in
+// their own data domains; no document bytes or private grants are stored here.
+model OutboxEvent {
+  eventId         String   @id @default(uuid())
+  sourceModule    String
+  channel         String
+  target          String
+  contractVersion String
+  idempotencyKey  String
+  contentHash     String
+  recordId        String
+  task            BackgroundPdfTask @relation(fields: [recordId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "core_outbox_task_fk")
+  domain          String
+  aggregateId     String?
+  streamId        String?
+  revision        BigInt?
+  originRequestId String?
+  status          String   @default("PENDING")
+  attemptCount    Int      @default(0)
+  leaseToken      String?
+  leaseUntil      DateTime?
+  nextAttemptAt   DateTime @default(now())
+  createdAt       DateTime @default(now())
+  deliveredAt     DateTime?
+  lastErrorCode   String?
+
+  @@unique([sourceModule, channel, idempotencyKey], map: "core_outbox_request_key")
+  @@index([status, nextAttemptAt, createdAt], map: "core_outbox_pending_idx")
+  @@index([channel, target, status, nextAttemptAt], map: "core_outbox_destination_idx")
+  @@index([recordId], map: "core_outbox_task_idx")
+  @@map("outbox_events")
+}
+
+// Core's finance transport hop only. App-owned financial transactions retain
+// their existing outboxes and inboxes in their own database connections.
+model FinanceOutboxEvent {
+  eventId         String   @id @default(uuid())
+  sourceModule    String
+  channel         String
+  target          String
+  contractVersion String
+  idempotencyKey  String
+  contentHash     String
+  recordId        String   @unique(map: "core_finance_outbox_message_key")
+  message         DomainMessage @relation(fields: [recordId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "core_finance_outbox_message_fk")
+  domain          String
+  aggregateId     String?
+  streamId        String?
+  revision        BigInt?
+  originRequestId String?
+  status          String   @default("PENDING")
+  attemptCount    Int      @default(0)
+  leaseToken      String?
+  leaseUntil      DateTime?
+  nextAttemptAt   DateTime @default(dbgenerated("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')"))
+  createdAt       DateTime @default(dbgenerated("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')"))
+  deliveredAt     DateTime?
+  lastErrorCode   String?
+  attempts        FinanceOutboxAttempt[]
+
+  @@unique([sourceModule, channel, idempotencyKey], map: "core_finance_outbox_request_key")
+  @@index([status, nextAttemptAt, createdAt], map: "core_finance_outbox_pending_idx")
+  @@index([channel, target, status, nextAttemptAt], map: "core_finance_outbox_destination_idx")
+  @@map("finance_outbox_events")
+}
+
+// Every technical claim has its own identity, separate from the lease token.
+// Public DomainMessageAttempt decisions retain their historical meaning.
+model FinanceOutboxAttempt {
+  id               String   @id @default(uuid()) @db.Uuid
+  eventId          String
+  event            FinanceOutboxEvent @relation(fields: [eventId], references: [eventId], onDelete: Cascade, onUpdate: Cascade, map: "core_finance_outbox_attempt_event_fk")
+  leaseToken       String   @unique(map: "core_finance_outbox_attempt_lease_key")
+  attemptNumber    Int
+  status           String   @default("CLAIMED")
+  createdAt        DateTime @default(dbgenerated("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')"))
+  finishedAt       DateTime?
+  lastErrorCode    String?
+  messageAttemptId String?  @unique(map: "core_finance_outbox_message_attempt_key")
+  messageAttempt   DomainMessageAttempt? @relation(fields: [messageAttemptId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "core_finance_outbox_message_attempt_fk")
+
+  @@unique([eventId, attemptNumber], map: "core_finance_outbox_attempt_number_key")
+  @@index([status, createdAt], map: "core_finance_outbox_attempt_status_idx")
+  @@map("finance_outbox_attempts")
 }

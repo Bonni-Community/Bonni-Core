@@ -184,3 +184,4 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   else if (command === 'checkpoint') await checkpoint();
   else throw new Error('Usage: core-x-pr-runtime.mjs source|images|checkpoint');
 }
+

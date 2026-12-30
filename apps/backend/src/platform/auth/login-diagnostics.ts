@@ -1,6 +1,7 @@
 import { getServerPrismaClient } from "../../core/database/database.js";
+import { authenticationPrisma } from "./emergency-admin/emergency-auth-store.js";
 
-const prisma = getServerPrismaClient("core");
+const prisma = authenticationPrisma(getServerPrismaClient("core"));
 const CATEGORY = "CORE_LOGIN";
 const RETENTION_MS = 72 * 60 * 60 * 1000;
 const READ_LIMIT = 200;

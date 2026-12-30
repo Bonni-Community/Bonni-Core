@@ -8,6 +8,7 @@
 x-backend-environment: &backend_environment
   TZ: ${TZ:-UTC}
   NODE_ENV: production
+  CHECKPOINT_DISABLE: "1"
   PORT: 4000
   LOCAL_AUTH_BIND: 0.0.0.0
   LOCAL_AUTH_PORT: 4001
@@ -87,6 +88,18 @@ x-production-volumes: &production_volumes
   - ${BONNI_HOST_RUN_SYSTEM_ROOT:-../../run_system}:/app/run_system
 
 services:
+  restore-inbox-init:
+    image: "${SYSTEM_IMAGE:-${BONNI_ACTIVE_IMAGE_TAG:?BONNI_ACTIVE_IMAGE_TAG muss gesetzt sein}}"
+    entrypoint: ["node", "-e", "const f=require('node:fs');f.mkdirSync('/launch-gate/requests',{recursive:true,mode:0o755});for(const p of ['/launch-gate/requests','/requests']){const s=f.lstatSync(p);if(!s.isDirectory()||s.isSymbolicLink())throw Error('RESTORE_INBOX_UNSAFE')}f.chmodSync('/launch-gate/requests',0o755);f.chownSync('/launch-gate/requests',0,0);f.chmodSync('/requests',0o700);f.chownSync('/requests',1002,1000)"]
+    restart: "no"
+    network_mode: none
+    volumes:
+      - restore_request_inbox:/requests
+      - restore_launch_gate:/launch-gate
+    read_only: true
+    cap_drop: ["ALL"]
+    cap_add: ["CHOWN", "FOWNER"]
+    security_opt: ["no-new-privileges:true"]
   # Generates the local request-authentication key once. The secret volume is
   # deliberately separate from production storage, backups and runner IPC.
   update-secret-init:
@@ -207,6 +220,8 @@ services:
         condition: service_completed_successfully
       update-secret-init:
         condition: service_completed_successfully
+      restore-inbox-init:
+        condition: service_completed_successfully
     expose:
       - "4000"
       - "4001"
@@ -220,6 +235,8 @@ services:
       - ${BONNI_HOST_PROJECT_ROOT}/UPDATE:/app/UPDATE
       # Runner outbox is read-only; only the nested request inbox is writable.
       - update_runner_outbox:/run/bonni-update/ipc:ro
+      - restore_launch_gate:/run/bonni-restore:ro
+      - restore_request_inbox:/run/bonni-restore/requests
       - update_runner_inbox:/run/bonni-update/ipc/requests
       - update_request_secret:/run/secrets/bonni-update:ro
       - ${BONNI_UPDATE_TRUSTED_KEYS_HOST_DIR:?start-runtime.sh muss BONNI_UPDATE_TRUSTED_KEYS_HOST_DIR absolut setzen}:/run/secrets/bonni-update-trusted-keys:ro
@@ -251,6 +268,9 @@ services:
     # Emergency shares persistent runtime files and therefore also stays down
     # until the boot transaction fence has been reconciled.
     restart: "no"
+    depends_on:
+      restore-inbox-init:
+        condition: service_completed_successfully
     expose:
       - "4000"
     ports:
@@ -274,11 +294,18 @@ services:
       DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD muss gesetzt sein}@db:5432/${POSTGRES_DB:-bonni_core}?schema=public&options=-c%20default_transaction_read_only%3Don"
       SERVER_DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD muss gesetzt sein}@db:5432/${POSTGRES_DB:-bonni_core}?schema=public&options=-c%20default_transaction_read_only%3Don"
       LOCAL_DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD muss gesetzt sein}@db:5432/${POSTGRES_DB:-bonni_core}?schema=public&options=-c%20default_transaction_read_only%3Don"
+      # Optional separately provisioned login/MFA role; never the Active user.
+      # Missing or unsafe credentials disable new Emergency logins fail-closed.
+      BONNI_EMERGENCY_AUTH_DATABASE_URL: ${BONNI_EMERGENCY_AUTH_DATABASE_URL:-}
+      BONNI_EMERGENCY_AUTH_DATABASE_URL_FILE: ${BONNI_EMERGENCY_AUTH_DATABASE_URL_FILE:+/run/secrets/bonni-emergency-auth-database-url}
     volumes:
       - ${BONNI_HOST_RUNTIME_ROOT:-../../runtime}/storage:/app/storage:ro
       - ${BONNI_HOST_RUN_SYSTEM_ROOT:-../../run_system}/storage/licenses:/app/emergency-licenses:ro
       - ${BONNI_HOST_RUN_SYSTEM_ROOT:-../../run_system}/system/emergency:/app/emergency-run-system/system/emergency:ro
+      - ${BONNI_EMERGENCY_AUTH_DATABASE_URL_FILE:-/dev/null}:/run/secrets/bonni-emergency-auth-database-url:ro
       - update_runner_outbox:/run/bonni-update/ipc:ro
+      - restore_launch_gate:/run/bonni-restore:ro
+      - restore_request_inbox:/run/bonni-restore/requests
       - ${BONNI_UPDATE_TRUSTED_KEYS_HOST_DIR:?start-runtime.sh muss BONNI_UPDATE_TRUSTED_KEYS_HOST_DIR absolut setzen}:/run/secrets/bonni-update-trusted-keys:ro
     networks:
       - runtime_frontend
@@ -485,6 +512,57 @@ services:
       org.bonni.runtime.managed: "true"
       org.bonni.runtime.role: database-migrator
 
+  # Only this fixed, confirmed image receives the private maintenance profile
+  # and writable restore roots. It has neither a Docker socket nor HTTP ports.
+  restore-helper:
+    image: "${BONNI_RESTORE_HELPER_IMAGE:-${SYSTEM_IMAGE:-${BONNI_ACTIVE_IMAGE_TAG:?BONNI_ACTIVE_IMAGE_TAG muss gesetzt sein}}}"
+    pull_policy: never
+    profiles: ["restore"]
+    restart: "no"
+    environment:
+      NODE_ENV: production
+      CHECKPOINT_DISABLE: "1"
+      COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:?COMPOSE_PROJECT_NAME muss gesetzt sein}
+      BONNI_RESTORE_HELPER_IMAGE: ${BONNI_RESTORE_HELPER_IMAGE:-}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD muss gesetzt sein}@db:5432/${POSTGRES_DB:-bonni_core}?schema=public
+      SERVER_DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD muss gesetzt sein}@db:5432/${POSTGRES_DB:-bonni_core}?schema=public
+      LOCAL_DATABASE_URL: ${LOCAL_DATABASE_URL:-}
+      MASTER_KEY: ${MASTER_KEY:?MASTER_KEY muss gesetzt sein}
+    volumes:
+      - ${BONNI_HOST_RUNTIME_ROOT:?start-runtime.sh muss BONNI_HOST_RUNTIME_ROOT absolut setzen}/storage:/target-storage
+      - ${BONNI_HOST_RUN_SYSTEM_ROOT:?start-runtime.sh muss BONNI_HOST_RUN_SYSTEM_ROOT absolut setzen}:/target-run-system
+      - ${BONNI_HOST_CONFIGURATION_ROOT:?start-runtime.sh muss BONNI_HOST_CONFIGURATION_ROOT absolut setzen}:/target-configuration
+      - ${BONNI_HOST_PROJECT_ROOT:?start-runtime.sh muss BONNI_HOST_PROJECT_ROOT absolut setzen}:/host-program:ro
+      - restore_private:/var/lib/bonni-restore/private
+      # Optional root-owned 0600 host profile. No profile means capability=false.
+      - ${BONNI_RESTORE_PROFILE_HOST_FILE:-/dev/null}:/var/lib/bonni-restore/private/profile.json:ro
+      - restore_jobs:/var/lib/bonni-restore/jobs:ro
+      - restore_request_inbox:/var/lib/bonni-restore/requests
+      - restore_launch_gate:/run/bonni-restore
+      - update_rollback_snapshots:/var/lib/bonni-rollback-snapshots
+      - update_rollback_results:/var/lib/bonni-rollback-results
+    networks:
+      - runtime_database
+      - runtime_restore
+    entrypoint: ["node", "/app/backend/scripts/backup/docker-restore-helper.mjs"]
+    command: ["inspect"]
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=0700
+    cap_drop:
+      - ALL
+    # Restore preserves the existing runtime ownership/modes in the three
+    # fixed target mounts; no host-root mount or SYS_ADMIN capability.
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      org.bonni.runtime.managed: "true"
+      org.bonni.runtime.role: restore-helper
+
   # Trusted control-plane helper: creates the final rollback point only after
   # Proxy, Active and Emergency are stopped. Production mounts are read-only;
   # the target release image is never allowed to create its own rollback data.
@@ -511,7 +589,7 @@ services:
       - update_rollback_snapshots:/var/lib/bonni-rollback-snapshots
     networks:
       - runtime_database
-    entrypoint: ["node", "/runner/SYSTEM/backend/scripts/backup/update-cutover-snapshot.mjs"]
+    entrypoint: ["node", "-e", "console.error('CUTOVER_COHORT_HELPER_REQUIRED');process.exit(64)"]
     command: ["create"]
     read_only: true
     tmpfs:
@@ -554,7 +632,7 @@ services:
       - ${BONNI_HOST_RUN_SYSTEM_ROOT:-../../run_system}:/target-run-system
     networks:
       - runtime_database
-    entrypoint: ["node", "/runner/SYSTEM/backend/scripts/backup/update-cutover-snapshot.mjs"]
+    entrypoint: ["node", "-e", "console.error('CUTOVER_COHORT_HELPER_REQUIRED');process.exit(64)"]
     command: ["restore"]
     read_only: true
     tmpfs:
@@ -646,6 +724,7 @@ services:
       BONNI_HOST_PROJECT_ROOT: ${BONNI_HOST_PROJECT_ROOT:?start-runtime.sh muss BONNI_HOST_PROJECT_ROOT absolut setzen}
       BONNI_HOST_RUNTIME_ROOT: ${BONNI_HOST_RUNTIME_ROOT:?start-runtime.sh muss BONNI_HOST_RUNTIME_ROOT absolut setzen}
       BONNI_HOST_RUN_SYSTEM_ROOT: ${BONNI_HOST_RUN_SYSTEM_ROOT:?start-runtime.sh muss BONNI_HOST_RUN_SYSTEM_ROOT absolut setzen}
+      BONNI_HOST_CONFIGURATION_ROOT: ${BONNI_HOST_CONFIGURATION_ROOT:?start-runtime.sh muss BONNI_HOST_CONFIGURATION_ROOT absolut setzen}
       BONNI_COMPOSE_FILE: ${BONNI_HOST_PROJECT_ROOT:?start-runtime.sh muss BONNI_HOST_PROJECT_ROOT absolut setzen}/SYSTEM/backend/docker-compose.runtime.yml
       BONNI_STORAGE_ROOT: /var/lib/bonni-core/storage
       BONNI_UPDATE_STORAGE_ROOT: /var/lib/bonni-core/UPDATE/core
@@ -675,6 +754,9 @@ services:
       - update_runner_outbox:/run/bonni-update/ipc
       - update_runner_inbox:/run/bonni-update/ipc/requests
       - update_runner_private:/var/lib/bonni-update-runner
+      - restore_jobs:/var/lib/bonni-restore/jobs
+      - restore_request_inbox:/var/lib/bonni-restore/requests:ro
+      - restore_launch_gate:/run/bonni-restore:ro
       - ${BONNI_HOST_ACTIVE_RELEASE_ROOT:?start-runtime.sh muss BONNI_HOST_ACTIVE_RELEASE_ROOT absolut setzen}:/var/lib/bonni-active-release
       - update_rollback_snapshots:/var/lib/bonni-rollback-snapshots:ro
       - update_rollback_results:/var/lib/bonni-rollback-results:ro
@@ -689,7 +771,7 @@ services:
         - CMD
         - node
         - -e
-        - "const fs=require('fs');const p='/run/bonni-update/ipc/heartbeat.json';const v=JSON.parse(fs.readFileSync(p,'utf8'));const age=Date.now()-Date.parse(v.updatedAt);process.exit(v.schemaVersion===1&&v.runnerVersion==='0.5.0'&&Number.isFinite(age)&&age>=-300000&&age<=15000?0:1)"
+        - "const fs=require('fs');const p='/run/bonni-update/ipc/heartbeat.json';const v=JSON.parse(fs.readFileSync(p,'utf8'));const age=Date.now()-Date.parse(v.updatedAt);process.exit(v.schemaVersion===1&&v.runnerVersion==='0.7.0'&&Number.isFinite(age)&&age>=-300000&&age<=15000?0:1)"
       interval: 5s
       timeout: 3s
       retries: 6
@@ -699,6 +781,8 @@ services:
       - /tmp:size=256m,mode=0700
     cap_drop:
       - ALL
+    cap_add:
+      - DAC_READ_SEARCH
     security_opt:
       - no-new-privileges:true
     labels:
@@ -745,8 +829,22 @@ volumes:
   update_rollback_results:
     labels:
       org.bonni.runtime.data: update-rollback-results
+  restore_private:
+    labels:
+      org.bonni.runtime.data: restore-private
+  restore_jobs:
+    labels:
+      org.bonni.runtime.data: restore-jobs
+  restore_launch_gate:
+    labels:
+      org.bonni.runtime.data: restore-public-launch-gate
+  restore_request_inbox:
+    labels:
+      org.bonni.runtime.data: restore-request-inbox
 
 networks:
+  runtime_restore:
+    driver: bridge
   runtime_frontend:
     driver: bridge
     labels:

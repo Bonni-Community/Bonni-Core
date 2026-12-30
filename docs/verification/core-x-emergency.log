@@ -1,0 +1,40 @@
+✖ managed emergency actual readonly server, privilege drift and JSON fallback (2815.300341ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3537.289091
+
+✖ failing tests:
+
+test at tests/core-x-emergency.integration.ts:1:1715
+✖ managed emergency actual readonly server, privilege drift and JSON fallback (2815.300341ms)
+  error: relation "core.Account" does not exist
+      at [integrity-test-runtime]/node_modules/pg/lib/client.js:694:17
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async provisionEmergencyAuthRole ([integrity-test-runtime]/apps/backend/scripts/auth/emergency-auth-database.mjs:173:7)
+      at async provisionManagedEmergencyRouting (file://[integrity-test-runtime]/apps/backend/scripts/runtime/core-x-emergency-lib.mjs:98:146)
+      at async TestContext.<anonymous> ([integrity-test-runtime]/tests/core-x-emergency.integration.ts:30:17)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    length: 110,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '432',
+    routine: 'RangeVarGetRelidExtended'
+  }

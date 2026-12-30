@@ -113,10 +113,10 @@ export async function recordModuleEvent(
     data: {
       moduleId: module.id,
       type: toPrismaEvent(type),
-      fromVersion: data.fromVersion,
-      toVersion: data.toVersion,
-      message: data.message,
-      errorMessage: data.errorMessage,
+      ...(data.fromVersion!==undefined?{fromVersion:data.fromVersion}:{}),
+      ...(data.toVersion!==undefined?{toVersion:data.toVersion}:{}),
+      ...(data.message!==undefined?{message:data.message}:{}),
+      ...(data.errorMessage!==undefined?{errorMessage:data.errorMessage}:{}),
       metadataJson: data.metadataJson as any,
     },
   });
@@ -162,7 +162,7 @@ export async function upsertInstalledModuleFromManifest(manifest: any, sourcePat
       name,
       version,
       status: "INSTALLED",
-      sourcePath,
+      ...(sourcePath!==undefined?{sourcePath}:{}),
       installPath,
       backendEntry,
       frontendEntry,
@@ -175,7 +175,7 @@ export async function upsertInstalledModuleFromManifest(manifest: any, sourcePat
       kind,
       name,
       version,
-      sourcePath,
+      ...(sourcePath!==undefined?{sourcePath}:{}),
       installPath,
       backendEntry,
       frontendEntry,
@@ -187,7 +187,7 @@ export async function upsertInstalledModuleFromManifest(manifest: any, sourcePat
   });
 
   await recordModuleEvent(key, existing ? "updated" : "installed", {
-    fromVersion: existing?.version,
+    ...(existing?{fromVersion:existing.version}:{}),
     toVersion: version,
     message: existing ? "Module package updated from manifest." : "Module package installed from manifest.",
   });

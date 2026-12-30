@@ -2,7 +2,7 @@ import { prepareBrowserDevice, registerBrowserLogin, rememberBrowserDevice } fro
 import { createHash, randomUUID } from "node:crypto";
 import { Router, type Request, type Response } from '@bonni/core-http';
 import { nfcService } from "../../security/nfc/index.js";
-import { AccountType } from "@prisma/client";
+import { AccountType, Prisma } from "@prisma/client";
 
 import { getServerPrismaClient } from "../../../core/database/database.js";
 import { LoginError, normalizeLoginError } from "../../../core/errors/login-error.js";
@@ -29,6 +29,9 @@ import {
   updateOwnProfileSchema,
 } from "../../security/identity/schemas/auth.schemas.js";
 import * as selfAccountService from "../../security/identity/services/account.service.js";
+import { isEmergencyAdministration } from "../emergency-admin/emergency-auth-context.js";
+import { authenticationPrisma, withAuthenticationDatabase } from "../emergency-admin/emergency-auth-store.js";
+import { getVerifiedRequestIdentity, getVerifiedRequestSessionAssurance } from "../request-identity/request-identity-context.js";
 
 const router = Router();
 router.use((_req, res, next) => {
@@ -39,7 +42,59 @@ router.use((_req, res, next) => {
 });
 // Accounts and sessions belong to Bonni Core. Authentication must therefore
 // never follow a local/app request surface into another database context.
-const prisma = getServerPrismaClient("core");
+const prisma = authenticationPrisma(getServerPrismaClient("core"));
+
+const authenticationDatabase = (_req: Request, res: Response, next: () => void) => {
+  void withAuthenticationDatabase(async () => { next(); }).catch(() => {
+    res.status(503).json({ code: "AUTH_SERVICE_UNAVAILABLE", message: "Der sichere Anmeldespeicher ist momentan nicht verfügbar." });
+  });
+};
+
+function emergencyAdminRequired(): never {
+  throw Object.assign(new Error("EMERGENCY_ADMIN_REQUIRED"), {
+    code: "EMERGENCY_ADMIN_REQUIRED", statusCode: 403,
+  });
+}
+
+function hasEmergencyAdministrationAuthority(account: AccountWithAuth) {
+  if (!account?.isActive || account.passwordRecoveryLockedAt
+    || account.type === AccountType.SERVICE || account.type === AccountType.TERMINAL) return false;
+  const normalize = (value: string) => value.trim().toUpperCase().replace(/\./gu, "_");
+  const adminRole = account.roles.some(({ role }) => ["ADMIN", "SYSTEM_ADMIN", "SYSTEM.ADMIN"].includes(role.key.toUpperCase()));
+  const permission = account.roles.some(({ role }) => role.permissions.some(({ permission }) => (
+    permission.key === "*" || normalize(permission.key) === "SYSTEM_ADMIN"
+  )));
+  return adminRole || permission;
+}
+
+function assertEmergencyAdministrator(account: AccountWithAuth) {
+  if (isEmergencyAdministration() && !hasEmergencyAdministrationAuthority(account)) emergencyAdminRequired();
+}
+
+function verifiedLegacyRead(req: Request, account: NonNullable<AccountWithAuth>) {
+  if (!isEmergencyAdministration() || !["GET", "HEAD"].includes(req.method)) return false;
+  if (!account.isActive || account.passwordRecoveryLockedAt) return false;
+  const identity = getVerifiedRequestIdentity(), assurance = getVerifiedRequestSessionAssurance();
+  const authorization = req.headers.authorization;
+  if (!identity || !assurance || identity.accountId !== account.id || assurance.accountId !== account.id
+    || typeof authorization !== "string" || !authorization.startsWith("Bearer ")) return false;
+  try {
+    const token = authorization.slice(7), payload = coreTokenService.verifyToken(token);
+    return payload.aud === undefined && payload.accountId === account.id
+      && payload.sessionId === assurance.sessionId && payload.credentialRevision === account.credentialRevision
+      && assurance.credentialRevision === account.credentialRevision && assurance.tokenHash === sessionTokenHash(token);
+  } catch { return false; }
+}
+
+function normalizeAuthenticationError(error: unknown) {
+  if ((error as { code?: string })?.code === "EMERGENCY_ADMIN_REQUIRED") {
+    return { status: 403, code: "EMERGENCY_ADMIN_REQUIRED", message: "Im Notlauf dürfen sich nur berechtigte Systemadministratoren anmelden." };
+  }
+  if ((error as { code?: string })?.code === "EMERGENCY_PASSWORD_LOGIN_REQUIRED") {
+    return { status: 400, code: "EMERGENCY_PASSWORD_LOGIN_REQUIRED", message: "Im Notlauf sind Benutzername und Passwort erforderlich." };
+  }
+  return normalizeLoginError(error);
+}
 
 type AccountWithAuth = Awaited<ReturnType<typeof findAccountForLogin>>;
 
@@ -104,8 +159,8 @@ async function findAccountForLogin(loginName: string) {
   return account;
 }
 
-async function findAccountForLoginById(accountId: string) {
-  return prisma.account.findUnique({
+async function findAccountForLoginById(accountId: string, database: Pick<typeof prisma, "account"> = prisma) {
+  return database.account.findUnique({
     where: { id: accountId },
     include: {
       person: { include: { member: true } },
@@ -125,6 +180,7 @@ async function findAccountForLoginById(accountId: string) {
 }
 
 async function repairBootstrapAdminAccess(account: NonNullable<AccountWithAuth>) {
+  if (isEmergencyAdministration()) return account;
   const repaired = await ensureLocalBootstrapAdminAccess(prisma, account);
   if (!repaired) return account;
 
@@ -497,7 +553,28 @@ async function memberNavigationCandidates(
   return resolveMemberNavigation(manifests, await listInstalledModules(), access);
 }
 
-async function createShell(account: NonNullable<AccountWithAuth>) {
+async function createShell(account: NonNullable<AccountWithAuth>, legacyRead = false) {
+  if (isEmergencyAdministration()) {
+    if (!legacyRead) assertEmergencyAdministrator(account);
+    // Keep the established browser DTO while avoiding manifest/member-area
+    // execution and ordinary application navigation during recovery.
+    const workspace = hasEmergencyAdministrationAuthority(account)
+      ? { allowedWorkspaces: ["ADMIN"], defaultWorkspace: "ADMIN" }
+      : resolveWorkspaceAccess(account, []);
+    const identity = createIdentity(account, [], [], null, null, workspace.allowedWorkspaces, workspace.defaultWorkspace);
+    return {
+      identity,
+      permissions: {
+        roles: identity.roles, permissions: identity.permissions,
+        allowedWorkspaces: identity.allowedWorkspaces, defaultWorkspace: identity.defaultWorkspace,
+        moduleAccess: [], allowedApps: [], defaultApp: null, defaultModule: null, defaultRoute: null,
+        autoOpenApp: false, memberCapabilities: [], memberNavigation: [], navigation: [], modules: [],
+      },
+      oversight: { ok: true, duplicateLogin: false, fallback: false },
+      shell: { ready: true, source: "bonni-core-auth", loadedAt: new Date().toISOString(), fallback: false },
+      app: { name: "Bonni Core", shellVersion: "bonni-core-auth-v1", defaultKey: null, defaultRoute: null, autoOpen: false },
+    };
+  }
   let manifests: ModuleManifestSummary[] = [];
 
   try {
@@ -655,9 +732,25 @@ async function completeInteractiveLogin(
     throw new LoginError("TWO_FACTOR_CREDENTIAL_REVISION_MISMATCH", "Der Sicherheitsstand des Kontos hat sich geändert", 409);
   }
   const shell = await createShell(authenticatedAccount);
-  const browserDevice = ["MEMBER", "ADMIN"].includes(String(authenticatedAccount.type)) ? prepareBrowserDevice(req) : null;
+  const browserDevice = !isEmergencyAdministration() && ["MEMBER", "ADMIN"].includes(String(authenticatedAccount.type)) ? prepareBrowserDevice(req) : null;
   const token = await prisma.$transaction(async (transaction) => {
-    const unchanged = await transaction.account.updateMany({
+    if (isEmergencyAdministration()) {
+      const current = await findAccountForLoginById(authenticatedAccount.id, transaction);
+      assertEmergencyAdministrator(current);
+      if (current?.credentialRevision !== expectedCredentialRevision) {
+        throw new LoginError("TWO_FACTOR_CREDENTIAL_REVISION_MISMATCH", "Der Sicherheitsstand des Kontos hat sich geändert", 409);
+      }
+    }
+    // The restricted recovery writer has no broad Account UPDATE permission;
+    // Prisma's @updatedAt expansion would write an unrelated account column.
+    const unchanged = isEmergencyAdministration() ? {
+      count: await transaction.$executeRaw(Prisma.sql`
+        UPDATE core."Account" SET "lastLoginAt" = ${new Date()}
+        WHERE id = ${authenticatedAccount.id} AND "isActive" = TRUE
+          AND "credentialRevision" = ${authenticatedAccount.credentialRevision}
+          AND "passwordRecoveryLockedAt" IS NULL
+      `),
+    } : await transaction.account.updateMany({
       where: {
         id: authenticatedAccount.id,
         isActive: true,
@@ -697,7 +790,7 @@ async function completeInteractiveLogin(
       },
     });
     return nextToken;
-  });
+  }, isEmergencyAdministration() ? { isolationLevel: "Serializable" } : undefined);
 
   if (browserDevice) rememberBrowserDevice(req, browserDevice);
   await recordLoginDiagnostic("LOGIN_SUCCESS", authenticatedAccount.id);
@@ -759,8 +852,11 @@ router.get("/status", async (_req, res) => {
   });
 });
 
-router.post("/login", async (req, res) => {
+router.post("/login", authenticationDatabase, async (req, res) => {
   try {
+    if (isEmergencyAdministration() && req.body?.nfcCode !== undefined) {
+      throw Object.assign(new Error("EMERGENCY_PASSWORD_LOGIN_REQUIRED"), { code: "EMERGENCY_PASSWORD_LOGIN_REQUIRED" });
+    }
     const nfcLocator = req.body?.nfcCode !== undefined
       ? await nfcService.loginLocator(req.body.nfcCode, req.ip || "unknown")
       : null;
@@ -821,6 +917,13 @@ router.post("/login", async (req, res) => {
     }
 
     const authenticatedAccount = await repairBootstrapAdminAccess(account);
+    if (isEmergencyAdministration()) {
+      const current = await findAccountForLoginById(authenticatedAccount.id);
+      assertEmergencyAdministrator(current);
+      if (current?.credentialRevision !== authenticatedAccount.credentialRevision) {
+        throw new LoginError("TWO_FACTOR_CREDENTIAL_REVISION_MISMATCH", "Der Sicherheitsstand des Kontos hat sich geändert", 409);
+      }
+    }
     if (await twoFactorService.hasActiveTwoFactor(authenticatedAccount.id)) {
       const challenge = await twoFactorService.createChallenge(
         authenticatedAccount.id,
@@ -837,7 +940,7 @@ router.post("/login", async (req, res) => {
 
     return res.json(await completeInteractiveLogin(authenticatedAccount, req));
   } catch (error: unknown) {
-    const normalized = normalizeLoginError(error);
+    const normalized = normalizeAuthenticationError(error);
     res.status(normalized.status).json({
       code: normalized.code,
       message: normalized.message,
@@ -845,7 +948,7 @@ router.post("/login", async (req, res) => {
   }
 });
 
-router.post("/login/2fa", async (req, res) => {
+router.post("/login/2fa", authenticationDatabase, async (req, res) => {
   try {
     const challengeId = String(req.body?.challengeId || "").trim();
     const code = exactOptionalProofText(req.body?.code, "code", 128);
@@ -868,8 +971,16 @@ router.post("/login/2fa", async (req, res) => {
 
     const pending = await prisma.securityTwoFactorChallenge.findUnique({
       where: { id: challengeId },
-      select: { accountId: true, purpose: true },
+      select: { accountId: true, purpose: true, accessScope: true },
     });
+    if (pending?.purpose === "LOGIN" && isEmergencyAdministration()) {
+      if (pending.accessScope !== twoFactorService.getLoginChallengeAccessScope()) {
+        throw Object.assign(new Error("TWO_FACTOR_AUTHORIZATION_SCOPE_MISMATCH"), {
+          code: "TWO_FACTOR_AUTHORIZATION_SCOPE_MISMATCH", statusCode: 403,
+        });
+      }
+      assertEmergencyAdministrator(await findAccountForLoginById(pending.accountId));
+    }
     const pendingAccount = pending?.purpose === "LOGIN"
       ? await prisma.account.findUnique({ where: { id: pending.accountId }, select: { passwordRecoveryLockedAt: true } })
       : null;
@@ -913,7 +1024,7 @@ router.post("/login/2fa", async (req, res) => {
       },
     ));
   } catch (error: unknown) {
-    const normalized = normalizeLoginError(error);
+    const normalized = normalizeAuthenticationError(error);
     return res.status(normalized.status).json({
       code: normalized.code,
       message: normalized.message,
@@ -922,7 +1033,7 @@ router.post("/login/2fa", async (req, res) => {
   }
 });
 
-router.post("/logout", async (req: any, res) => {
+router.post("/logout", authenticationDatabase, async (req: any, res) => {
   try {
     const sessionId = String(req.bonniSessionId || "").trim();
     const accountId = String(req.user?.accountId || req.user?.id || "").trim();
@@ -946,7 +1057,7 @@ router.post("/logout", async (req: any, res) => {
   }
 });
 
-router.post("/heartbeat", (req, res) => {
+router.post("/heartbeat", authenticationDatabase, (req, res) => {
   res.json({
     ok: true,
     authenticated: Boolean((req as any).user),
@@ -964,10 +1075,10 @@ router.get("/me", async (req, res) => {
       });
     }
 
-    const shell = await createShell(account);
+    const shell = await createShell(account, verifiedLegacyRead(req, account));
     return res.json(shell.identity);
   } catch (error) {
-    const normalized = normalizeLoginError(error);
+    const normalized = normalizeAuthenticationError(error);
     return res.status(normalized.status).json({
       code: normalized.code,
       message: normalized.message,
@@ -1069,9 +1180,9 @@ async function shellHandler(req: any, res: any) {
       });
     }
 
-    return res.json(await createShell(account));
+    return res.json(await createShell(account, verifiedLegacyRead(req, account)));
   } catch (error) {
-    const normalized = normalizeLoginError(error);
+    const normalized = normalizeAuthenticationError(error);
     return res.status(normalized.status).json({
       code: normalized.code,
       message: normalized.message,
@@ -1080,6 +1191,6 @@ async function shellHandler(req: any, res: any) {
 }
 
 router.get("/shell", shellHandler);
-router.post("/shell", shellHandler);
+router.post("/shell", authenticationDatabase, shellHandler);
 
 export default router;

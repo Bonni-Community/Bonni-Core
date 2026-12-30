@@ -1,0 +1,158 @@
+{
+  "schema": "bonni.hub-architecture-core-verification/v1",
+  "baseCommit": "c83362d2156aa169f3baed7df6bd5a67e8fe3dee",
+  "preserved": {
+    "frontend": {
+      "originalFiles": 418,
+      "preserved": true
+    },
+    "prisma": {
+      "originalFiles": 31,
+      "preserved": true
+    },
+    "activeNamedSchemas": {
+      "originalFiles": 37,
+      "preserved": true
+    },
+    "databaseMigrations": {
+      "originalFiles": 17,
+      "preserved": true
+    },
+    "legacyTypeScriptReference": {
+      "originalFiles": 1727,
+      "preserved": true
+    },
+    "historicalVerificationMetadata": {
+      "originalFiles": 2,
+      "preserved": true
+    }
+  },
+  "lockfileChangedIntentionally": true,
+  "localMain": {
+    "present": true,
+    "commit": "f61da73603ead2cf90f4bcb4d2b82d09ed9eabdc"
+  },
+  "checks": {
+    "verify-port": {
+      "command": [
+        "npm",
+        "run",
+        "verify:port"
+      ],
+      "cwd": "bonni-core",
+      "exitCode": 0,
+      "log": "verify-port.log",
+      "generatedEvidence": "verify-port.json",
+      "repositoryReportRestored": true
+    },
+    "inventory": {
+      "command": [
+        "npm",
+        "run",
+        "inventory"
+      ],
+      "cwd": "bonni-core",
+      "exitCode": 0,
+      "log": "inventory.log",
+      "generatedEvidence": null,
+      "repositoryReportRestored": false
+    },
+    "types-audit": {
+      "command": [
+        "npm",
+        "run",
+        "types:audit"
+      ],
+      "cwd": "bonni-core",
+      "exitCode": 0,
+      "log": "types-audit.log",
+      "generatedEvidence": "types-audit.json",
+      "repositoryReportRestored": true
+    },
+    "verify-baseline": {
+      "command": [
+        "npm",
+        "run",
+        "verify:baseline"
+      ],
+      "cwd": "bonni-core",
+      "exitCode": 1,
+      "log": "verify-baseline.log",
+      "generatedEvidence": null,
+      "repositoryReportRestored": false
+    },
+    "sync-check": {
+      "command": [
+        "npm",
+        "run",
+        "sync:check"
+      ],
+      "cwd": "bonni-core",
+      "exitCode": 1,
+      "log": "sync-check.log",
+      "generatedEvidence": null,
+      "repositoryReportRestored": false
+    }
+  },
+  "typeAudit": {
+    "typescriptSourceCoverageComplete": true,
+    "fullyTyped": false,
+    "totalExplicitAny": 563,
+    "baseTotalExplicitAny": 564,
+    "configuredErrors": 0
+  },
+  "historicalChecks": "Both executed once against current source; blocked by missing historical commits, not missing main. Metadata unchanged; no recovery attempted.",
+  "sourceEditsMadeByThisVerification": false,
+  "fullTestSuiteDuplicated": false,
+  "artifactSha256": {
+    "inventory-result.json": "58fbab534bfe5e045db2c4dfa91557b4fef8c6c81a62d5de97fac8295168c0a4",
+    "inventory.log": "943005477c40b614c58e4c953af24dcba1dbd7df4bf98c2144a45c24c413fb70",
+    "preservation.json": "5ae12b12898877c9f3b1fe6c7061ace2d8800e6a5b3f0072c7fddb0a20536541",
+    "preservation.log": "b896e0e0327fd5a3d2de1ae8a41ebff0a0c21d45a2229cf28ceccb3aab62c666",
+    "reproducible-ci-attempt1.json": "1235e7927554cb4a374d2372c9bf4973a60153ec7a7e87eea68095c5a3a14868",
+    "reproducible-ci-attempt1.log": "f7f156e62b05096e6e9396fbb149fb02719c145ff568119c3b8404ac5838fa22",
+    "reproducible-ci-existing-sdk-marker.log": "998468f335bfd868e1065abbb853edd402bb3b5fb48c64443bd6bd5c4a753e01",
+    "reproducible-ci-exports-attempt1.log": "bda6f0b14f846bdadb80df0a56605f94b9debd01fab8d1978aedd36ef20c1d71",
+    "reproducible-ci-exports.log": "8f7ebce9b57eb19f4a33c40fc2d9c6cda815d4231aecc7a4ef2658638718331e",
+    "reproducible-ci.json": "c42948fd4f84e62a8a184148f0de5d8a5a1c45732088be8726498f7e2e671aea",
+    "reproducible-ci.log": "02da78011a782e65d581d4df9d98b6fa2f8c200b308586f86f21a934ddf5cadb",
+    "reproducible-ci.py": "92a643403c7239fbcf4f976f7e228ea19e21c21aaa7a9e202f6d0cfe13ce567c",
+    "run-core-check.py": "a8f0b70c71396dc3a5ad690f182362ef9d52ec93427c52a75159c3416c42ccf4",
+    "sync-check-result.json": "7753eed751d8d9879e8516241ff2f0eb4cff4cfdf7657321be84d7af1fb3cff8",
+    "sync-check.log": "ab24f25df5992f3708541220428cbee9e5d42116b09fc2df033e09400f592ea8",
+    "types-audit-result.json": "6d0382cb67fde89611be1e06e096f5d6bb69cd2c5b2b5fdf34edbae364030606",
+    "types-audit.json": "0bf70d5372165a84686db32c8e458c6352839d98b3ba023b97b8ddf2a7a063be",
+    "types-audit.log": "1bacf95d332bfd6dcb4d5ceed9aed424a6806b15d540331bc895d73205ac27a0",
+    "verify-baseline-result.json": "c75b956f07ba6d2032af1dc28587141d08551c054d7878a3d86c1a8bd5a5b6a9",
+    "verify-baseline.log": "6d51efc4dbd0d5c107e6750721e5a847d95450b02c04a4acce8832f95f109cf3",
+    "verify-port-result.json": "dfcc8c26e031cc0e588555da70d653968f3ff5bee42f7a5f2d54f67b12f7ae8e",
+    "verify-port.json": "d3fbfa4b02322306141fb800616a6e4329f5c39ff058a03069e8ea2ad5a41f79",
+    "verify-port.log": "751ef58b03ea720e2a677e04ecb39be39c6a6d4d7de28259f6e176fb547dd533",
+    "verify-preservation.py": "bff8f390bee10bd8e866065726ea4c7863fa38f5839feffe4db6bb741d77751d"
+  },
+  "reproducibleCi": {
+    "command": [
+      "npm",
+      "ci",
+      "--offline",
+      "--no-audit",
+      "--no-fund"
+    ],
+    "exitCode": 0,
+    "ignoreScripts": "false",
+    "installScriptsPolicyWarning": true,
+    "installScriptsPolicyChanged": false,
+    "exportsProbeExitCode": 0,
+    "installedInputFilesUnchanged": true,
+    "temporaryDirectoryRemoved": true,
+    "sourceInputsUnchanged": true,
+    "passed": true,
+    "evidence": "reproducible-ci.json",
+    "firstAttemptNote": "First npm ci also exited 0; its post-install probe used an incorrect metadata field name. The harness was corrected from version to contractVersion and the entire clean installation repeated successfully. First-attempt evidence retained separately."
+  },
+  "existingBuiltSdkMarkerProbe": {
+    "scope": "existing final built Core SDK; distinct from the unbuilt clean-install workspace",
+    "moduleRegistrationCleanupFailure": "MODULE_RUNTIME_CLEANUP_UNCONFIRMED",
+    "passed": true
+  }
+}

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {validateModuleManifest} from '../apps/backend/dist/platform/module-manager/manifests/manifest.service.js';
+import {createModuleDatabaseRuntime} from '../apps/backend/dist/platform/module-manager/loader/module-database-runtime.js';
+import type {ModuleManifestSummary} from '../apps/backend/src/platform/module-manager/types.js';
 
 // Exact delegate names from the existing StueberlApp 0.0.6 Betriebsarten runtime
 // built on 2026-12-30, not a generated list with only the same length.
@@ -120,7 +122,7 @@ test('scoped database declarations accept at most 512 unique delegate names', ()
 
 test('duplicate delegates are still rejected within the expanded boundary', () => {
   const duplicates = [...stueberlDelegates];
-  duplicates[duplicates.length - 1] = duplicates[0];
+  duplicates[duplicates.length - 1] = duplicates[0]!;
   assertInvalidDelegates(duplicates);
 });
 
@@ -136,5 +138,25 @@ test('unrelated manifest lists retain their 256-entry limit', () => {
   const result = validateModuleManifest({...manifest(stueberlDelegates), provides: [...provides, 'service.overflow']});
   assert.equal(result.ok, false);
   assert.ok(result.errors.includes('provides muss eine Liste eindeutiger Schlüssel sein.'));
+});
+
+test('the actual module runtime admits all 267 declared delegates and keeps scoped access', () => {
+  const delegates = Object.fromEntries(stueberlDelegates.map(name => [name, {findMany: () => []}]));
+  const runtime = createModuleDatabaseRuntime('app.stueberlapp', delegates,
+    manifest(stueberlDelegates) as unknown as ModuleManifestSummary);
+  assert.deepEqual(runtime.allowedDelegates, stueberlDelegates);
+  assert.equal(typeof runtime.client['stueberlSurfaceSetting'].findMany, 'function');
+  assert.throws(() => Reflect.get(runtime.client, 'account'), /MODULE_DATABASE_DELEGATE_DENIED/);
+  assert.throws(() => Reflect.get(runtime.client, '$queryRawUnsafe'), /MODULE_DATABASE_DELEGATE_DENIED/);
+});
+
+test('the actual runtime boundary accepts 512 delegates and rejects 513', () => {
+  const names = Array.from({length: 512}, (_, index) => `delegate${index}`);
+  const client = Object.fromEntries(names.map(name => [name, {findMany: () => []}]));
+  const runtime = createModuleDatabaseRuntime('app.stueberlapp', client,
+    manifest(names) as unknown as ModuleManifestSummary);
+  assert.equal(runtime.allowedDelegates.length, 512);
+  assert.throws(() => createModuleDatabaseRuntime('app.stueberlapp', client,
+    manifest([...names, 'delegate512']) as unknown as ModuleManifestSummary), /MODULE_DATABASE_DELEGATES_INVALID/);
 });
 

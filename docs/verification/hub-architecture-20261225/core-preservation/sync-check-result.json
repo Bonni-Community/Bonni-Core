@@ -1,0 +1,12 @@
+{
+  "command": [
+    "npm",
+    "run",
+    "sync:check"
+  ],
+  "cwd": "bonni-core",
+  "exitCode": 1,
+  "log": "sync-check.log",
+  "generatedEvidence": null,
+  "repositoryReportRestored": false
+}

@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import pg from "pg";
+import { isEmergencyAdministration } from '../../../platform/auth/emergency-admin/emergency-auth-context.js';
 
 import { env } from "../../../core/config/env.js";
 import {
@@ -983,8 +984,10 @@ export async function getSystemDatabaseTargets() {
   let routing;
   try {
     targets = await readStoredDatabaseTargets();
-    routing = await applyStoredTargetsToRuntime(targets);
-    await markJsonEmergencyDatabaseRecovered();
+    // Merely opening the rescue control center must not reroute the process or
+    // reopen the JSON replay queue. Only the active control plane owns that.
+    routing = isEmergencyAdministration() ? getDatabaseRoutingStatus() : await applyStoredTargetsToRuntime(targets);
+    if (!isEmergencyAdministration()) await markJsonEmergencyDatabaseRecovered();
   } catch (error) {
     if (!isDatabaseConnectionFailure(error)) throw error;
     targets = databaseTargetsFromRouting();
@@ -1262,7 +1265,7 @@ export async function pingSystemDatabase(input: unknown) {
       throw Object.assign(new Error("PostgreSQL schema does not exist"), { code: "3F000" });
     }
     await client.query("SELECT 1 AS available");
-    await markJsonEmergencyDatabaseRecovered();
+    if (!isEmergencyAdministration()) await markJsonEmergencyDatabaseRecovered();
 
     return {
       ok: true,

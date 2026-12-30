@@ -1,0 +1,8 @@
+{
+  "schema": "bonni.hub-core-suite-command/v1",
+  "command": "npm test && npm run test:integration && node tools/test-with-integrity.ts addon-probe",
+  "cwd": "bonni-core",
+  "exitCode": 0,
+  "productionInstalled": false,
+  "published": false
+}

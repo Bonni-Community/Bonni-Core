@@ -13,6 +13,9 @@ COPY SYSTEM/backend/ops/update-runner ./ops/update-runner
 COPY SYSTEM/backend/scripts/backup/update-cutover-snapshot-lib.mjs ./scripts/backup/update-cutover-snapshot-lib.mjs
 COPY SYSTEM/backend/scripts/backup/update-cutover-snapshot.mjs ./scripts/backup/update-cutover-snapshot.mjs
 COPY SYSTEM/backend/scripts/backup/update-cutover-retention.mjs ./scripts/backup/update-cutover-retention.mjs
+COPY SYSTEM/backend/scripts/backup/cutover-cohort-contract.mjs ./scripts/backup/cutover-cohort-contract.mjs
+COPY SYSTEM/backend/scripts/backup/native-capture-operation-gate.mjs ./scripts/backup/native-capture-operation-gate.mjs
+COPY SYSTEM/backend/scripts/storage/persistent-storage-root.mjs ./scripts/storage/persistent-storage-root.mjs
 COPY SYSTEM/backend/scripts/runtime/runtime-mode-exclusion.mjs ./scripts/runtime/runtime-mode-exclusion.mjs
 
 ENTRYPOINT ["node", "/runner/SYSTEM/backend/ops/update-runner/run.mjs"]

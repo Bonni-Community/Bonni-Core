@@ -34,6 +34,7 @@ export const CORE_INTEGRITY_ROOTS = Object.freeze([
   'apps/backend/dist',
   'packages/contracts/dist',
   'packages/http/dist',
+  'packages/sdk/dist',
   'apps/backend/public/system',
   'apps/frontend/dist',
   'apps/backend/scripts',
@@ -44,15 +45,20 @@ export const CORE_INTEGRITY_ROOTS = Object.freeze([
   'apps/frontend/src',
   'packages/contracts/src',
   'packages/http/src',
+  'packages/sdk/src',
   'node_modules',
 ] as const);
 
 export const CORE_INTEGRITY_OPTIONAL_ROOTS = Object.freeze([
+  // Present in the managed Core-x image. Desktop distributions need not ship
+  // deployment tooling; any present managed profile bytes are always covered.
+  'deploy/core-x/update',
   'apps/api/node_modules',
   'apps/backend/node_modules',
   'apps/frontend/node_modules',
   'packages/contracts/node_modules',
   'packages/http/node_modules',
+  'packages/sdk/node_modules',
 ] as const);
 
 export const CORE_INTEGRITY_FIXED_FILES = Object.freeze([
@@ -63,19 +69,22 @@ export const CORE_INTEGRITY_FIXED_FILES = Object.freeze([
   'apps/frontend/package.json',
   'packages/contracts/package.json',
   'packages/http/package.json',
+  'packages/sdk/package.json',
   'apps/APP-INSTALL-TRUST.json',
+  'apps/MODULE-EXECUTION-POLICY.json',
   'tsconfig.base.json',
   'apps/api/tsconfig.json',
   'apps/backend/tsconfig.json',
   'apps/frontend/tsconfig.json',
   'packages/contracts/tsconfig.json',
   'packages/http/tsconfig.json',
+  'packages/sdk/tsconfig.json',
   'apps/backend/prisma.config.ts',
   'apps/frontend/vite.config.js',
 ] as const);
 
 const WORKSPACE_DIRECTORIES = Object.freeze([
-  'apps/api', 'apps/backend', 'apps/frontend', 'packages/contracts', 'packages/http',
+  'apps/api', 'apps/backend', 'apps/frontend', 'packages/contracts', 'packages/http', 'packages/sdk',
 ] as const);
 const ALL_ROOTS: readonly string[] = [...CORE_INTEGRITY_ROOTS, ...CORE_INTEGRITY_OPTIONAL_ROOTS];
 const MAX_ENTRIES = 100_000;
@@ -442,6 +451,14 @@ function collectInventory(root: string): CoreIntegrityEntry[] {
     visit(tree);
   }
   for (const tree of CORE_INTEGRITY_OPTIONAL_ROOTS) {
+    // This exact deployment subtree may have no deploy/ ancestors in a
+    // non-container distribution. Existing dependency-root checks stay strict.
+    if (tree === 'deploy/core-x/update') {
+      try { lstatSync(path.join(root, tree)); } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
+        throw error;
+      }
+    }
     requireAncestors(root, tree, aliases);
     let value: Stats;
     try { value = lstatSync(path.join(root, tree)); } catch (error) {

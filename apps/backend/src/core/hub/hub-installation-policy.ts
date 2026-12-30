@@ -22,7 +22,8 @@ export function hubInstallationPolicy(modules: readonly ModuleState[], candidate
   const contracts = new Map(manifests.map(manifest => [manifest.key, manifest]));
   const states = new Map(modules.map(module => {
     const manifest = contracts.get(module.key);
-    return [module.key, manifest ? { ...module, kind: manifest.kind || module.kind, manifestJson: manifest } : module];
+    const kind = manifest?.kind || module.kind;
+    return [module.key, manifest ? { ...module, ...(kind ? { kind } : {}), manifestJson: manifest } : module];
   }));
   if (candidate) states.set(candidate.key, candidate);
   const appKeys = new Set([...states.values()]
@@ -49,12 +50,20 @@ export function hubRemovalBlock(key: string, modules: readonly ModuleState[], ma
     : null;
 }
 
-/** Serialize the registry-changing lifecycle requests within the module manager. */
+/** Serialize admitted registry changes and synchronously close admission on shutdown. */
 export function createModuleLifecycleQueue() {
   let tail: Promise<unknown> = Promise.resolve();
-  return <T>(operation: () => Promise<T>): Promise<T> => {
+  let sealed = false;
+  const enqueue = <T>(operation: () => Promise<T>): Promise<T> => {
+    if (sealed) return Promise.reject(Object.assign(new Error("MODULE_LIFECYCLE_STOPPING"), { code: "MODULE_LIFECYCLE_STOPPING" }));
     const current = tail.then(operation);
     tail = current.catch(() => undefined);
     return current;
   };
+  return Object.assign(enqueue, {
+    seal(): Promise<void> {
+      sealed = true;
+      return tail.then(() => undefined);
+    },
+  });
 }

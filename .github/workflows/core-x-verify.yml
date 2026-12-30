@@ -10,6 +10,12 @@ defaults:
   run:
     shell: bash
 
+env:
+  SCARF_ANALYTICS: "false"
+  DO_NOT_TRACK: "1"
+  CHECKPOINT_DISABLE: "1"
+  PRISMA_HIDE_UPDATE_MESSAGE: "1"
+
 jobs:
   verify:
     name: Bau, Typen, Unit-, Frontend- und PostgreSQL-Prüfung
@@ -44,24 +50,35 @@ jobs:
             docs/verification/type-audit.json
 
       - name: Abhängigkeiten aus dem Lockfile installieren
-        run: npm ci --no-audit --no-fund 2>&1 | tee ci-output/logs/npm-ci.log
+        run: npm ci --ignore-scripts --no-audit --no-fund 2>&1 | tee ci-output/logs/npm-ci.log
 
-      - name: Alle fünf aktiven Workspaces bauen
+      - name: Gepinnte native Add-on-Isolation mit ABI4-Enforce vorbereiten
+        run: bash .github/scripts/setup-addon-isolation-host.sh
+
+      - name: Portable Docker-Isolationsverträge prüfen
+        run: node --test .github/scripts/addon-deployment.test.mjs
+
+      - name: Alle aktiven Workspaces bauen
         run: npm run build 2>&1 | tee ci-output/logs/build.log
 
       - name: Workspace- und Testtypen prüfen
         run: npm run typecheck:workspaces 2>&1 | tee ci-output/logs/typecheck.log
 
       - name: Unit-, Frontend- und Mirror-Journal-Tests ausführen
-        run: npm test 2>&1 | tee ci-output/logs/unit-frontend-mirror.log
+        run: aa-exec -p bonni-core-addons-v1 -- npm test 2>&1 | tee ci-output/logs/unit-frontend-mirror.log
 
-      - name: Veröffentlichte Schnittstellen und unabhängige Module prüfen
-        run: npm run test:compatibility 2>&1 | tee ci-output/logs/interface-module-compatibility.log
+      - name: Bisherige öffentliche Schnittstellen und unabhängige Verbraucher prüfen
+        run: npm run test:compatibility 2>&1 | tee ci-output/logs/public-compatibility.log
 
       - name: Vollständige HTTP- und PostgreSQL-Integration prüfen
         # The existing suite provisions and removes its own local database.
         # It never uses a production database or production signing key.
-        run: npm run test:integration 2>&1 | tee ci-output/logs/postgresql-integration.log
+        run: aa-exec -p bonni-core-addons-v1 -- npm run test:integration 2>&1 | tee ci-output/logs/postgresql-integration.log
+
+      - name: Tatsächliche native Linux-Isolation und geschützte Runtime-Probe prüfen
+        run: |
+          aa-exec -p bonni-core-addons-v1 -- npm run test:addons:isolation
+          aa-exec -p bonni-core-addons-v1 -- node tools/test-with-integrity.ts addon-probe
 
       - name: Quellinventar und Typabdeckung prüfen
         run: |

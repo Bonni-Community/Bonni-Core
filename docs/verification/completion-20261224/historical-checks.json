@@ -1,0 +1,14 @@
+[
+  {
+    "script": "verify:baseline",
+    "exitCode": 1,
+    "log": "completion-verify-baseline.log",
+    "status": "blocked-by-missing-historical-git-object"
+  },
+  {
+    "script": "sync:check",
+    "exitCode": 1,
+    "log": "completion-sync-check.log",
+    "status": "blocked-by-missing-historical-git-object"
+  }
+]

@@ -1,0 +1,102 @@
+{
+  "schema": "bonni.core-weiterbau/v1",
+  "date": "2026-12-25",
+  "basis": "80aa9f45ef89979576ce593152bcf9a03921d984",
+  "productName": "Bonni Core",
+  "productionDataAccessed": false,
+  "bauplanComplete": false,
+  "releaseReady": false,
+  "published": false,
+  "productionSigned": false,
+  "installed": false,
+  "core": {
+    "build": true,
+    "typecheck": true,
+    "unit": {
+      "tests": 556,
+      "pass": 555,
+      "fail": 0,
+      "skip": 1
+    },
+    "mirrorTests": 15,
+    "frontendTests": 337,
+    "authAclTests": 16,
+    "integration": {
+      "passed": true,
+      "backendTests": 70,
+      "httpAndBrowserChecks": 131,
+      "rightsChecks": 65,
+      "emergencyChecks": 13,
+      "opsMigrations": true
+    },
+    "finance": {
+      "migrationTests": 12,
+      "upgradeTests": 27
+    },
+    "nativeInventory": {
+      "sourceFiles": 514,
+      "adapterFiles": 58,
+      "adapterDeclarations": 347,
+      "nativeDeclarations": 54,
+      "runtimeEndpointParityNotImplied": true
+    },
+    "typed": {
+      "coverageComplete": true,
+      "fullyTyped": false,
+      "explicitAny": 570
+    },
+    "port": {
+      "sourceFiles": 451,
+      "originalResources": 1237
+    }
+  },
+  "preservation": {
+    "basis": "80aa9f45ef89979576ce593152bcf9a03921d984",
+    "frontendTrackedFiles": 418,
+    "frontendByteIdentical": true,
+    "referenceFiles": 1727,
+    "referenceByteIdentical": true,
+    "prismaAndLockfileUnchanged": true,
+    "historicalGates": [
+      {
+        "name": "baseline",
+        "exitCode": 1,
+        "passed": false
+      },
+      {
+        "name": "sync",
+        "exitCode": 1,
+        "passed": false
+      }
+    ],
+    "gatesUnmodified": true,
+    "verifiedOn": "2026-12-25"
+  },
+  "emergencyScope": {
+    "backendReachable": true,
+    "newInteractiveAdministratorLogin": true,
+    "existingMfaRequired": true,
+    "unchangedBrowserLoginAndControlCenter": true,
+    "authoritativeCoreAuthWriterOnly": true,
+    "businessWritesBlocked": true,
+    "genericReadSideEffectsBlocked": true,
+    "programRollback": "existing Local-Source supervisor only; receiver, backup and CAS proofs required",
+    "databaseRestoreEnabled": false,
+    "dockerProgramRollbackEnabled": false,
+    "offlineNewLogin": false
+  },
+  "companionRepositories": {
+    "changedThisRound": false,
+    "newBuildsOrTestsClaimed": false
+  },
+  "limitations": [
+    "Full data restore/clone/cutover completion including separate app databases and durable idempotent generation rotation remains open; Stueberl V2 remains disabled.",
+    "The remaining 347 adapter declarations are static inventory, not completed native migration.",
+    "General external-addon process/OS isolation and verified runtime payload provenance remain open; entry containment alone does not provide either.",
+    "Linux/Docker/Caddy/Control Plane/Agent operational acceptance has not been performed.",
+    "Historical baseline and sync gates remain failing because required older Git objects are absent; reference content itself is byte-identical.",
+    "The existing Core AF_UNIX callback acceptance test is skipped by executor restrictions; no skip was added for this work.",
+    "An earlier targeted ACL run ended with one unexplained test-file teardown failure after green individual cases; its log is retained, strict cleanup and trace/final runs passed without suppressing exit codes.",
+    "No live installation, production signing, push or release publication was performed."
+  ]
+}

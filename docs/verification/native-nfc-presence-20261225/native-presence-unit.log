@@ -1,0 +1,19 @@
+✔ all six management leaves use injected domain singletons and unchanged response envelopes (1821.685635ms)
+✔ code-based marking preserves resolved Core actor and delegates identification before the same mark service (91.842476ms)
+✔ payload strictness, XOR and numeric settings/CAS boundaries retain PRESENCE_PAYLOAD_INVALID (193.336025ms)
+✔ session/manager/admin ingress wins before validation and no request field creates authority (118.763893ms)
+✔ local plural/nested aliases, case, trailing slash and HEAD keep the listener contract (175.650329ms)
+✔ emergency POST denial precedes authentication, validation and domain work while GET stays available (148.298824ms)
+2026-12-25T06:26:26.176Z ERROR [Ausgabe ausgelassen] {"service":"backend","code":"CORE_ERROR","errorName":"Error","stack":" at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]","error":{"name":"Error","message":"[Ausgabe ausgelassen]","stack":" at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]"},"errorId":"50c18250-479a-43b5-bf46-c5976c2cacc9","runtime":{"schema":"bonni.diagnostic-context/v1","sessionId":"674e7073-083a-46c1-a454-c1c04772a3e5","startedAt":"2026-12-25T06:26:22.954Z","coreVersion":"0.1.23","publishedFrontendVersion":"0.1.23","node":"v24.24.0","platform":"linux","architecture":"x64","pid":12,"slotRole":null,"modules":[]}}
+2026-12-25T06:26:26.223Z ERROR [Ausgabe ausgelassen] {"service":"backend","code":"CORE_ERROR","errorName":"Error","stack":" at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]","error":{"name":"Error","message":"[Ausgabe ausgelassen]","stack":" at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]"},"errorId":"75399e4e-ed39-469a-8ce4-82455ca35228","runtime":{"schema":"bonni.diagnostic-context/v1","sessionId":"674e7073-083a-46c1-a454-c1c04772a3e5","startedAt":"2026-12-25T06:26:22.954Z","coreVersion":"0.1.23","publishedFrontendVersion":"0.1.23","node":"v24.24.0","platform":"linux","architecture":"x64","pid":12,"slotRole":null,"modules":[]}}
+✔ typed conflicts, unknown errors and response private fields keep safe old error envelopes (162.739652ms)
+✔ external bridge delegates scoped Bearer and IP without a Core session and preserves GET/HEAD leaves (99.891222ms)
+✔ bridge unknown suffixes and non-GET operations retain read-only fallback before tokens (128.669809ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7133.093534

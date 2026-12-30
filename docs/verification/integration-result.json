@@ -1,8 +1,11 @@
 {
   "database": "disposable-local-postgresql",
   "bootstrap": true,
+  "opsMigrations": true,
+  "addonIsolation": true,
   "backendRegressions": true,
   "fullCoreHttp": true,
   "rightsAndIntegrations": true,
+  "emergencyAdministration": true,
   "productionDataAccessed": false
 }

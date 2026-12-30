@@ -31,7 +31,7 @@ export function compareVersions(a,b) {
   for(let i=0;i<aa.length;i++) if(aa[i]!==bb[i])return aa[i]>bb[i]?1:-1;
   return 0;
 }
-// Core-x has no app revision suffix. Preserve its separate grammar.
+// Core-x uses a deliberate line/development suffix; package versions keep their legacy grammar.
 export function coreVersionParts(value) {
   const match=/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)-x-DEV([1-9]\d*)$/.exec(value||'');
   if(!match)return legacyVersionParts(value);
@@ -53,13 +53,16 @@ export async function plainDirectory(root) {
 }
 export async function readFile(file,limit=8*1024*1024) {
   const {constants}=await import('node:fs');
-  const handle=await fs.open(file,constants.O_RDONLY|(constants.O_NOFOLLOW||0));
+  const handle=await fs.open(file,constants.O_RDONLY|(constants.O_NOFOLLOW||0)|(constants.O_NONBLOCK||0));
   try {
     const a=await handle.stat(),named=await fs.lstat(file);
     if(!a.isFile()||named.isSymbolicLink()||a.nlink!==1||a.size>limit||a.ino!==named.ino||a.dev!==named.dev)fail('APP_FILE_UNSAFE');
-    const bytes=await handle.readFile();const b=await handle.stat();
-    if(bytes.length>limit||b.size!==a.size||b.mtimeMs!==a.mtimeMs||b.ctimeMs!==a.ctimeMs)fail('APP_FILE_CHANGED');
-    return bytes;
+    // Bound allocation even if a mutable package grows after fstat.
+    const bytes=Buffer.alloc(a.size+1);let length=0;
+    while(length<bytes.length){const part=await handle.read(bytes,length,bytes.length-length,length);if(!part.bytesRead)break;length+=part.bytesRead;}
+    const b=await handle.stat();
+    if(length!==a.size||length>limit||b.size!==a.size||b.mtimeMs!==a.mtimeMs||b.ctimeMs!==a.ctimeMs)fail('APP_FILE_CHANGED');
+    return bytes.subarray(0,length);
   } finally {await handle.close();}
 }
 export async function inventory(root) {
@@ -100,8 +103,23 @@ export async function verifyApp({root,trustedKeys,coreVersion,lastSequence=0}) {
   }));
   const envelopes=present.filter(Boolean);if(envelopes.length!==1)fail('APP_MANIFEST_INVALID');
   const moduleKind=envelopes[0]==='ADDON-RELEASE.json'?'addon':'app';
+  const addon=moduleKind==='addon';
+  const manifest=JSON.parse(await readFile(path.join(root,envelopes[0])));
+  if(manifest?.signed?.schema!==(addon?'bonni.standalone-addon/v1':'bonni.standalone-app/v1')||typeof manifest.signed.directory!=='string')fail('APP_MANIFEST_INVALID');
+  const checked=await verifyInstalledApp({packageManifest:manifest,appRoot:path.join(root,'PAYLOAD',addon?'ADDON':'APP',manifest.signed.directory),trustedKeys,coreVersion,lastSequence});
+  if(checked.moduleKind!==moduleKind)fail('APP_MANIFEST_INVALID');
+  const all=await inventory(root);
+  const expected=[envelopes[0],...checked.manifest.files.map(f=>'PAYLOAD/'+(addon?'ADDON':'APP')+'/'+checked.manifest.directory+'/'+f.path)].sort();
+  if(canonical(all.files.map(f=>f.path).sort())!==canonical(expected))fail('APP_UNEXPECTED_FILE');
+  return checked;
+}
+
+/** The original signed envelope remains outside the installed payload. This
+ * verifier authenticates it and binds every live file without importing code. */
+export async function verifyInstalledApp({packageManifest,appRoot,trustedKeys,coreVersion,lastSequence=0}) {
+  const manifest=packageManifest,s=manifest?.signed;
+  const moduleKind=s?.schema==='bonni.standalone-addon/v1'?'addon':'app';
   const addon=moduleKind==='addon',idField=addon?'addonId':'appId',scopePrefix=addon?'ADDON:':'APP:';
-  const manifest=JSON.parse(await readFile(path.join(root,envelopes[0]))),s=manifest?.signed;
   const signedKeys=['channel','createdAt','directory','files','minimumCoreVersion','releaseNotes','releaseSequence','schema','treeSha256','version',idField].sort().join(',');
   if(!s||Object.keys(manifest).sort().join(',')!=='signatures,signed'
     ||Object.keys(s).sort().join(',')!==signedKeys
@@ -124,10 +142,8 @@ export async function verifyApp({root,trustedKeys,coreVersion,lastSequence=0}) {
   if(remaining.size)fail('APP_SIGNATURE_INVALID');
   if(s.releaseSequence<=lastSequence)fail('APP_RELEASE_REPLAY');
   if(coreVersion&&compareCoreVersions(coreVersion,s.minimumCoreVersion)<0)fail('APP_CORE_TOO_OLD');
-  const payloadType=addon?'ADDON':'APP',appRoot=path.join(root,'PAYLOAD',payloadType,s.directory),tree=await inventory(appRoot),all=await inventory(root);
+  const tree=await inventory(appRoot);
   if(tree.treeSha256!==s.treeSha256||canonical(tree.files)!==canonical(s.files))fail('APP_PAYLOAD_CHANGED');
-  const expected=[envelopes[0],...tree.files.map(f=>'PAYLOAD/'+payloadType+'/'+s.directory+'/'+f.path)].sort();
-  if(canonical(all.files.map(f=>f.path).sort())!==canonical(expected))fail('APP_UNEXPECTED_FILE');
   const pkg=JSON.parse(await readFile(path.join(appRoot,'package.json')));
   if(pkg.version!==s.version)fail('APP_VERSION_MISMATCH');
   const moduleKey=(addon?'addon.':'app.')+s.directory;

@@ -1,0 +1,25 @@
+{
+  "schema": "bonni.core-x-emergency-reader-acl/v1",
+  "ok": true,
+  "postgresMajors": [
+    16,
+    18
+  ],
+  "actualPostgreSQL": true,
+  "actualDockerDaemon": false,
+  "sourceComponents": {
+    "apps/backend/scripts/runtime/core-x-emergency-lib.mjs": "04526797440c5449e1b3e9c44b5620909c178c6a05adac01d99fb3829b0fbcde"
+  },
+  "checks": [
+    "reader-login",
+    "persistent-dml-denied-after-disabling-readonly-GUC",
+    "ddl-denied",
+    "foreign-schema-denied",
+    "security-definer-denied",
+    "column-grant-option-rejected",
+    "schema-grant-option-rejected",
+    "business-data-unchanged"
+  ],
+  "productionDataAccessed": false,
+  "published": false
+}

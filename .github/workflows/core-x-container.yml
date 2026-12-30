@@ -59,7 +59,7 @@ jobs:
 
   source_draft:
     name: Geprüften neuen Versionsentwurf sichern
-    needs: [plan, verify]
+    needs: [plan, verify, source_draft]
     if: needs.plan.outputs.phase == 'prepare'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -86,7 +86,7 @@ jobs:
 
   prepare:
     name: Finale Linux-x64-/Node-24-Runtime zum vorhandenen Schlüssel vorbereiten
-    needs: [plan, verify, source_draft]
+    needs: [plan, verify]
     if: needs.plan.outputs.phase == 'prepare'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -204,6 +204,10 @@ jobs:
             --tag bonni-core:0.1.24-amd64 ci-core/signed-context/
           docker run --rm --network none --read-only --entrypoint node \
             bonni-core:0.1.24-amd64 tools/core-integrity.ts verify
+      - name: ABI4-AppArmor und gepinnte native Isolation vorbereiten
+        run: bash .github/scripts/setup-addon-isolation-host.sh
+      - name: Tatsächliche Docker-Isolation vor Registryaktionen prüfen
+        run: sudo --preserve-env=DOCKER_CONTEXT,DOCKER_HOST bash deploy/core-x/addon-isolation/host-policy.sh check bonni-core:0.1.24-amd64 4 > ci-core/addon-host-policy.json
       - name: Signierten Container mit Datenbank, Proxy, Anmeldung und Neustart prüfen
         env:
           DATABASE_IMAGE: ${{ steps.prepared.outputs.database_image }}
@@ -211,7 +215,7 @@ jobs:
         run: |
           docker pull --platform=linux/amd64 "$DATABASE_IMAGE"
           docker pull --platform=linux/amd64 "$PROXY_IMAGE"
-          bash deploy/core-x/smoke.sh bonni-core:0.1.24-amd64 "$DATABASE_IMAGE" "$PROXY_IMAGE" "${{ steps.loaded.outputs.unsigned_image }}"
+          sudo --preserve-env=DOCKER_CONTEXT,DOCKER_HOST env BONNI_ADDON_ISOLATION_ABI=4 bash deploy/core-x/smoke.sh bonni-core:0.1.24-amd64 "$DATABASE_IMAGE" "$PROXY_IMAGE" "${{ steps.loaded.outputs.unsigned_image }}"
       - name: Container veröffentlichen und installierbares Paket vorbereiten
         env:
           GH_TOKEN: ${{ github.token }}

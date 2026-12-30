@@ -1,0 +1,34 @@
+{
+  "schema": "bonni.native-preservation/v1",
+  "baseCommit": "ea24cd39a987d8dfb759d179c446a9f8f19ecdd1",
+  "originalCheckpointCommit": "097b85d44ff14becb792b4addf5edc69eddb9c30",
+  "baseTree": "20c56e423b995506125a9f6b8232fc653e6a2041",
+  "scope": "Tracked original files and nonignored additions; generated ignored build output excluded",
+  "groups": {
+    "frontend": {
+      "files": 418,
+      "byteIdentical": true,
+      "manifestSha256": "a40fa007fe5b0b992c8dd7a3970f4eaaf5b0fd569a8b4dee98d2c6db5ae4ab36"
+    },
+    "originalReference": {
+      "files": 1727,
+      "byteIdentical": true,
+      "manifestSha256": "47b4788cc9ae7c80411a033960dc4f540a00beb0b1dc69cfc079ab5f6e370d42"
+    },
+    "databaseSchema": {
+      "files": 31,
+      "byteIdentical": true,
+      "manifestSha256": "49ceba2e20eddb999fed13c8b1bed10b857cdd8284777934e67c4cde89aeebc3"
+    },
+    "dependencyLock": {
+      "files": 1,
+      "byteIdentical": true,
+      "manifestSha256": "6844cc23e85f0687d936521efe41042854d43a173d500095fed7f617bed1034f"
+    },
+    "domainServices": {
+      "files": 2,
+      "byteIdentical": true,
+      "manifestSha256": "a4b67bb95b53d5195f201f04f0cf029b065bde32b98e194fcc6033d2f71d6429"
+    }
+  }
+}

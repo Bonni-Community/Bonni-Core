@@ -1,7 +1,9 @@
+import { assertNativeCaptureOperationSafe } from './native-capture-operation-gate.mjs';
 import crypto from "node:crypto";
 import { createReadStream } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
+import {validateCutoverCohort} from './cutover-cohort-contract.mjs';
 
 export const CUTOVER_SNAPSHOT_SCHEMA_VERSION = 1;
 
@@ -123,14 +125,14 @@ export async function inventoryTree(root, current = root) {
   const children = await fs.readdir(currentResolved);
   children.sort(compareText);
   for (const child of children) entries.push(...await inventoryTree(rootResolved, path.join(currentResolved, child)));
-  return entries;
+  return entries.sort((a,b)=>compareText(a.path,b.path));
 }
 
 function normalizeManifest(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Snapshot-Manifest fehlt.");
   const allowed = [
     "schemaVersion", "id", "requestId", "workflowId", "backupId", "currentVersion",
-    "status", "createdAt", "files",
+    "status", "createdAt", "files", "cohort", "restoreTopology", "capture",
   ];
   const unknown = Object.keys(input).filter((key) => !allowed.includes(key));
   if (unknown.length) throw new Error(`Snapshot-Manifest enthält unbekannte Felder: ${unknown.join(", ")}`);
@@ -178,6 +180,7 @@ function normalizeManifest(input) {
   }
   const sorted = [...files].sort((left, right) => compareText(left.path, right.path));
   if (files.some((entry, index) => entry.path !== sorted[index].path)) throw new Error("Snapshot-Inventar ist nicht kanonisch sortiert.");
+  validateCutoverCohort(input);
   return {
     schemaVersion: CUTOVER_SNAPSHOT_SCHEMA_VERSION,
     id,
@@ -188,6 +191,7 @@ function normalizeManifest(input) {
     status: "completed",
     createdAt: new Date(input.createdAt).toISOString(),
     files,
+    ...(input.cohort?{cohort:input.cohort,restoreTopology:input.restoreTopology,capture:input.capture}:{}),
   };
 }
 
@@ -241,6 +245,8 @@ async function writeJsonAtomic(file, value) {
 }
 
 export async function createCutoverSnapshot(options) {
+  assertNativeCaptureOperationSafe("cutover-snapshot");
+  assertNativeCaptureOperationSafe("cutover-snapshot-source", { storageRoot: options.sourceStorage });
   const base = assertSafeRoot(options.snapshotBase, "Snapshot-Basis");
   const finalRoot = snapshotDirectory(base, options.snapshotId);
   await fs.mkdir(base, { recursive: true, mode: 0o700 });
@@ -321,6 +327,8 @@ async function verifyRestoredRoot(snapshotRoot, targetRoot, snapshotPrefix) {
 }
 
 export async function restoreCutoverSnapshot(options) {
+  assertNativeCaptureOperationSafe("cutover-restore");
+  assertNativeCaptureOperationSafe("cutover-restore-target", { storageRoot: options.targetStorage });
   const verified = await verifyCutoverSnapshot(options);
   await options.validateDatabaseDump?.(verified.databaseDumpPath);
   await options.restoreDatabase(verified.databaseDumpPath);

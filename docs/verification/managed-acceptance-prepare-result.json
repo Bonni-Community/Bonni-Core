@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "major": 16,
+      "version": "0.1.24",
+      "legalPayloadVerified": true,
+      "failedPoisonOnlyInFailedOverlay": false
+    },
+    {
+      "major": 18,
+      "version": "0.1.25",
+      "legalPayloadVerified": true,
+      "failedPoisonOnlyInFailedOverlay": true
+    }
+  ]
+}

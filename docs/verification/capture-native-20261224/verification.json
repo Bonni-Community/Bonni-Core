@@ -1,0 +1,49 @@
+{
+  "schema": "bonni.local-verification/v1",
+  "baseline": {
+    "branch": "x",
+    "commit": "a08607c71f607a81c3822acc9c98735e7a3fbfd3",
+    "tree": "df19b48a6887f4b39cab3b30f97d2e58ba09a3e9"
+  },
+  "localWorkBranch": "work/capture-native-authority",
+  "published": false,
+  "frontendSourceChanged": false,
+  "typescriptReferenceChanged": false,
+  "checks": {
+    "backendBuild": {
+      "command": "npm run build:backend",
+      "status": "passed",
+      "log": "core-backend-build.log"
+    },
+    "testTypecheck": {
+      "command": "npx tsc -p tsconfig.tests.json --pretty false",
+      "status": "passed",
+      "log": "core-tests-typecheck.log"
+    },
+    "targeted": {
+      "status": "passed-with-explicit-platform-skip",
+      "tests": 53,
+      "pass": 52,
+      "fail": 0,
+      "skipped": 1,
+      "log": "core-targeted.log",
+      "includesRealPostgresCoreJWTSessionAndRoleRevocation": true,
+      "includesExistingLoaderAndModuleServiceRegressionTests": true
+    },
+    "earlierDebugRun": {
+      "tests": 49,
+      "pass": 44,
+      "fail": 4,
+      "skipped": 1,
+      "reason": "Isolated loader harness needed real new policy binding; one assert.rejects message was ambiguous. Behavior assertions retained.",
+      "log": "core-targeted-before-test-fixture-update.log"
+    }
+  },
+  "openGates": [
+    "Native Capture lifecycle workflow approvals/retention",
+    "Actual Core-Agent external writer drain/snapshot/restore/resume",
+    "Native mirrored/redundant route activation",
+    "Linux AF_UNIX listener/restart/ownership and actual Core-Host acceptance"
+  ],
+  "normalRouteOnly": true
+}

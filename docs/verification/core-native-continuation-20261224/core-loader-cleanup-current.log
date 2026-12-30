@@ -1,0 +1,11 @@
+✔ failed module registration waits for pending PDF disposal and revokes other staged ports (333.541468ms)
+✔ failed PDF disposal is consumed by the registration error path without losing the original failure (74.988424ms)
+✔ PDF initialization failure still disposes every previously staged Core port (112.162756ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1891.600129

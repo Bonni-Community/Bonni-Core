@@ -1,0 +1,21 @@
+✔ parent policy requires exact profile, UID/GID, every capability set and enforced kernel policy (2.584393ms)
+✔ docker opt-in never treats arbitrary values as native mode (0.557349ms)
+✔ backend denial inventory equals the generated Docker parent profile inventory (2.833899ms)
+✔ CPU thermal-denial paths include only exact numeric CPU directories (0.326743ms)
+✔ lifecycle seal closes admission synchronously and drains previously queued operations after rejection (2.681591ms)
+✔ once cleanup revokes synchronously, shares the barrier under reentrancy, and retains rejection (0.384589ms)
+✔ runtime stop immediately invalidates admitted loads and waits for unpublished cleanup (3.636139ms)
+✔ failed drain reports error and never records unloaded (1.130484ms)
+✔ failed FirstParty cleanup fences retry before and after a deactivation barrier (1.2678ms)
+✔ supervisor shutdown seals admission synchronously and retains images until runtime and Prisma drain (2.62886ms)
+✔ unconfirmed runtime drain blocks Prisma, image deletion and supervisor acknowledgement (1.066917ms)
+✔ route removal retains an unconfirmed cleanup and retries it before admitting replacement (1.358197ms)
+✔ failed unpublished cleanup remains fenced after an activation failure (0.734837ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1089.154753

@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import { authConfig } from "../../../core/config/auth.config.js";
-import { assertExpiringJwt, tokenIdentityText, verifyBoundedJwt } from "./jwt-policy.js";
+import { assertExpiringJwt, authenticationTokenSigningSecret, EMERGENCY_ADMIN_TOKEN_AUDIENCE, tokenIdentityText, verifyBoundedJwt } from "./jwt-policy.js";
+import { isEmergencyAdministration } from "../emergency-admin/emergency-auth-context.js";
 
 export type AccessTokenPayload = {
   accountId: string;
@@ -10,9 +11,10 @@ export type AccessTokenPayload = {
 };
 
 export function signAccessToken(payload: AccessTokenPayload): string {
-  return jwt.sign(payload, authConfig.jwtSecret, {
+  return jwt.sign(payload, authenticationTokenSigningSecret(authConfig.jwtSecret), {
     algorithm: "HS256",
-    expiresIn: "15m"
+    expiresIn: "15m",
+    ...(isEmergencyAdministration() ? { audience: EMERGENCY_ADMIN_TOKEN_AUDIENCE } : {}),
   });
 }
 

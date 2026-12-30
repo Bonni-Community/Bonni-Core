@@ -4,10 +4,12 @@
   "changedDistBlocked": true,
   "testEnvironmentBlocked": true,
   "restored": true,
+  "managedComposeTamperBlocked": true,
+  "restoredManagedCompose": true,
   "unsignedPendingBlocked": true,
   "restoredAfterUnsigned": true,
   "disposableRuntime": true,
   "productionKeyUsed": false,
   "originalRuntimeModified": false,
-  "publicKeyFingerprint": "e098527d048a8ec46bba19707534bbe6830d4136c9d51a016f1e75927a26304e"
+  "publicKeyFingerprint": "c2efe0654865cbdbe19f6d4e3dff3f7b52414a1a6bb817e6e0bd36065f2c03c3"
 }

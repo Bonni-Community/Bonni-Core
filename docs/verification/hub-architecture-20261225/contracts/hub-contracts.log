@@ -1,0 +1,23 @@
+✔ versioned package retains every provider protocol operation (7.280927ms)
+✔ input preserves identity, whitespace, UUID casing and decimal spelling for domain idempotency (5.558728ms)
+✔ input rejects forged authority, floats and out-of-range quantities or revisions (8.626688ms)
+✔ unknown and inherited operation names cannot reach a provider operation (0.274648ms)
+✔ SDK validates before invoking a capability and preserves receiver and Core-owned extensions (2.15722ms)
+✔ SDK preserves underlying denial without retries, new authority, or invented credentials (1.644377ms)
+✔ malformed provider output fails closed while valid response extensions remain untouched (4.994861ms)
+✔ output contracts admit zero stock, node references and large aggregates without float conversion (5.095351ms)
+✔ subscription wrapping preserves notification extensions and exact revocation capability (4.026499ms)
+✔ OpenAPI contains Zod module-port components, no invented HTTP paths or Core context schemas (87.954594ms)
+✔ read-only subsets remain read-only and do not gain absent operations or subscriptions (3.165271ms)
+✔ legacy inventory subsets need no newer manage, broker or subscription capabilities (4.339453ms)
+✔ existing quantity, tree-reference and inventory-timestamp failure codes remain stable (1.721071ms)
+✔ exported JSON Schema and Zod both preserve uppercase UUID compatibility without regex flags (54.774903ms)
+✔ claim zero and malformed asset metadata retain their existing distinct error families (1.887972ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 816.153846

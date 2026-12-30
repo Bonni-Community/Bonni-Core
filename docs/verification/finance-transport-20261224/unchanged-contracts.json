@@ -1,0 +1,25 @@
+{
+  "baseline": "df884a6a60a5e1306d978ea3995bd353d52c15ec",
+  "checks": {
+    "apps/frontend": {
+      "files": 414,
+      "byteIdentical": true,
+      "changedFiles": []
+    },
+    "migration/typescript": {
+      "files": 1727,
+      "byteIdentical": true,
+      "changedFiles": []
+    },
+    "packages/contracts": {
+      "files": 6,
+      "byteIdentical": true,
+      "changedFiles": []
+    },
+    "packages/sdk": {
+      "files": 4,
+      "byteIdentical": true,
+      "changedFiles": []
+    }
+  }
+}

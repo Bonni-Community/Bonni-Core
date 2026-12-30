@@ -1,0 +1,91 @@
+{
+  "schema": "bonni.hub-final-interop-binding/v1",
+  "result": {
+    "file": "hub/verification/core-postgres-result.json",
+    "sha256": "a4785e5c595e2286091b6f61c4a4377ea294986674f450c2cd2a2fbcf6503015"
+  },
+  "log": {
+    "file": "verification/hub-consumers/core-postgres.log",
+    "sha256": "d439bd1e9b77e2e12e9789cd1bb19e432047ff61c46d4f4ff3d775a497f3dda8"
+  },
+  "vendorReceipt": {
+    "file": "verification/hub-core-vendor-receipt.json",
+    "sha256": "b6ef1c3790409a08a89872b1dfe68e1f60070214c5dc2a7cf06ec8b3658c12d4"
+  },
+  "verifiedVendors": [
+    {
+      "file": "hub/vendor/bonni-hub-contracts-0.1.0-b7169b13e7de.tgz",
+      "sha256": "b7169b13e7de5afbecac6c1659579f8174197e17a3c1857d9de4fff89e340ddb"
+    },
+    {
+      "file": "hub/vendor/bonni-core-contracts-0.1.23-861da682a4bb.tgz",
+      "sha256": "861da682a4bb47d095f57bec0a1faee23394addcb8bfebaa151f5a32c33adeab"
+    },
+    {
+      "file": "hub/vendor/bonni-sdk-0.1.23-596ed55cd124.tgz",
+      "sha256": "596ed55cd1243505eb5fe235f769b7e34d05876fc67d46df509d7a88b152c421"
+    },
+    {
+      "file": "bonni-core/vendor/hub/bonni-hub-contracts-0.1.0-b7169b13e7de.tgz",
+      "sha256": "b7169b13e7de5afbecac6c1659579f8174197e17a3c1857d9de4fff89e340ddb"
+    }
+  ],
+  "runtimeFilesAfterSuccessfulRun": [
+    {
+      "file": "hub/backend/dist/registerModule.js",
+      "sha256": "68967b5c21685b07acaeec2092e40d36c2fb1970c370729ae29c4091525ac425"
+    },
+    {
+      "file": "hub/backend/dist/application/hub.service.js",
+      "sha256": "693dfeeeab5a7f720ebedb896a2f79c5f80d7328d4e41f933bef71df02ab30a2"
+    },
+    {
+      "file": "hub/backend/dist/infrastructure/core-ports.js",
+      "sha256": "8c9b09e9b229b7d1bd876695bdc64eeefdc78e136e0f831fa281bd7e521d4ffe"
+    },
+    {
+      "file": "hub/contracts/index.js",
+      "sha256": "31db0245124983f93c22ffc7f69011e2e43ade5cce536191cdd7e0f702b205fd"
+    },
+    {
+      "file": "hub/contracts/port-client.js",
+      "sha256": "26312892d2088981e2f91217d973a207bd5cd1ee4ba397f3fbe3a46caa496d9f"
+    },
+    {
+      "file": "hub/contracts/schemas.js",
+      "sha256": "4f248b9279fcb93d1a2fd7df95e8c4085fa64a41442b5f2459a4310d5de3d569"
+    },
+    {
+      "file": "hub/tests/integration/core-postgres.mjs",
+      "sha256": "fc3992e34f6c06d0e5e10071b4f78d072178be18e3940c6ad1617f535cad54f1"
+    },
+    {
+      "file": "hub/tests/integration/core-harness.mjs",
+      "sha256": "1bba13e647b1aceab7d8a0bbd965aecaed4b2e434af9ffc176bff7dd9d61cbfb"
+    },
+    {
+      "file": "bonni-core/apps/backend/src/core/hub/hub-products-registry.ts",
+      "sha256": "6812b1ab80dd01995df90c5aa5d8c1d3b42f59f240a6d71713f92f4d9bbcac9f"
+    },
+    {
+      "file": "bonni-core/apps/backend/src/core/hub/hub-tree-registry.ts",
+      "sha256": "a7f7bda8b0d565aaa37a5517ca7dff07954dfc096ee1b9b56f8a1e1b08ec4a6e"
+    },
+    {
+      "file": "bonni-core/apps/backend/src/core/hub/hub-inventory-registry.ts",
+      "sha256": "4d676fd20e30bfbc7ec576cb193439b2ad899a25d6d9938eeed271ddb0a9c6e4"
+    },
+    {
+      "file": "bonni-core/apps/backend/src/platform/module-manager/loader/module-database-runtime.ts",
+      "sha256": "11ec1fd246357dd5551fe96b23ca771e2d02ae032ee0c3e26b0c5bbc87313225"
+    },
+    {
+      "file": "bonni-core/apps/backend/src/platform/auth/request-identity/request-identity-context.ts",
+      "sha256": "7715bc35f82d3ba80310c59c1def79f5fd809d667f9385379e45c35bb873e941"
+    }
+  ],
+  "legacyBaselinePassed": true,
+  "additionalScenarios": 9,
+  "cleanupConfirmed": true,
+  "productionDataAccessed": false
+}

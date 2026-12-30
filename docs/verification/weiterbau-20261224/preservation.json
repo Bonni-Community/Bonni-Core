@@ -1,0 +1,22 @@
+{
+  "basis": "80aa9f45ef89979576ce593152bcf9a03921d984",
+  "frontendTrackedFiles": 418,
+  "frontendByteIdentical": true,
+  "referenceFiles": 1727,
+  "referenceByteIdentical": true,
+  "prismaAndLockfileUnchanged": true,
+  "historicalGates": [
+    {
+      "name": "baseline",
+      "exitCode": 1,
+      "passed": false
+    },
+    {
+      "name": "sync",
+      "exitCode": 1,
+      "passed": false
+    }
+  ],
+  "gatesUnmodified": true,
+  "verifiedOn": "2026-12-25"
+}

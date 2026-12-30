@@ -9,6 +9,7 @@ import pg from 'pg';
 
 import {createRuntimeProxy} from './proxy.mjs';
 import {unraidSetup, validAdminPassword} from './unraid-setup.mjs';
+import {provisionEmergencyAuthRole, validateEmergencyAuthTarget} from '../auth/emergency-auth-database.mjs';
 
 const data = '/bonni-data';
 const stateFile = path.join(data, 'installation.json');
@@ -190,6 +191,41 @@ async function prepareDatabase(state, server) {
   } finally {
     await connection.end();
   }
+}
+
+async function prepareEmergencyAuthentication(state, activeUrl, readOnlySystem) {
+  const filename = path.join(readOnlySystem, '.authentication-database-url');
+  const authoritative = new URL(activeUrl);
+  authoritative.searchParams.set('schema', 'core');
+  let handle;
+  try {
+    handle = await fs.open(filename, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o600);
+    const url = new URL(authoritative);
+    url.username = 'bonni_emergency_auth'; url.password = secret();
+    await handle.writeFile(url.toString() + '\n');
+    await handle.chown(emergencyUser.uid, emergencyUser.gid);
+    await handle.sync();
+  } catch (error) { if (error.code !== 'EEXIST') throw error; }
+  finally { await handle?.close(); }
+  handle = await fs.open(filename, constants.O_RDONLY | constants.O_NOFOLLOW);
+  let authenticationUrl;
+  try {
+    const stat = await handle.stat();
+    if (!stat.isFile() || stat.nlink !== 1 || stat.uid !== emergencyUser.uid || (stat.mode & 0o077) || stat.size > 8192) throw Error('UNRAID_EMERGENCY_AUTH_SECRET_UNSAFE');
+    authenticationUrl = (await handle.readFile('utf8')).trim();
+    const target = validateEmergencyAuthTarget(authoritative.toString(), authenticationUrl);
+    if (target.role !== 'bonni_emergency_auth') throw Error('UNRAID_EMERGENCY_AUTH_ROLE_UNSAFE');
+  } finally { await handle.close(); }
+  const client = new pg.Client({host: '127.0.0.1', port: databasePort, user: 'postgres', password: state.postgres,
+    database: 'bonni_core', connectionTimeoutMillis: 3000, statement_timeout: 5000});
+  await client.connect();
+  try { await provisionEmergencyAuthRole({client, authenticationUrl, authoritativeUrl: authoritative.toString()}); }
+  finally { await client.end(); }
+  // Detect a lost/replaced secret instead of rotating an existing password.
+  const probe = new pg.Client({connectionString: authenticationUrl, connectionTimeoutMillis: 3000});
+  try { await probe.connect(); await probe.query('SELECT 1'); }
+  finally { await probe.end(); }
+  return filename;
 }
 
 async function prepareUpdateStateRoot() {
@@ -403,11 +439,16 @@ async function main() {
   if (stopping.signal.aborted) return;
 
   setup?.setPhase('startup');
+  const emergencyAuthenticationFile = await prepareEmergencyAuthentication(state, activeUrl, readOnlySystem).catch(() => {
+    console.error('UNRAID_EMERGENCY_AUTH_DATABASE_UNAVAILABLE');
+    return '';
+  });
   const emergencyEnv = {
     ...applicationEnv(state, readOnlySystem, updateStateRoot),
     DATABASE_URL: emergencyUrl, PORT: String(emergencyPort), SYSTEM_SLOT_NAME: 'backend-emergency',
     SYSTEM_SLOT_ROLE: 'emergency', SYSTEM_RUNTIME_SOURCE: 'json',
     TIMECAPSULE_EMERGENCY_MODE: 'true', RUNCONTAINER_ROOT: path.join(runSystem, 'system'),
+    BONNI_EMERGENCY_AUTH_DATABASE_URL_FILE: emergencyAuthenticationFile,
   };
   const activeOptions = {user: activeUser, env: activeEnv};
   for (const script of [

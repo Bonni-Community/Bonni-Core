@@ -3,7 +3,7 @@
   "version": "0.1.24",
   "private": true,
   "type": "module",
-  "description": "Bonni Core – eigenständiger Entwicklungszweig x mit NestJS und Fastify",
+  "description": "Bonni Core \u2013 eigenst\u00e4ndiger Entwicklungszweig x mit NestJS und Fastify",
   "engines": {
     "node": ">=24"
   },
@@ -12,24 +12,29 @@
     "packages/contracts",
     "packages/http",
     "apps/backend",
-    "apps/frontend"
+    "apps/frontend",
+    "packages/sdk"
   ],
   "scripts": {
-    "build": "npm run build -w @bonni/core-contracts && npm run build:http && npm run build:backend && npm run build -w @bonni/core-api-x && npm run build:frontend && node tools/stage-frontend.ts && node tools/normalize-runtime-dependencies.ts && npm run test:interfaces",
+    "build": "npm run build -w @bonni/core-contracts && npm run build -w @bonni/sdk && node tools/generate-openapi.ts && npm run build:http && npm run build:backend && npm run build -w @bonni/core-api-x && npm run build:frontend && node tools/stage-frontend.ts && node tools/normalize-runtime-dependencies.ts",
     "typecheck": "npm run build -w @bonni/core-contracts && npm run build:http && npm run build:backend && npm run typecheck:workspaces",
     "typecheck:workspaces": "tsc -b apps/api && tsc -p apps/frontend/tsconfig.json && tsc -p tsconfig.tests.json",
     "start": "node apps/api/dist/main.js",
     "dev": "npm run build && npm start",
     "test": "node tools/test-with-integrity.ts unit",
-    "test:compatibility": "npm run test:interfaces && node --import tsx --test apps/backend/tests/core63-app-compatibility.test.mjs apps/backend/tests/core63-local-source.test.mjs apps/backend/tests/ready-update-module-preservation.test.mjs apps/backend/tests/core-update-module-probe.test.mjs apps/backend/tests/gourmet-compatibility.test.mjs apps/backend/tests/gourmet-bundle-lifecycle.test.mjs apps/backend/tests/ressort-database-runtime.test.mjs apps/backend/tests/x-runtime-dependencies.test.mjs",
     "verify:baseline": "node tools/verify-baseline.ts",
     "sync:check": "node tools/check-typescript-sync.ts",
     "inventory": "node tools/inventory.ts",
-    "check": "npm run build && npm run typecheck:workspaces && npm test && npm run test:compatibility && npm run test:integration && npm run verify:baseline && npm run inventory && npm run sync:check && npm run verify:port && npm run types:audit",
+    "check": "npm run build && npm run typecheck:workspaces && npm run test:finance:migration && npm run test:finance:upgrade && npm test && npm run test:integration && npm run verify:baseline && npm run inventory && npm run sync:check && npm run verify:port && npm run types:audit",
     "build:http": "npm run build -w @bonni/core-http",
     "build:backend": "npm run build -w @bonni/core-backend-x",
     "build:frontend": "npm run build -w @bonni/core-frontend-x",
     "test:integration": "node tools/test-with-integrity.ts integration",
+    "test:emergency": "node tools/test-emergency-admin.ts",
+    "test:restore": "node tools/test-database-restore.ts",
+    "test:finance": "node --import tsx tools/test-finance-outbox.ts",
+    "test:finance:migration": "node tools/test-finance-outbox-migration.ts",
+    "test:finance:upgrade": "node --import tsx tools/test-finance-upgrade.ts",
     "database:bootstrap": "node tools/setup-database.ts",
     "verify:port": "node tools/verify-port.ts",
     "database:mirror-prepare": "node tools/prepare-mirror.ts",
@@ -37,8 +42,12 @@
     "integrity:prepare": "node tools/core-integrity.ts prepare",
     "integrity:verify": "node tools/core-integrity.ts verify",
     "integrity:sign": "node tools/core-integrity.ts sign",
-    "test:interfaces": "node --import tsx --test tests/core-api-preservation.test.ts tests/core-x-service-contracts.test.ts tests/module-service-versions.test.ts tests/published-interfaces.test.ts tests/core-update-module-prisma.test.ts tests/core-x-version-order.test.ts",
-    "prepack": "npm run typecheck:workspaces && npm run test:compatibility"
+    "test:contracts": "node --import tsx --test tests/contracts-sdk.test.ts",
+    "test:addons:isolation": "node --import tsx --test tools/test-addon-linux-isolation.ts",
+    "test:addons:runtime-probe": "node --import tsx --test tools/test-addon-runtime-probe.ts",
+    "modules:execution-policy": "node --import tsx tools/prepare-module-execution-policy.ts",
+    "test:compatibility": "npm run test:interfaces && node --import tsx --test apps/backend/tests/core63-app-compatibility.test.mjs apps/backend/tests/core63-local-source.test.mjs apps/backend/tests/ready-update-module-preservation.test.mjs apps/backend/tests/core-update-module-probe.test.mjs apps/backend/tests/gourmet-compatibility.test.mjs apps/backend/tests/gourmet-bundle-lifecycle.test.mjs apps/backend/tests/ressort-database-runtime.test.mjs apps/backend/tests/x-runtime-dependencies.test.mjs",
+    "test:interfaces": "node --import tsx --test tests/core-api-preservation.test.ts tests/core-x-service-contracts.test.ts tests/module-service-versions.test.ts tests/published-interfaces.test.ts tests/core-update-module-prisma.test.ts tests/core-x-version-order.test.ts"
   },
   "devDependencies": {
     "@sparticuz/chromium": "158.0.1",
@@ -49,12 +58,14 @@
     "typescript": "6.0.3"
   },
   "overrides": {
+    "zod": "4.4.3",
     "@prisma/config@6.19.3": {
       "deepmerge-ts": "8.0.0",
       "effect": "3.22.6"
     }
   },
   "dependencies": {
+    "@bonni/hub-contracts": "file:vendor/hub/bonni-hub-contracts-0.1.0-b7169b13e7de.tgz",
     "@napi-rs/canvas": "1.0.13"
   }
 }

@@ -1,3 +1,5 @@
+import { connectBarOpenTabsRealtime } from './barOpenTabsRealtime.js';
+import { connectBarRealtime } from './barRealtime.js';
 import {openWorksLicense} from "./worksLicense.ts";
 import { PROGRAM_SESSION_CAPABILITY } from "./programSessionsHost.js";
 import { MODULE_DIAGNOSTIC_MESSAGE, MODULE_DIAGNOSTIC_CAPABILITY, createModuleDiagnosticReporter } from "../diagnostics/moduleDiagnostics.js";
@@ -105,6 +107,33 @@ export function FeatureModuleFrame({
   const contextRef = useRef(null);
   const actionHandlersRef = useRef(null);
   const lastContextSignatureRef = useRef("");
+  useEffect(() => {
+    if (moduleId !== 'app.stueberlapp' || !token) return;
+    const releaseV1 = connectBarRealtime({ token, onInvalidate: () => {
+      frameRef.current?.contentWindow?.postMessage({ type: 'bonni:module-invalidated', moduleId }, '*');
+    } });
+    let closed = false, pending = null, refreshing = false;
+    const post = (snapshot, requestId = null) => {
+      if (!closed && snapshot) frameRef.current?.contentWindow?.postMessage({ type: 'bonni:realtime-snapshot', moduleId, snapshot, requestId }, '*');
+    };
+    const v2 = connectBarOpenTabsRealtime({ token, onSnapshot: snapshot => post(snapshot) });
+    async function flush() {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        while (pending && !closed) {
+          const requestId = pending; pending = null;
+          try { post(await v2.refresh(), requestId); } catch { /* V1 remains available. */ }
+        }
+      } finally { refreshing = false; }
+    }
+    const request = event => {
+      if (event.source !== frameRef.current?.contentWindow || event.data?.type !== 'bonni:realtime-refresh' || event.data?.moduleId !== moduleId || typeof event.data?.requestId !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(event.data.requestId)) return;
+      pending = event.data.requestId; void flush();
+    };
+    window.addEventListener('message', request);
+    return () => { closed = true; pending = null; window.removeEventListener('message', request); v2.close(); releaseV1(); };
+  }, [moduleId, token]);
   const opaqueRpc = transport === OPAQUE_RPC_TRANSPORT;
   const accountId = String(user?.accountId || user?.id || '');
   const rpcSessionId = useMemo(() => createOpaqueRpcSessionId(), [entry, moduleId, accountId]);
@@ -290,11 +319,7 @@ export function FeatureModuleFrame({
       if (action === "open-control-center") handlers.onOpenControlCenter?.();
       if (action === "open-my-settings") handlers.onOpenMySettings?.();
       if (action === "open-dashboard") handlers.onOpenDashboard?.();
-      if (action === "open-my-documents") {
-        // Only a fixed destination is forwarded. No module-provided owner, folder or file.
-        if (data?.payload?.section === "document-archive") handlers.onOpenMyDocuments?.("document-archive");
-        else handlers.onOpenMyDocuments?.();
-      }
+      if (action === "open-my-documents") handlers.onOpenMyDocuments?.();
       if (action === "open-members") handlers.onOpenMembers?.();
       if (action === "change-workspace") handlers.onChangeWorkspace?.(data?.payload?.workspace);
       if (opaqueRpc && action === "navigate") {

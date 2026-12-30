@@ -1,0 +1,17 @@
+{
+  "gates": [
+    {
+      "name": "baseline",
+      "exitCode": 1,
+      "gatePassed": false
+    },
+    {
+      "name": "sync",
+      "exitCode": 1,
+      "gatePassed": false
+    }
+  ],
+  "referenceFiles": 1727,
+  "referenceByteIdentical": true,
+  "missingHistoryRemainsReleaseBlocker": true
+}

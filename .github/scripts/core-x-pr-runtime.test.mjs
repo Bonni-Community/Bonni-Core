@@ -144,3 +144,4 @@ test('actual checkpoint job requires full verification, the same repository and 
   assert.doesNotMatch(checkpointJob, /GITHUB_(?:REF|EVENT_NAME|ACTIONS|REPOSITORY):/u);
   assert.doesNotMatch(checkpointJob, /core-x-container\.mjs|core-x-container-publish\.mjs|core-x-source\.mjs|integrity:sign/u);
 });
+
