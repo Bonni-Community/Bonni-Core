@@ -528,7 +528,7 @@ export function validateModuleManifest(manifest: any) {
         )) {
           errors.push("Die PayPal- und Gourmet-Domänen sind ausschließlich ihrem jeweiligen Add-on zugeordnet.");
         } else if (database.mode === "scoped-v1" && (
-          !allUniqueStrings(database.delegates)
+          !allUniqueStrings(database.delegates, 512)
           || database.delegates.length < 1
           || database.delegates.some((entry: string) => !/^[a-z][A-Za-z0-9]{0,99}$/.test(entry))
         )) {
