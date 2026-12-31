@@ -280,7 +280,7 @@ test('purchasing expansion preserves old policies, rows and privileges and adds 
   await db.query(purchasingMigration); await db.query(purchasingMigration); assert.deepEqual(await snapshot(), before);
   for (const p of policies) { const actual = await policy(p[1]!); assert.deepEqual(actual, [{ sourceModule: p[2], sourceDomain: p[3], targetDomain: p[4], durable: !['bonni.finance.stueberl.history.requested/v1', 'bonni.finance.kontor.history.page/v1'].includes(p[1]!) }]); if (old.has(p[1]!)) assert.deepEqual(actual, old.get(p[1]!)); }
   for (const name of ['synthetic.unknown/v1', 'bonni.finance.kontor.purchasing.requested/v2', 'bonni.finance.stueberl.purchasing.updated/v2']) assert.deepEqual(await policy(name), []);
-  for (const [i, p] of policies.filter(p => purchasingProtocols.has(p[1]!)).entries()) await message(db, { id: 'purchase-' + i, protocol: p[1], source: p[3], target: p[4], expiresAt: new Date(0) });
+  for (const [i, p] of policies.filter(p => purchasingProtocols.has(p[1]!)).entries()) await message(db, { id: 'purchase-' + i, protocol: p[1]!, source: p[3]!, target: p[4]!, expiresAt: new Date(0) });
   await message(db, { id: 'purchase-wrong-owner', protocol: 'bonni.finance.kontor.purchasing.requested/v1', source: 'hocket' });
   const captured = (await db.query(`SELECT "recordId","sourceModule",target,status FROM core.finance_outbox_events WHERE "recordId" LIKE 'purchase-%' ORDER BY "recordId"`)).rows;
   assert.deepEqual(captured, policies.filter(p => purchasingProtocols.has(p[1]!)).map((p, i) => ({ recordId: 'purchase-' + i, sourceModule: p[2], target: p[1], status: 'PENDING' })));
