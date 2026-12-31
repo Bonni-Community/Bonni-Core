@@ -3,14 +3,39 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {verifyVereinTransitionIntent,assertVerifiedVereinTransition,VEREIN_PAIR,transitionDigest} from './verein-dev43-transition-contract.mjs';
-import {selectVereinNativeRestoreRequest} from './verein-dev43-native-request.mjs';
+import {selectVereinNativePhaseRestoreRequest,vereinNativeRestorePhasePaths} from './verein-dev43-native-request.mjs';
 
 const INPUT='/run/bonni-transition';
 const CONTROL='/var/lib/bonni-transition-control';
 const fail=code=>{throw Object.assign(new Error(code),{code});};
 const instances=new WeakSet();
 const roundTrips=new WeakSet();
+const restoredObservations=new WeakSet();
+// Closed until the full Root-bound PG18 two-phase rehearsal/recovery is verified.
+// Real lower-driver dumps and OIDs alone do not admit this Root release gate.
+export const VEREIN_LEGACY_NATIVE_RESTORE_ADMITTED=false;
 const deepFreeze=value=>{if(value&&typeof value==='object'){for(const entry of Object.values(value))deepFreeze(entry);Object.freeze(value);}return value;};
+const restoreMetadata=['owner','ownerOid','acl','settings','connectionLimit','encoding','collate','ctype','provider','security','securityHash'];
+/** Lower comparison only; never mints Native or Root authority. */
+export function assertVereinNativeRestoredSecurity(target,current,stage){
+ if(!target||!current||!stage||current.originalOid!==stage.shadowOid||stage.originalOid!==target.originalOid
+  ||stage.receipt?.shadowOid!==stage.shadowOid||stage.receipt?.clusterId!==target.clusterId
+  ||current.securityHash!==transitionDigest(current.security))fail('VEREIN_TRANSITION_RESTORED_SECURITY_CHANGED');
+ for(const field of ['key','database','clusterKey','clusterId','domains','bindings',...restoreMetadata.filter(key=>!['security','securityHash'].includes(key))])
+  if(transitionDigest(current[field]??null)!==transitionDigest(target[field]??null))fail('VEREIN_TRANSITION_RESTORED_SECURITY_CHANGED');
+ const key=item=>transitionDigest([item.kind,item.schema,item.name,item.arguments]);
+ const actual=new Map(current.security.map(item=>[key(item),item])),rules=new Map((stage.receipt.extraObjects||[]).map(item=>[key(item),item]));
+ if(actual.size!==current.security.length||rules.size!==(stage.receipt.extraObjects||[]).length)fail('VEREIN_TRANSITION_RESTORED_SECURITY_CHANGED');
+ for(const item of target.security)if(transitionDigest(actual.get(key(item))??null)!==transitionDigest(item))fail('VEREIN_TRANSITION_RESTORED_SECURITY_CHANGED');
+ const source=new Set(target.security.map(key));
+ const grants=items=>items.map(({grantee,privilege,grantable})=>({grantee,privilege,grantable})).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b),'en'));
+ for(const item of current.security.filter(item=>!source.has(key(item))))if(!rules.has(key(item)))fail('VEREIN_TRANSITION_RESTORED_SECURITY_CHANGED');
+ for(const rule of rules.values()){
+  const item=actual.get(key(rule));
+  if(!item||item.owner!==rule.owner||transitionDigest(grants(item.acl.filter(entry=>entry.grantee!==rule.owner)))!==transitionDigest(grants(rule.grants)))fail('VEREIN_TRANSITION_RESTORED_SECURITY_CHANGED');
+ }
+ return transitionDigest(current.security);
+}
 async function privateRecord(file,h){
  const bytes=await h.readFile(file,32*1024*1024),state=await fs.lstat(file);
  if(state.uid!==0||(state.mode&0o077)!==0)fail('VEREIN_TRANSITION_PRIVATE_INPUT_UNSAFE');
@@ -97,7 +122,7 @@ export async function openVereinNativeCloneCohort({envelope,assertWriterFence,ro
   ||authority.backupRoot!=='/var/lib/bonni/product/storage/system/backups')fail('VEREIN_TRANSITION_CLONE_FILE_ROOTS_UNSUPPORTED');
  const backup=createPostgresCohortBackupDriver({maintenanceProfiles:authority.maintenanceProfiles});
  await assertWriterFence();
- const targets=await backup.inspect(configured);
+ const targets=deepFreeze(await backup.inspect(configured));
  if(targets.length!==2||targets.some(target=>target.clusterId===intent.sourceEvidence.databases[0].clusterId)
   ||targets[0].clusterId!==targets[1].clusterId||targets[0].originalOid===targets[1].originalOid)fail('VEREIN_TRANSITION_CLONE_IDENTITY_INVALID');
  const cloneClusterId=targets[0].clusterId,{default:pg}=await import('pg');
@@ -111,13 +136,14 @@ export async function openVereinNativeCloneCohort({envelope,assertWriterFence,ro
   legacyAdmission=domain.createVereinLegacyParticipantAdmission({authorization,absenceProof,domainPolicy,targets});
  }finally{await Promise.allSettled(Object.values(clients).map(client=>client.end()));}
  if((authority.profile.appParticipants||[]).length!==0)fail('VEREIN_TRANSITION_LEGACY_PROFILE_REQUIRES_ABSENT_APP_SCOPE');
- const appParticipantsFactory=options=>createRestoreAppParticipants({...options,vereinLegacyAdmission:legacyAdmission});
+ const appParticipantsFactory=options=>createRestoreAppParticipants({...options,vereinLegacyAdmission:legacyAdmission,vereinLegacyAppRoot:appRoot});
  const participants=await appParticipantsFactory({maintenanceProfiles:authority.maintenanceProfiles,
   stateRoot:path.join(controlRoot,'app-participants'),participants:[],
   coreAuthorities:[{canonicalKey:'verein-normal',replicaKeys:['verein-redundant'],journalDisposition:'replay-to-reserve'}]});
  const restoreContracts={app:participants.preparePlan(intent.operationId,targets),capture:participants.prepareCapturePlan(targets),core:participants.prepareCorePlan(targets)};
  if(transitionDigest(restoreContracts)!==intent.migration.mirrorPolicySha256)fail('VEREIN_TRANSITION_RESTORE_POLICY_CHANGED');
  let snapshot=null,closed=false,busy=false,captureAttempted=false;
+ let activeOids=new Map(targets.map(target=>[target.key,target.originalOid]));
  const exclusive=async work=>{if(closed||busy)fail('VEREIN_TRANSITION_COHORT_BUSY_OR_CLOSED');busy=true;try{return await work();}finally{busy=false;}};
  const verify=async()=>{
   if(closed)fail('VEREIN_TRANSITION_COHORT_CLOSED');await assertWriterFence();
@@ -134,7 +160,7 @@ export async function openVereinNativeCloneCohort({envelope,assertWriterFence,ro
   }finally{await connection.end();}
  };
  const runtime=Object.freeze({authorization,context,authority,targets,restoreContracts,domainPolicy,absenceProof,liveReady:false,
-  async inspect(){await verify();const current=await backup.inspect(configured);if(current.some(target=>target.clusterId===intent.sourceEvidence.databases[0].clusterId)||current[0].clusterId!==current[1].clusterId)fail('VEREIN_TRANSITION_CLONE_IDENTITY_INVALID');return current;},
+  async inspect(){await verify();const current=await backup.inspect(configured);if(current.length!==2||current.some(target=>target.clusterId===intent.sourceEvidence.databases[0].clusterId||target.originalOid!==activeOids.get(target.key))||current[0].clusterId!==current[1].clusterId)fail('VEREIN_TRANSITION_CLONE_IDENTITY_INVALID');return current;},
   async capture(){return exclusive(async()=>{
    if(captureAttempted)fail('VEREIN_TRANSITION_CAPTURE_ALREADY_USED');captureAttempted=true;await verify();
    const plan={opId:randomUUID(),profileHash:authority.profileSha256,targets};
@@ -154,22 +180,42 @@ export async function openVereinNativeCloneCohort({envelope,assertWriterFence,ro
     if(!complete)await atomic(path.join(controlRoot,'capture-failed.json'),{intentSha256:authorization.intentSha256,state:'failed-closed'});
    }
   });},
-  async restoreRoundTrip(){return exclusive(async()=>{
+  async restoreRoundTrip({deltaPolicy,phase}={}){return exclusive(async()=>{
+   if(!VEREIN_LEGACY_NATIVE_RESTORE_ADMITTED)fail('VEREIN_TRANSITION_FULL_NATIVE_RESTORE_VERIFICATION_REQUIRED');
+   if(!deltaPolicy)fail('VEREIN_TRANSITION_FULL_RESTORED_OBSERVATION_REQUIRED');
    await verify();if(!snapshot)fail('VEREIN_TRANSITION_NATIVE_CAPTURE_REQUIRED');
-   const file=path.join(requestRoot,'restore-request.json');
+   const phaseContext={...context,...vereinNativeRestorePhasePaths(controlRoot,phase)};
+   await fs.mkdir(phaseContext.requestRoot,{recursive:true,mode:0o700});
+   for(const root of [path.join(controlRoot,'roundtrips'),phaseContext.controlRoot,phaseContext.requestRoot]){const state=await fs.lstat(root);if(!state.isDirectory()||state.isSymbolicLink()||state.uid!==0||(state.mode&0o077)!==0)fail('VEREIN_TRANSITION_CONTROL_UNSAFE');}
+   const file=path.join(phaseContext.requestRoot,'restore-request.json');
    let previous=null;
    try{previous=(await privateRecord(file,h)).value;}
    catch(error){if(error.code!=='ENOENT')throw error;}
-   const request=selectVereinNativeRestoreRequest(previous,{intentSha256:authorization.intentSha256,operationId:intent.operationId,backupId:snapshot.receipt.backupId});
+   const request=selectVereinNativePhaseRestoreRequest(previous,{intentSha256:authorization.intentSha256,operationId:intent.operationId,backupId:snapshot.receipt.backupId,phase});
    if(previous===null){
     await fs.writeFile(file,JSON.stringify(request)+'\n',{flag:'wx',mode:0o600});
    }
    const clock=async()=>{const client=new pg.Client({connectionString:authority.maintenanceProfiles.default.maintenanceUrl,connectionTimeoutMillis:10000});try{await client.connect();return(await client.query("SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS value")).rows[0].value;}finally{await client.end();}};
    let fromUtc=await clock(),replayMeasurement=null;
-   const restore=await createHostRestoreRuntime(context,{appParticipantsFactory,completeCohorts:async(plan,staged)=>{
+   const restore=await createHostRestoreRuntime(phaseContext,{appParticipantsFactory,bindRestoreTargets:async(current,{manifest,authority:restoreAuthority})=>{
+    const manifestBytes=await h.readFile(path.join(restoreAuthority.backupLocation,'manifest.json'),128*1024*1024);
+    if(manifest.id!==snapshot.receipt.backupId||h.sha256(manifestBytes)!==snapshot.receipt.manifestHash)fail('VEREIN_TRANSITION_NATIVE_CAPTURE_CHANGED');
+    const bound=current.map(actual=>{
+     const source=targets.find(target=>target.key===actual.key),capture=snapshot.receipt.receipts.find(receipt=>receipt.key===actual.key);
+     if(!source||!capture||actual.originalOid!==activeOids.get(actual.key)||actual.clusterId!==source.clusterId
+      ||actual.dumpSha256!==capture.dumpSha256||actual.dumpPath!==capture.outputPath)fail('VEREIN_TRANSITION_NATIVE_CAPTURE_CHANGED');
+     for(const field of ['database','clusterKey','domains','bindings','encoding','collate','ctype','provider'])
+      if(transitionDigest(actual[field]??null)!==transitionDigest(source[field]??null))fail('VEREIN_TRANSITION_NATIVE_CAPTURE_CHANGED');
+     return {...actual,...Object.fromEntries(restoreMetadata.map(key=>[key,source[key]])),
+      captureSecurity:actual.security,captureSecurityHash:actual.securityHash,
+      captureDatabaseCatalog:Object.fromEntries(['owner','ownerOid','acl','settings','connectionLimit'].map(key=>[key,actual[key]])),
+      captureDatabaseCatalogHash:transitionDigest(Object.fromEntries(['owner','ownerOid','acl','settings','connectionLimit'].map(key=>[key,actual[key]])))};
+    });
+    domain.assertVereinLegacyParticipantAdmission(legacyAdmission).assertTargets(bound);return bound;
+   },completeCohorts:async(plan,staged)=>{
     // Measure exact new batch identities before the ORIGINAL completion code
     // drains them. No replacement replay, SQL, generation or success port.
-    const measurementFile=path.join(controlRoot,'replay-'+plan.opId+'.json');let previousMeasurement=null;
+    const measurementFile=path.join(phaseContext.controlRoot,'replay-'+plan.opId+'.json');let previousMeasurement=null;
     try{previousMeasurement=(await privateRecord(measurementFile,h)).value;}catch(error){if(error.code!=='ENOENT')throw error;}
     const measured=previousMeasurement?.acknowledged||{};
     if(previousMeasurement){
@@ -200,32 +246,50 @@ export async function openVereinNativeCloneCohort({envelope,assertWriterFence,ro
    const launch=await restore.launchAllowed();
    await verify();const toUtc=await clock(),state=result.result;
    if(!replayMeasurement){
-    replayMeasurement=(await privateRecord(path.join(controlRoot,'replay-'+state.plan.opId+'.json'),h)).value;
+    replayMeasurement=(await privateRecord(path.join(phaseContext.controlRoot,'replay-'+state.plan.opId+'.json'),h)).value;
     if(replayMeasurement.intentSha256!==authorization.intentSha256)fail('VEREIN_TRANSITION_NATIVE_REPLAY_MEASUREMENT_CHANGED');fromUtc=replayMeasurement.fromUtc;
    }
    if(!replayMeasurement||replayMeasurement.planSha256!==state.planHash||state.phase!=='completed'||state.cohorts?.verified!==true)fail('VEREIN_TRANSITION_NATIVE_REPLAY_MEASUREMENT_REQUIRED');
-   const scope=state.cohorts.scopes?.find(value=>value.moduleKey==='app.stueberlapp'&&value.scope==='stueberl.bar.open-tabs');
-   if(!scope?.receipt)fail('VEREIN_TRANSITION_NATIVE_SCOPE_REQUIRED');
-   const operational={};
+   const boundPlan={...state.plan,planHash:state.planHash};
+   const current=await backup.inspect(configured),cohorts=await participants.verifyCohorts(boundPlan,state.staged);
+   if(cohorts.scopes.length||cohorts.legacyAbsences?.length!==2
+    ||transitionDigest(cohorts)!==transitionDigest(state.cohorts))fail('VEREIN_TRANSITION_NATIVE_ABSENCE_COMPLETION_REQUIRED');
+   const security=[],operational={};
    for(const [index,name]of ['bonnix','bonnix_redundant'].entries()){
     const key=['verein-normal','verein-redundant'][index],stage=state.staged.find(item=>item.key===key);
     if(!stage?.receipt)fail('VEREIN_TRANSITION_NATIVE_COMPLETION_REQUIRED');
+    const target=state.plan.targets.find(target=>target.key===key),actual=current.find(target=>target.key===key),absence=cohorts.legacyAbsences.find(value=>value.key===key);
+    if(!absence||absence.nativeReceiptSha256!==transitionDigest(stage.receipt))fail('VEREIN_TRANSITION_NATIVE_ABSENCE_COMPLETION_REQUIRED');
+    security.push({key,sha256:assertVereinNativeRestoredSecurity(target,actual,stage)});
     operational[name]={operationId:state.plan.opId,planSha256:state.planHash,fromUtc,toUtc,
-     completionReceipt:stage.receipt,scopeReceipt:scope.receipt,
+     completionReceipt:stage.receipt,scopeAbsenceReceipt:absence,
      mirrorAcknowledged:index===0?{core:[],stueberl:[]}:{core:replayMeasurement.acknowledged.core,stueberl:replayMeasurement.acknowledged.stueberl}};
    }
-   const receipt=deepFreeze({schema:'bonni.verein-dev43-native-roundtrip/v1',intentSha256:authorization.intentSha256,
-    snapshotManifestSha256:snapshot.receipt.manifestHash,result,launch,operational,liveReady:false});
-   await atomic(path.join(controlRoot,'clone-restore.json'),receipt);roundTrips.add(receipt);return receipt;
+   const provisional=deepFreeze({schema:'bonni.verein-dev43-native-roundtrip/v1',intentSha256:authorization.intentSha256,
+    snapshotManifestSha256:snapshot.receipt.manifestHash,phase,result,launch,operational,liveReady:false});
+   roundTrips.add(provisional);
+   try{
+    const {bindVereinNativeOperationalDelta}=await import('./verein-operational-delta.mjs');
+    await bindVereinNativeOperationalDelta(deltaPolicy,provisional);
+    const clients={};let observation;
+    try{
+     for(const name of ['bonnix','bonnix_redundant']){const url=new URL(authority.maintenanceProfiles.default.maintenanceUrl);url.pathname='/'+name;
+      const client=new pg.Client({connectionString:url.href,connectionTimeoutMillis:10000});await client.connect();clients[name]=client;}
+     const {observeVereinClone}=await import('./verein-clone-observation.mjs');
+     observation=await observeVereinClone({clients,sourceBaseline:baseline.value,domainPolicy,deltaPolicy});
+    }finally{await Promise.allSettled(Object.values(clients).map(client=>client.end()));}
+    await verify();await restore.launchAllowed();
+    const receipt=deepFreeze({...provisional,restoredObservationSha256:transitionDigest(observation),restoredSecuritySha256:transitionDigest(security)});
+    roundTrips.add(receipt);restoredObservations.add(receipt);
+    await domain.rebindVereinLegacyParticipantAdmission(legacyAdmission,receipt);
+    activeOids=new Map(current.map(target=>[target.key,target.originalOid]));
+    await bindVereinNativeOperationalDelta(deltaPolicy,receipt);
+    await atomic(path.join(phaseContext.controlRoot,'clone-restore.json'),receipt);return receipt;
+   }finally{roundTrips.delete(provisional);}
   });},
   async verifyRestoredRoundTrip(){
-   await verify();const receipt=await privateRecord(path.join(controlRoot,'clone-restore.json'),h);
-   if(receipt.value.intentSha256!==authorization.intentSha256)fail('VEREIN_TRANSITION_RESTORE_BINDING_INVALID');
-   const restore=await createHostRestoreRuntime(context);await restore.launchAllowed();
-   const actual=await privateRecord(path.join(controlRoot,'active-operation.json'),h);
-   const value=deepFreeze(receipt.value);
-   if(!value.operational||actual.value.phase!=='completed'||transitionDigest(actual.value)!==transitionDigest(value.result?.result))fail('VEREIN_TRANSITION_NATIVE_REPLAY_MEASUREMENT_REQUIRED');
-   roundTrips.add(value);return value;
+   // JSON alone cannot mint the in-process full-observation capability.
+   fail('VEREIN_TRANSITION_FULL_NATIVE_RECOVERY_VERIFICATION_REQUIRED');
   },
   async close(){if(busy)fail('VEREIN_TRANSITION_COHORT_BUSY_OR_CLOSED');closed=true;},
  });
@@ -235,4 +299,9 @@ export function assertVereinNativeCloneCohort(value){if(!instances.has(value))fa
 export function assertVereinNativeRoundTrip(value,authorization){
  const verified=assertVerifiedVereinTransition(authorization);
  if(!roundTrips.has(value)||value.intentSha256!==verified.intentSha256)fail('VEREIN_TRANSITION_NATIVE_ROUNDTRIP_REQUIRED');return value;
+}
+
+export function assertVereinNativeRestoredObservation(value,authorization){
+ assertVereinNativeRoundTrip(value,authorization);
+ if(!restoredObservations.has(value))fail('VEREIN_TRANSITION_FULL_RESTORED_OBSERVATION_REQUIRED');return value;
 }

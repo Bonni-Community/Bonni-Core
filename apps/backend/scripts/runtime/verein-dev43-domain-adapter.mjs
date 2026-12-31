@@ -14,6 +14,7 @@ export const VEREIN_CORE_OPS_DELTA=freeze([
  {name:'20261224-core-finance-outbox.sql',sha256:'10e4bd75f8442cf7b84d71883b2887fa458d4e8c14d01606169143eb32f4b640'},
  {name:'20261224-core-pdf-outbox.sql',sha256:'2ed8be65eedc311118d3a5566334fef0ff50dad343e7857a0c52d9adc61b7cad'},
  {name:'20261224-registered-pdf-workflows.sql',sha256:'c7daa8084d7cce6d87c1e4372c790a258f90db848a439c42be2b5ec70cb235df'},
+ {name:'20261231-core-finance-purchasing-policy.sql',sha256:'69b14f4e3205542ed0d48b8d871df663f8ffffef0f275a3166fe5961eef113e1'},
 ]);
 const UTC_DEFAULT="(CURRENT_TIMESTAMP AT TIME ZONE 'UTC'::text)";
 export const VEREIN_CORE_FUTURE_DEFAULT_DELTA=freeze([
@@ -57,8 +58,8 @@ export async function observeVereinCoreOpsLedger({authorization,client,sourceCat
  if(!sourceCatalogue?.tables||sourceCatalogue.tables.some(table=>table.schema==='bonni_ops'&&table.name==='_BonniOpsMigration'))fail('VEREIN_DOMAIN_SOURCE_OPS_LEDGER_REQUIRES_REVIEW');
  let rows;try{rows=(await client.query('SELECT name,sha256,"appliedAt">=$1::timestamptz AND "appliedAt"<=clock_timestamp() AS valid FROM bonni_ops."_BonniOpsMigration" ORDER BY name',[capturedAt])).rows;}
  catch{fail('VEREIN_DOMAIN_CORE_OPS_LEDGER_REQUIRED');}
- if(rows.length!==4||rows.some((row,index)=>row.name!==VEREIN_CORE_OPS_DELTA[index].name||row.sha256!==VEREIN_CORE_OPS_DELTA[index].sha256||row.valid!==true))fail('VEREIN_DOMAIN_CORE_OPS_LEDGER_CHANGED');
- return freeze({kind:'new-core-ops-ledger-exact-four/v1',inventory:VEREIN_CORE_OPS_DELTA,observedRows:4,sqlExecutionProvenByThisObservation:false});
+ if(rows.length!==VEREIN_CORE_OPS_DELTA.length||rows.some((row,index)=>row.name!==VEREIN_CORE_OPS_DELTA[index].name||row.sha256!==VEREIN_CORE_OPS_DELTA[index].sha256||row.valid!==true))fail('VEREIN_DOMAIN_CORE_OPS_LEDGER_CHANGED');
+ return freeze({kind:'new-core-ops-ledger-exact-five/v1',inventory:VEREIN_CORE_OPS_DELTA,observedRows:5,sqlExecutionProvenByThisObservation:false});
 }
 
 /** Candidates come from the exact authorized target App bytes. This says
@@ -168,6 +169,29 @@ function validatePublicMetadata(entries){
  return entries;
 }
 
+/** NULL/default ACL representation and order may change in a real Native
+ * restore. Compare every grantor, grantee, privilege and grant option through
+ * PostgreSQL in the same read-only snapshot; all other fields remain exact. */
+async function comparablePublicMetadata(entries,client){
+ const values=structuredClone(validatePublicMetadata(entries));
+ async function acl(value,kind,owner){
+  if(!(value===null||typeof value==='string')||typeof owner!=='string'||!owner)fail('VEREIN_DOMAIN_PUBLIC_METADATA_INVALID');
+  const role='"'+owner.replaceAll('"','""')+'"';
+  const result=await client.query(`SELECT COALESCE(jsonb_agg(jsonb_build_object(
+   'grantor',pg_get_userbyid(a.grantor),'grantee',CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END,
+   'privilege',a.privilege_type,'grantable',a.is_grantable)
+   ORDER BY pg_get_userbyid(a.grantor),CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END,a.privilege_type,a.is_grantable),'[]') AS acl
+   FROM aclexplode(COALESCE($1::aclitem[],CASE WHEN $2='c' THEN NULL::aclitem[] ELSE acldefault($2::"char",$3::regrole::oid) END)) a`,[value,kind,role]);
+  if(result.rows.length!==1||!Array.isArray(result.rows[0].acl))fail('VEREIN_DOMAIN_PUBLIC_METADATA_INVALID');return result.rows[0].acl;
+ }
+ for(const table of values){
+  table.acl=await acl(table.acl,'r',table.owner);table.schemaAcl=await acl(table.schemaAcl,'n',table.schemaOwner);
+  for(const column of table.columns)column.acl=await acl(column.acl,'c',table.owner);
+  for(const index of table.indexes)index.acl=await acl(index.acl,'r',index.owner);
+ }
+ return canonicalTransition(values);
+}
+
 /** Lower read only metadata producer; it refuses an ordinary write transaction. */
 export async function readVereinPublicLegacyMetadata(client){
  if(!client||typeof client.query!=='function'||client.getTransactionStatus?.()!=='T')fail('VEREIN_DOMAIN_READ_ONLY_TRANSACTION_REQUIRED');
@@ -202,7 +226,7 @@ export async function verifyVereinLegacyDomainPolicy(authorization,{policy,norma
   for(const [index,client]of clients.entries()){
    active.add(client);await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
    await client.query("SET LOCAL statement_timeout='15s'; SET LOCAL lock_timeout='1s'; SET LOCAL search_path=pg_catalog");
-   if(canonicalTransition(await readVereinPublicLegacyMetadata(client))!==canonicalTransition(copy.publicPassthrough[DATABASES[index]]))fail('VEREIN_DOMAIN_PUBLIC_METADATA_CHANGED');
+   if(await comparablePublicMetadata(await readVereinPublicLegacyMetadata(client),client)!==await comparablePublicMetadata(copy.publicPassthrough[DATABASES[index]],client))fail('VEREIN_DOMAIN_PUBLIC_METADATA_CHANGED');
   }
   for(const client of clients){await client.query('COMMIT');active.delete(client);}
   const token=freeze({schema:'bonni.verein-legacy-domain-observation-policy/v1',intentSha256:verified.intentSha256,policySha256:transitionDigest(copy)});
@@ -220,7 +244,7 @@ export async function assertVereinPublicLegacyPassthrough(token,database,client,
  const state=domainPolicies.get(token);if(!state||!DATABASES.includes(database))fail('VEREIN_DOMAIN_POLICY_REQUIRED');
  const index=DATABASES.indexOf(database),before=sourceBaseline?.databases?.[database],expected=state.authorization.intent.sourceEvidence.databases[index];
  if(!before||transitionDigest(Object.fromEntries(['schemas','tables','columns','enums','constraints','indexes','triggers','roles'].map(key=>[key,before[key]])))!==expected.schemaInventorySha256)fail('VEREIN_DOMAIN_SOURCE_BASELINE_CHANGED');
- if(canonicalTransition(await readVereinPublicLegacyMetadata(client))!==canonicalTransition(state.policy.publicPassthrough[database]))fail('VEREIN_DOMAIN_PUBLIC_METADATA_CHANGED');
+ if(await comparablePublicMetadata(await readVereinPublicLegacyMetadata(client),client)!==await comparablePublicMetadata(state.policy.publicPassthrough[database],client))fail('VEREIN_DOMAIN_PUBLIC_METADATA_CHANGED');
  return freeze({kind:'exact-legacy-public-passthrough/v1',policySha256:transitionDigest(state.policy),database,tableNames:PUBLIC_NAMES});
 }
 
@@ -257,15 +281,76 @@ export function createVereinLegacyParticipantAdmission({authorization,absencePro
   bound.set(target.key,canonicalTransition(targetBinding(target)));publicObjects.set(target.key,new Set(objects.map(canonicalTransition)));
  }
  const token=freeze({schema:'bonni.verein-observed-legacy-participant-admission/v1',intentSha256:verified.intentSha256,sourceAbsenceReceiptSha256:transitionDigest(absenceProof),legacyDomainPolicySha256:domainPolicy.policySha256});
- participantAdmissions.set(token,{bound,publicObjects,absenceProof});return token;
+ participantAdmissions.set(token,{bound,publicObjects,absenceProof,authorization:verified,cohorts:[canonicalTransition(targets.map(targetBinding))]});return token;
 }
 export function assertVereinLegacyParticipantAdmission(token){
  const state=participantAdmissions.get(token);if(!state)fail('VEREIN_DOMAIN_PARTICIPANT_ADMISSION_REQUIRED');
- function matches(target){return state.bound.get(target?.key)===canonicalTransition(targetBinding(target||{}));}
+ function matches(target){const binding=canonicalTransition(targetBinding(target||{}));return state.cohorts.some(cohort=>JSON.parse(cohort).some(value=>value.key===target?.key&&canonicalTransition(value)===binding));}
  return Object.freeze({
   sourceAbsenceReceipt:state.absenceProof,
   allowsAbsentAppTarget:target=>matches(target),
   allowsPublicSecurityObject:(target,object)=>matches(target)&&state.publicObjects.get(target.key).has(canonicalTransition(object)),
-  assertTargets(targets){if(!Array.isArray(targets)||targets.length!==2||new Set(targets.map(target=>target.key)).size!==2||targets.some(target=>!matches(target)))fail('VEREIN_DOMAIN_PARTICIPANT_TARGETS_CHANGED');return true;},
+  assertTargets(targets){if(!Array.isArray(targets)||targets.length!==2||new Set(targets.map(target=>target.key)).size!==2||!state.cohorts.includes(canonicalTransition(targets.map(targetBinding))))fail('VEREIN_DOMAIN_PARTICIPANT_TARGETS_CHANGED');return true;},
  });
+}
+
+/** Read-only lower observation, not Native authority. The original driver
+ * independently verifies the plan/publication. No historical stream, scope or
+ * receipt row is manufactured. A copied result cannot rebind an OID. */
+export async function observeVereinLegacyNativeAbsence({admission,client,plan,target,stage,appRoot}){
+ const checked=assertVereinLegacyParticipantAdmission(admission),state=participantAdmissions.get(admission);
+ checked.assertTargets(plan?.targets);
+ const {restorePlanHash}=await import('../backup/restore-operation.mjs');
+ const {planHash,...unsignedPlan}=plan;
+ if(!/^[a-f0-9]{64}$/.test(planHash||'')||restorePlanHash(unsignedPlan)!==planHash
+  ||!Array.isArray(plan.appParticipants)||plan.appParticipants.length||!plan.targets.some(value=>canonicalTransition(value)===canonicalTransition(target))
+  ||!stage||stage.key!==target.key||stage.originalOid!==target.originalOid||!Number.isSafeInteger(stage.shadowOid)||stage.shadowOid<1
+  ||stage.shadowOid===target.originalOid)fail('VEREIN_DOMAIN_NATIVE_PLAN_REQUIRED');
+ const receipt=stage.receipt;
+ if(!receipt||receipt.schema!=='bonni.postgres-restore/v1'||receipt.opId!==plan.opId||receipt.planHash!==planHash
+  ||receipt.manifestHash!==plan.manifestHash||receipt.key!==target.key||receipt.clusterId!==target.clusterId
+  ||receipt.originalOid!==target.originalOid||receipt.shadowOid!==stage.shadowOid||receipt.dumpSha256!==target.dumpSha256
+  ||receipt.securityHash!==target.securityHash||!/^[a-f0-9]{64}$/.test(receipt.hookHash||'')||!Array.isArray(receipt.extraObjects))fail('VEREIN_DOMAIN_NATIVE_RECEIPT_REQUIRED');
+ if(!client||client.getTransactionStatus?.()!=='I'||readingClients.has(client))fail('VEREIN_DOMAIN_IDLE_CLIENTS_REQUIRED');
+ const candidates=await readVereinLegacyAbsenceCandidates({authorization:state.authorization,appRoot});
+ if(canonicalTransition(candidates.tableNames)!==canonicalTransition(state.absenceProof.tableNames))fail('VEREIN_DOMAIN_RESTORE_CONTRACT_CHANGED');
+ readingClients.add(client);let active=false;
+ try{
+  await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');active=true;
+  await client.query("SET LOCAL statement_timeout='15s';SET LOCAL lock_timeout='1s';SET LOCAL search_path=pg_catalog");
+  const identity=(await client.query("SELECT current_database() AS database,oid::int AS oid,(SELECT system_identifier::text FROM pg_control_system()) AS cluster FROM pg_database WHERE datname=current_database()")).rows;
+  if(identity.length!==1||identity[0].oid!==stage.shadowOid||identity[0].cluster!==target.clusterId
+   ||![target.database,stage.shadowDatabase].includes(identity[0].database))fail('VEREIN_DOMAIN_NATIVE_TARGET_CHANGED');
+  const present=(await client.query("SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='stueberl' AND c.relname=ANY($1::text[]) ORDER BY c.relname",[candidates.tableNames])).rows;
+  if(present.length)fail('VEREIN_DOMAIN_RESTORED_LEGACY_TABLE_PRESENT');
+  const actual=(await client.query('SELECT receipt FROM _bonni_restore.completion WHERE op_id=$1::uuid',[plan.opId])).rows;
+  if(actual.length!==1||canonicalTransition(actual[0].receipt)!==canonicalTransition(receipt))fail('VEREIN_DOMAIN_NATIVE_RECEIPT_CHANGED');
+  const after=await readVereinLegacyAbsenceCandidates({authorization:state.authorization,appRoot});
+  if(canonicalTransition(after)!==canonicalTransition(candidates))fail('VEREIN_DOMAIN_TARGET_APP_CHANGED');
+  await client.query('COMMIT');active=false;
+  return freeze({kind:'legacy-open-tabs-absent/v1',operationId:plan.opId,planSha256:planHash,key:target.key,
+   clusterId:target.clusterId,targetDatabaseOid:stage.shadowOid,sourceAbsenceReceiptSha256:admission.sourceAbsenceReceiptSha256,
+   appTreeSha256:candidates.appTreeSha256,appUpgradePlanSha256:candidates.appUpgradePlanSha256,tableNames:candidates.tableNames,
+   nativeReceiptSha256:transitionDigest(receipt),sourceGeneration:'absent',restoredGeneration:'absent',historicalGenerationCreated:false});
+ }catch(error){
+  if(active)try{await client.query('ROLLBACK');}catch{fail('VEREIN_DOMAIN_READ_CLEANUP_UNCONFIRMED');}
+  if(error?.code?.startsWith('VEREIN_'))throw error;fail('VEREIN_DOMAIN_NATIVE_ABSENCE_READ_FAILED');
+ }finally{readingClients.delete(client);}
+}
+
+/** Only original Native completion plus successful full restored observation
+ * may rebind the two OIDs. Previous exact plans remain verifiable. */
+export async function rebindVereinLegacyParticipantAdmission(admission,nativeRoundTrip){
+ const state=participantAdmissions.get(admission);if(!state)fail('VEREIN_DOMAIN_PARTICIPANT_ADMISSION_REQUIRED');
+ const {assertVereinNativeRestoredObservation}=await import('./verein-dev43-native-cohort.mjs');
+ const restored=assertVereinNativeRestoredObservation(nativeRoundTrip,state.authorization),next=[];
+ for(const [index,name]of DATABASES.entries()){
+  const key=index===0?'verein-normal':'verein-redundant',previous=JSON.parse(state.bound.get(key)),actual=restored.operational[name]?.completionReceipt;
+  if(!actual||actual.key!==key||actual.clusterId!==previous.clusterId||!Number.isSafeInteger(actual.shadowOid)||actual.shadowOid<1
+   ||(actual.originalOid!==previous.originalOid&&actual.shadowOid!==previous.originalOid))fail('VEREIN_DOMAIN_NATIVE_TARGET_CHANGED');
+  next.push({...previous,originalOid:actual.shadowOid});
+ }
+ if(next[0].originalOid===next[1].originalOid)fail('VEREIN_DOMAIN_NATIVE_TARGET_CHANGED');
+ const cohort=canonicalTransition(next);if(!state.cohorts.includes(cohort))state.cohorts.push(cohort);
+ state.bound=new Map(next.map(target=>[target.key,canonicalTransition(target)]));return admission;
 }

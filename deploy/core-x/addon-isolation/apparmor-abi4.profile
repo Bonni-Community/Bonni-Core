@@ -31,7 +31,6 @@ profile bonni-core-addons-v1 flags=(attach_disconnected,mediate_deleted) {
   deny /proc/sys/use[^r/]** w,
   deny /proc/sys/use w,
   deny /proc/sys/user?** w,
-  deny /proc/sys/user/** w,
   deny /proc/sys/user/[^m/]** w,
   deny /proc/sys/user/m[^a/]** w,
   deny /proc/sys/user/m w,

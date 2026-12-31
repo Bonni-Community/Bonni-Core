@@ -49,6 +49,29 @@ export async function captureVereinOperationalRows(client){
  return freeze({capturedAt,eligibleSessions,eligibleChallenges,realtime,presentTables,emptyPendingMirrors});
 }
 
+/** Lower measurement only. A genuine Native capability is required by the
+ * production binder; copied lower JSON never grants native/Root authority. */
+async function assertLegacyNativeAbsence(client,expected,beforeRecords,appMigrationSha256){
+ if(expected?.scopeAbsenceReceipt===undefined)return null;
+ const absent=expected.scopeAbsenceReceipt,receipt=expected.completionReceipt;
+ const fields=['kind','operationId','planSha256','key','clusterId','targetDatabaseOid','sourceAbsenceReceiptSha256','appTreeSha256','appUpgradePlanSha256','tableNames','nativeReceiptSha256','sourceGeneration','restoredGeneration','historicalGenerationCreated'];
+ if(!absent||Object.keys(absent).sort().join(',')!==fields.sort().join(',')||expected.scopeReceipt!==undefined
+  ||absent.kind!=='legacy-open-tabs-absent/v1'||absent.operationId!==expected.operationId||absent.planSha256!==expected.planSha256
+  ||absent.sourceGeneration!=='absent'||absent.restoredGeneration!=='absent'||absent.historicalGenerationCreated!==false
+  ||!sha(absent.sourceAbsenceReceiptSha256)||!sha(absent.appTreeSha256)||absent.appUpgradePlanSha256!==appMigrationSha256
+  ||!receipt||receipt.schema!=='bonni.postgres-restore/v1'||receipt.opId!==expected.operationId||receipt.planHash!==expected.planSha256
+  ||receipt.key!==absent.key||receipt.clusterId!==absent.clusterId||receipt.shadowOid!==absent.targetDatabaseOid
+  ||absent.nativeReceiptSha256!==transitionDigest(receipt)||!Number.isSafeInteger(absent.targetDatabaseOid)||absent.targetDatabaseOid<1
+  ||!Array.isArray(beforeRecords.realtime)||beforeRecords.realtime.length
+  ||beforeRecords.presentTables.some(table=>['stueberl.StueberlRealtimeState','stueberl.StueberlRealtimeRestoreReceipt'].includes(table))
+  ||!Array.isArray(absent.tableNames)||absent.tableNames.length!==19||new Set(absent.tableNames).size!==19
+  ||absent.tableNames.some(name=>typeof name!=='string'||!/^Stueberl[A-Za-z0-9_]{0,55}$/.test(name))
+  ||canonicalTransition(absent.tableNames)!==canonicalTransition([...absent.tableNames].sort())
+  ||['StueberlRealtimeState','StueberlRealtimeChange','StueberlRealtimeOutboxEvent','StueberlRealtimeRestoreReceipt'].some(name=>!absent.tableNames.includes(name)))fail('VEREIN_DELTA_LEGACY_ABSENCE_INVALID');
+ const present=await q(client,"SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='stueberl' AND c.relname=ANY($1::text[]) ORDER BY c.relname",[absent.tableNames]);
+ if(present.length)fail('VEREIN_DELTA_LEGACY_ABSENCE_CHANGED');return absent;
+}
+
 /** Lower SQL comparator only. A result is NOT native/Root/promotion authority.
  * Production observation obtains nativeExpected solely from the private real
  * NativeRoundTrip capability and compares the resulting normalized source rows.
@@ -56,6 +79,8 @@ export async function captureVereinOperationalRows(client){
 export async function fingerprintVereinOperationalTable({client,table,columns,beforeRecords,mode,appMigrationSha256,nativeExpected}){
  if(!TABLES.includes(table))return null;
  if(!['app-migrated','native-restored'].includes(mode)||!sha(appMigrationSha256)||!beforeRecords||!Array.isArray(beforeRecords.presentTables))fail('VEREIN_DELTA_POLICY_INVALID');
+ const legacy=mode==='native-restored'?await assertLegacyNativeAbsence(client,nativeExpected,beforeRecords,appMigrationSha256):null;
+ if(legacy&&['stueberl.StueberlRealtimeState','stueberl.StueberlRealtimeRestoreReceipt'].includes(table))return null;
  const base=projection(table,columns),current=await fingerprint(client,base);let normalized=null,delta=null,authTimes=[];
  if(table==='stueberl._BonniRuntimeMigration'){
   const target=await q(client,'SELECT id,sha256,"appliedAt" IS NOT NULL AND "appliedAt">=$2::timestamptz AND "appliedAt"<=clock_timestamp() AS valid FROM stueberl."_BonniRuntimeMigration" WHERE id=$1',[VEREIN_APP_UPGRADE_ID,beforeRecords.capturedAt]);
@@ -68,12 +93,14 @@ export async function fingerprintVereinOperationalTable({client,table,columns,be
   const expected=nativeExpected;
   if(!expected||!uuid(expected.operationId)||!sha(expected.planSha256))fail('VEREIN_DELTA_NATIVE_EXPECTATION_INVALID');checkWindow(expected.fromUtc);checkWindow(expected.toUtc);
   if(microTime(expected.fromUtc)>microTime(expected.toUtc))fail('VEREIN_DELTA_NATIVE_TIME_INVALID');
+  if(!legacy){
   const scope=expected.scopeReceipt;
   if(!scope||Object.keys(scope).sort().join(',')!=='completedAt,operationId,planSha256,scope,sourceRevision,sourceStreamId,targetDatabaseOid,targetRevision,targetStreamId'
    ||scope.operationId!==expected.operationId||scope.planSha256!==expected.planSha256||scope.scope!=='stueberl.bar.open-tabs'
    ||!uuid(scope.sourceStreamId)||!uuid(scope.targetStreamId)||scope.sourceStreamId===scope.targetStreamId
    ||!/^(0|[1-9][0-9]*)$/.test(scope.sourceRevision)||scope.targetRevision!=='0'||!/^[1-9][0-9]*$/.test(scope.targetDatabaseOid))fail('VEREIN_DELTA_SCOPE_RECEIPT_INVALID');
   checkWindow(scope.completedAt);
+  }
   if(!beforeRecords.emptyPendingMirrors)fail('VEREIN_DELTA_OLD_MIRROR_BATCHES_REQUIRE_REVIEW');
   if(table==='core.Session'||table==='core.SecurityTwoFactorChallenge'){
    const session=table==='core.Session',selected=session?beforeRecords.eligibleSessions:beforeRecords.eligibleChallenges;
@@ -166,10 +193,14 @@ export function vereinOperationalObservationHooks(token,{database,sourceBaseline
    if(state.mode==='app-migrated'&&coreOpsSelected)local.push(await observeVereinCoreOpsLedger({authorization:state.authorization,client,sourceCatalogue:sourceBaseline.databases[database],capturedAt:state.records[database].capturedAt}));
    const bound=state.mode==='native-restored'?{clusterId:state.native.operational[database].completionReceipt.clusterId,oid:state.native.operational[database].completionReceipt.shadowOid}:state.identities[database];
    if(current.identity.clusterId!==bound.clusterId||Number(current.identity.oid)!==bound.oid)fail('VEREIN_DELTA_CLONE_IDENTITY_CHANGED');
-   if(new Set(times).size>1||state.mode==='native-restored'&&times.some(time=>time!==microTime(state.native.operational[database].scopeReceipt.completedAt)))fail('VEREIN_DELTA_AUTH_TIME_MISMATCH');
+   if(new Set(times).size>1||state.mode==='native-restored'&&state.native.operational[database].scopeReceipt&&times.some(time=>time!==microTime(state.native.operational[database].scopeReceipt.completedAt)))fail('VEREIN_DELTA_AUTH_TIME_MISMATCH');
    // New technical tables are not part of the old table projection. Validate
    // their exact single native row rather than silently ignoring additions.
-   if(state.mode==='native-restored')for(const table of ['stueberl.StueberlRealtimeRestoreReceipt','_bonni_restore.completion']){
+   if(state.mode==='native-restored'&&state.native.operational[database].scopeAbsenceReceipt){
+    const absence=await assertLegacyNativeAbsence(client,state.native.operational[database],state.records[database],state.authorization.intent.migration.appUpgradePlanSha256);
+    local.push({kind:'native-legacy-absence-observation/v1',receiptSha256:transitionDigest(absence)});
+   }
+   if(state.mode==='native-restored')for(const table of state.native.operational[database].scopeAbsenceReceipt?['_bonni_restore.completion']:['stueberl.StueberlRealtimeRestoreReceipt','_bonni_restore.completion']){
     if(state.records[database].presentTables.includes(table))continue;
     const columns=current.columns.filter(column=>column.schema+'.'+column.table===table).map(column=>column.name);
     if(!columns.length)fail('VEREIN_DELTA_NATIVE_TABLE_MISSING');

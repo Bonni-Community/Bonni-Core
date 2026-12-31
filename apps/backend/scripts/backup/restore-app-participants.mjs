@@ -147,7 +147,7 @@ function maintenanceRules(){return [
   securityRule('function','stueberl','reject_open_tabs_restore_receipt_change_v1','')
 ];}
 
-export async function createRestoreAppParticipants({maintenanceUrl,maintenanceProfiles,stateRoot,participants=[],coreAuthorities=[],vereinLegacyAdmission}){
+export async function createRestoreAppParticipants({maintenanceUrl,maintenanceProfiles,stateRoot,participants=[],coreAuthorities=[],vereinLegacyAdmission,vereinLegacyAppRoot}){
   // Only the private DEV43 adapter can issue this in-process admission. A
   // manifest/profile/HTTP boolean cannot relax normal restore contracts.
   const legacy=vereinLegacyAdmission===undefined?null:(await import('../runtime/verein-dev43-domain-adapter.mjs')).assertVereinLegacyParticipantAdmission(vereinLegacyAdmission);
@@ -367,7 +367,15 @@ export async function createRestoreAppParticipants({maintenanceUrl,maintenancePr
       scopes.push({kind:scope.kind,moduleKey:scope.moduleKey,scope:scope.scope,canonicalKey:scope.canonicalKey,
         replicaKeys:[...scope.replicaKeys],journalDisposition:scope.journalDisposition,targetStreamId:scope.targetStreamId,canonicalTargetDatabaseOid:primary.oid,receipt:source.row});
     }
-    return {verified:true,planHash:plan.planHash,protocol:VERSION,core,scopes};
+    const legacyAbsences=[];
+    if(legacy){
+      const {observeVereinLegacyNativeAbsence}=await import('../runtime/verein-dev43-domain-adapter.mjs');
+      for(const target of plan.targets){const actual=records.get(target.key),client=await connection(actual.datname,target);
+        try{legacyAbsences.push(await observeVereinLegacyNativeAbsence({admission:vereinLegacyAdmission,client,plan,target,stage:actual.stage,appRoot:vereinLegacyAppRoot}));}
+        finally{await client.end();}
+      }
+    }
+    return {verified:true,planHash:plan.planHash,protocol:VERSION,core,scopes,...(legacy?{legacyAbsences}:{})};
   }
   return {preparePlan,prepareCapturePlan,prepareCorePlan,beforeReceipt,
     completeCohorts:(plan,staged)=>checkCohorts(plan,staged,true),

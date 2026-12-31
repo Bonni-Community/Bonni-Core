@@ -106,7 +106,7 @@ export async function rehearseVereinDev43Transition({envelope,observedSourceEvid
   import('pg'),import('./verein-clone-observation.mjs'),import('../apps/app-package.mjs'),import('./core-x-production-migration-lib.mjs'),import('./verein-operational-delta.mjs'),
  ]);
  const stage=await stageSignedStueberlDev43Transition({envelope,observedSourceEvidence,observedTargetImageId,assertWriterFence,rootCommand});
- let cohort=null,mutated=false,requiresRecovery=false,journal=null;
+ let cohort=null,mutated=false,requiresRecovery=false,journal=null,deltaPolicy,recoveryPhase='preserved';
  const {authorization}=stage,{intent}=authorization,control=path.join(CONTROL,intent.operationId);
  const append=async(phase,record)=>{
   if(!journal)journal={schema:'bonni.verein-dev43-rehearsal-journal/v1',operationId:intent.operationId,intentSha256:authorization.intentSha256,entries:[]};
@@ -127,7 +127,7 @@ export async function rehearseVereinDev43Transition({envelope,observedSourceEvid
   await assertWriterFence();const before=await observe(cohort,baseline.value,pg,observeVereinClone);checkObservation(intent,before);
   if(transitionDigest(observationDatabases(before).map(database=>({name:database.name,sha256:database.baselineSchemaSha256})))!==intent.migration.sourceSchemaSha256)fail('VEREIN_TRANSITION_SOURCE_SCHEMA_CHANGED');
   if(await opsLedgerDigest(cohort,pg)!==intent.migration.sourceOpsLedgerSha256)fail('VEREIN_TRANSITION_SOURCE_OPS_LEDGER_CHANGED');
-  const operationalClients=await clientsFor(cohort,pg);let deltaPolicy;
+  const operationalClients=await clientsFor(cohort,pg);
   try{deltaPolicy=await captureVereinOperationalDeltaPolicy({authorization,clients:operationalClients,sourceBaseline:baseline.value,domainPolicy:cohort.domainPolicy});}
   finally{await Promise.allSettled(Object.values(operationalClients).map(client=>client.end()));}
   const filesBefore=await userFiles(rootCommand);
@@ -148,13 +148,13 @@ export async function rehearseVereinDev43Transition({envelope,observedSourceEvid
    beforeCredentialsSha256:credentials(before),afterCredentialsSha256:credentials(after),sourceFileInventorySha256:filesBefore.inventorySha256,
    preservedFileInventorySha256:filesAfter.inventorySha256,observedCurrentRowsSha256:currentRowsDigest(after),approvedDeltaSha256:approvedDeltaDigest(after),
    verificationReceiptSha256:transitionDigest({before,after,filesBefore,filesAfter})});
-  await stage.close();const roundTrip=await cohort.restoreRoundTrip();requiresRecovery=false;
+  await stage.close();const roundTrip=await cohort.restoreRoundTrip({deltaPolicy,phase:'preserved'});requiresRecovery=false;
   await bindVereinNativeOperationalDelta(deltaPolicy,roundTrip);
   const restored=await observe(cohort,baseline.value,pg,observeVereinClone,deltaPolicy);checkObservation(intent,restored);
-  let injected=null;requiresRecovery=true;try{await runCore(cohort,original.root,opsPlan,assertWriterFence,{injectFailure:true});}
+  let injected=null;requiresRecovery=true;recoveryPhase='injected-failure';try{await runCore(cohort,original.root,opsPlan,assertWriterFence,{injectFailure:true});}
   catch(error){if(error.code!=='VEREIN_TRANSITION_REHEARSAL_INJECTED_FAILURE'||!error.rehearsalFailureReceipt)throw error;injected=error.rehearsalFailureReceipt;}
   if(!injected)fail('VEREIN_TRANSITION_REAL_FAILURE_REHEARSAL_REQUIRED');
-  const failureRoundTrip=await cohort.restoreRoundTrip();requiresRecovery=false;
+  const failureRoundTrip=await cohort.restoreRoundTrip({deltaPolicy,phase:'injected-failure'});requiresRecovery=false;
   await bindVereinNativeOperationalDelta(deltaPolicy,failureRoundTrip);
   const rollback=await observe(cohort,baseline.value,pg,observeVereinClone,deltaPolicy);checkObservation(intent,rollback);
   const rollbackFiles=await userFiles(rootCommand);
@@ -171,7 +171,7 @@ export async function rehearseVereinDev43Transition({envelope,observedSourceEvid
   if(requiresRecovery&&cohort){
    // The genuine native restore remains the only recovery mechanism after
    // possible DDL. Keep its failure visible and never substitute file rollback.
-   try{await stage.close();recovery=await cohort.restoreRoundTrip();requiresRecovery=false;}
+   try{await stage.close();recovery=await cohort.restoreRoundTrip({deltaPolicy,phase:recoveryPhase});requiresRecovery=false;}
    catch{recovery={state:'native-restore-failed-closed'};}
   }
   await atomic(path.join(control,'rehearsal-state.json'),{schema:'bonni.verein-dev43-rehearsal-pending/v1',intentSha256:authorization.intentSha256,

@@ -5,9 +5,9 @@ export interface PlannedCaptureParticipant{key:string;clusterKey:string;domains:
 export interface CoreRestoreAuthority{canonicalKey:string;replicaKeys:readonly string[];journalDisposition:'replay-to-reserve'|'retain-authoritative'}
 export interface PlannedCoreParticipant extends CoreRestoreAuthority{protocol:'bonni.core-auth-restore/v1';contractSha256:string}
 export type AppRestorePlan=PostgresRestorePlan&{appParticipants:readonly PlannedRestoreParticipant[];captureParticipants:readonly PlannedCaptureParticipant[];coreParticipants:readonly PlannedCoreParticipant[];restoreRoots?:readonly string[]};
-export interface RestoreCohortsProof{verified:true;planHash:string;protocol:'bonni.restore-app-participants/v1';core:readonly Readonly<Record<string,unknown>>[];scopes:readonly Readonly<Record<string,unknown>>[]}
+export interface RestoreCohortsProof{verified:true;planHash:string;protocol:'bonni.restore-app-participants/v1';core:readonly Readonly<Record<string,unknown>>[];scopes:readonly Readonly<Record<string,unknown>>[];legacyAbsences?:readonly import('../runtime/verein-dev43-domain-adapter.mjs').VereinLegacyNativeAbsence[]}
 export function unwrapRestoreAppSql(source:string):string;
-export function createRestoreAppParticipants(options:{maintenanceUrl?:string;maintenanceProfiles?:Readonly<Record<string,{maintenanceUrl:string;tools?:unknown}>>;stateRoot:string;participants?:readonly StueberlRestoreParticipant[];coreAuthorities?:readonly CoreRestoreAuthority[]}):Promise<{
+export function createRestoreAppParticipants(options:{maintenanceUrl?:string;maintenanceProfiles?:Readonly<Record<string,{maintenanceUrl:string;tools?:unknown}>>;stateRoot:string;participants?:readonly StueberlRestoreParticipant[];coreAuthorities?:readonly CoreRestoreAuthority[];vereinLegacyAdmission?:import('../runtime/verein-dev43-domain-adapter.mjs').VereinLegacyParticipantAdmission;vereinLegacyAppRoot?:string}):Promise<{
   preparePlan(opId:string,targets:readonly Pick<BoundRestoreTarget,'key'|'domains'>[]):readonly PlannedRestoreParticipant[];
   prepareCorePlan(targets:readonly Pick<BoundRestoreTarget,'key'|'domains'>[]):readonly PlannedCoreParticipant[];
   prepareCapturePlan(targets:readonly BoundRestoreTarget[]):readonly PlannedCaptureParticipant[];

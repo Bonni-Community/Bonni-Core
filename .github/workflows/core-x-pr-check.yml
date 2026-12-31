@@ -80,6 +80,7 @@ jobs:
       - name: Vereinsadapter am isolierten PostgreSQL und Hostmodell prüfen
         run: |
           node --import tsx --test tests/verein-dev43-domain-adapter.test.mjs 2>&1 | tee ci-output/pr-logs/verein-domain-adapter.log
+          node --import tsx --test tests/verein-native-phase-request.test.mjs 2>&1 | tee ci-output/pr-logs/verein-native-phase-requests.log
           python3 -I tests/verein-host-supervisor-offline.py 2>&1 | tee ci-output/pr-logs/verein-host-boundaries.log
           python3 -I tests/verein-host-transaction.test.py 2>&1 | tee ci-output/pr-logs/verein-host-transactions.log
 

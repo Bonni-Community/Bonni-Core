@@ -40,13 +40,16 @@ for (const flags of mountFlags()) syscalls.push(equal('mount', 3, flags));
 syscalls.push(equal('umount2', 1, 2), { names: ['pivot_root'], action: 'SCMP_ACT_ALLOW' });
 const seccomp = JSON.stringify({ defaultAction: upstream.defaultAction, defaultErrnoRet: upstream.defaultErrnoRet,
   architectures: ['SCMP_ARCH_X86_64'], syscalls }, null, 2) + '\n';
-function complement(prefix, exception) {
+function complement(prefix, exception, { directory = false } = {}) {
   const rules = [];
   for (let i = 0; i < exception.length; i++) {
     rules.push(`  deny ${prefix}${exception.slice(0, i)}[^${exception[i]}/]** w,`);
     if (i > 0) rules.push(`  deny ${prefix}${exception.slice(0, i)} w,`);
   }
-  rules.push(`  deny ${prefix}${exception}?** w,`, `  deny ${prefix}${exception}/** w,`);
+  rules.push(`  deny ${prefix}${exception}?** w,`);
+  // A directory exception is refined by the next complement. Denying its
+  // entire subtree here would override that narrower rule in AppArmor.
+  if (!directory) rules.push(`  deny ${prefix}${exception}/** w,`);
   return rules.join('\n');
 }
 function apparmor(abi) {
@@ -57,7 +60,7 @@ function apparmor(abi) {
   const procStart = body.indexOf('  deny @{PROC}/* w,');
   const sysStart = body.indexOf('  deny /sys/[^f]');
   body = body.slice(0, procStart) + `  deny @{PROC}/* w,\n  deny @{PROC}/{[^1-9/],[^1-9/][^0-9/],[^1-9s/][^0-9y/][^0-9s/],[^1-9/][^0-9/][^0-9/][^0-9/]*}/** w,\n`
-    + complement('/proc/sys/', 'user') + '\n' + complement('/proc/sys/user/', 'max_user_namespaces') + '\n'
+    + complement('/proc/sys/', 'user', { directory: true }) + '\n' + complement('/proc/sys/user/', 'max_user_namespaces') + '\n'
     + '  # Only the newly created private user namespace can write this sysctl.\n' + body.slice(sysStart);
   const reads = REQUIRED_CORE_READ_DENIALS.map(path => `  deny ${path}{,/**} rwklx,`).join('\n');
   const readonly = ['/proc/bus', '/proc/fs', '/proc/irq', '/sys'].map(path => `  deny ${path}{,/**} wklx,`).join('\n');

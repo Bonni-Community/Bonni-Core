@@ -83,7 +83,7 @@ async function makeTargetFixture(){
  return{root,appTreeSha256:(await inventory(root)).treeSha256,upgradeSha256:sha256(planBytes),names: [...names].sort(),async close(){await fs.rm(root,{recursive:true,force:true});}};
 }
 
-test('Core selection is exactly four real SQL hashes and future defaults preserve every other field',async()=>{
+test('Core selection is exactly five real SQL hashes and future defaults preserve every other field',async()=>{
  const selected=await loadOpsMigrations();
  for(const expected of VEREIN_CORE_OPS_DELTA)assert.equal(selected.find(item=>item.name===expected.name)?.sha256,expected.sha256);
  for(const rule of VEREIN_CORE_FUTURE_DEFAULT_DELTA){
@@ -136,7 +136,7 @@ test('real PG18 exact public owner/ACL/definition, observed absence and authoriz
    try{await assert.rejects(observeVereinClone({clients:fixture.clients,sourceBaseline:source,domainPolicy}),denied('VEREIN_DOMAIN_PUBLIC_METADATA_CHANGED'));}
    finally{await fixture.clients.bonnix_redundant.query(undo);}
   });
-  await t.test('actual original four-SQL runner changes only approved future defaults and is idempotent',async()=>{
+  await t.test('actual original five-SQL runner changes only approved future defaults and is idempotent',async()=>{
    // Reset only synthetic objects after deliberate owner/ACL/DDL corruption;
    // independently capture a fresh complete baseline before the real runner.
    for(const clients of [fixture.sourceClients,fixture.clients])for(const client of Object.values(clients))await client.query('DROP TABLE public."InventoryRecord",public."TreeRecord"; CREATE TABLE public."InventoryRecord"(key text PRIMARY KEY,value jsonb NOT NULL); CREATE TABLE public."TreeRecord"(key text PRIMARY KEY,parent text); INSERT INTO public."InventoryRecord" VALUES(\'fixture\',\'{"private":"SYNTHETIC_USER_DATA"}\'); INSERT INTO public."TreeRecord" VALUES(\'fixture\',NULL)');
@@ -147,9 +147,9 @@ test('real PG18 exact public owner/ACL/definition, observed absence and authoriz
    const migration=await readAppSchemaUpgrade(target.root,'app.stueberlapp',{mode:'scoped-v1',domain:'stueberl',schemaUpgrade:{schema:'bonni.app-schema-upgrade/v1',file:'database/migrations/runtime.json',sha256:target.upgradeSha256}});
    for(const name of VEREIN_OPERATIONAL_DATABASES){
     const client=fixture.clients[name];await client.query('BEGIN');
-    try{assert.deepEqual(await applyOpsMigrationsInTransaction({client,target:{database:name},...ops,logger:{info(){}}}),{applied:4,skipped:0});await client.query('COMMIT');}catch(error){await client.query('ROLLBACK');throw error;}
+    try{assert.deepEqual(await applyOpsMigrationsInTransaction({client,target:{database:name},...ops,logger:{info(){}}}),{applied:5,skipped:0});await client.query('COMMIT');}catch(error){await client.query('ROLLBACK');throw error;}
     assert.equal((await upgradeAppSchema(client,migration)).applied,true);
-    await client.query('BEGIN');try{assert.deepEqual(await applyOpsMigrationsInTransaction({client,target:{database:name},...ops,logger:{info(){}}}),{applied:0,skipped:4});await client.query('COMMIT');}catch(error){await client.query('ROLLBACK');throw error;}
+    await client.query('BEGIN');try{assert.deepEqual(await applyOpsMigrationsInTransaction({client,target:{database:name},...ops,logger:{info(){}}}),{applied:0,skipped:5});await client.query('COMMIT');}catch(error){await client.query('ROLLBACK');throw error;}
     assert.deepEqual(await upgradeAppSchema(client,migration),{applied:false,reason:'already-applied'});
     const names=(await client.query('SELECT name FROM bonni_ops."_BonniOpsMigration" ORDER BY name')).rows.map(row=>row.name);assert.deepEqual(names,VEREIN_CORE_OPS_DELTA.map(item=>item.name));
    }
