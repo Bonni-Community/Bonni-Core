@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const REPOSITORY = 'Bonni-Community/Bonni-Core';
 export const HEAD_REF = 'release/core-v0.1.24-stueberl';
+export const NATIVE_HEAD_REF = 'release/core-v0.1.24-native-20261230';
 export const VERSION = '0.1.24';
 export const CHECKPOINT_SCHEMA = 'bonni.core-pr-unsigned-runtime-checkpoint/v1';
 export const BASE_IMAGES = Object.freeze({ node: 'node:24.24.0-bookworm-slim', postgres: 'postgres:16.14-bookworm' });
@@ -45,7 +46,8 @@ export function validateSourceEvent(event, env) {
   assert.equal(event.number, pr.number);
   assert.equal(env.GITHUB_REF, `refs/pull/${pr.number}/merge`);
   assert.equal(pr.head.repo.full_name, REPOSITORY); assert.equal(pr.base.repo.full_name, REPOSITORY);
-  assert.equal(pr.head.ref, HEAD_REF); assert.equal(pr.base.ref, 'x');
+  assert.ok(pr.head.ref === HEAD_REF || pr.head.ref === NATIVE_HEAD_REF, 'Only the two fixed Core release candidates are permitted.');
+  assert.equal(pr.base.ref, 'x');
   assert.match(pr.head.sha, SHA); assert.match(pr.base.sha, SHA); assert.match(env.GITHUB_SHA ?? '', SHA);
   assert.match(env.GITHUB_RUN_ID ?? '', /^[1-9][0-9]*$/u);
   assert.match(env.GITHUB_RUN_ATTEMPT ?? '', /^[1-9][0-9]*$/u);

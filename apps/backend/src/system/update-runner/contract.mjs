@@ -120,8 +120,18 @@ function bonniRevision(value) {
 }
 
 export function compareBonniReleaseVersion(left, right) {
-  const standard = compareStrictSemVer(left, right);
-  if (standard !== 0) return standard;
+  // Mirror the same-base x precedence in update-release/semver.ts.
+  const a = STRICT_SEMVER.exec(left);
+  const b = STRICT_SEMVER.exec(right);
+  const x = /^x-DEV\.?([0-9]+)$/i.exec(a?.[4] ?? "");
+  const y = /^x-DEV\.?([0-9]+)$/i.exec(b?.[4] ?? "");
+  if (x && y && a[1] === b[1] && a[2] === b[2] && a[3] === b[3]) {
+    const l = BigInt(x[1]), r = BigInt(y[1]);
+    if (l !== r) return l < r ? -1 : 1;
+  } else {
+    const standard = compareStrictSemVer(left, right);
+    if (standard !== 0) return standard;
+  }
   const leftRevision = bonniRevision(left);
   const rightRevision = bonniRevision(right);
   if (leftRevision.value < rightRevision.value) return -1;

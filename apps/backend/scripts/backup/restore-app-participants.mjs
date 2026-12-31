@@ -147,7 +147,10 @@ function maintenanceRules(){return [
   securityRule('function','stueberl','reject_open_tabs_restore_receipt_change_v1','')
 ];}
 
-export async function createRestoreAppParticipants({maintenanceUrl,maintenanceProfiles,stateRoot,participants=[],coreAuthorities=[]}){
+export async function createRestoreAppParticipants({maintenanceUrl,maintenanceProfiles,stateRoot,participants=[],coreAuthorities=[],vereinLegacyAdmission}){
+  // Only the private DEV43 adapter can issue this in-process admission. A
+  // manifest/profile/HTTP boolean cannot relax normal restore contracts.
+  const legacy=vereinLegacyAdmission===undefined?null:(await import('../runtime/verein-dev43-domain-adapter.mjs')).assertVereinLegacyParticipantAdmission(vereinLegacyAdmission);
   const profiles=new Map();
   const inputs=maintenanceProfiles||{default:{maintenanceUrl}};
   if(!inputs||typeof inputs!=='object'||Array.isArray(inputs)||!Object.keys(inputs).length)fail('RESTORE_APP_CONFIGURATION_INVALID');
@@ -184,6 +187,7 @@ export async function createRestoreAppParticipants({maintenanceUrl,maintenancePr
     });
   }
   function prepareCapturePlan(targets){
+    legacy?.assertTargets(targets);
     if(!Array.isArray(targets)||!targets.length)fail('RESTORE_CAPTURE_PLAN_INVALID');
     return targets.map(target=>{
       if(!profiles.has(target.clusterKey||'default')||!KEY.test(target.key||'')||!Array.isArray(target.domains)||!target.domains.length||new Set(target.domains).size!==target.domains.length||!Array.isArray(target.security))fail('RESTORE_CAPTURE_PLAN_INVALID');
@@ -198,13 +202,14 @@ export async function createRestoreAppParticipants({maintenanceUrl,maintenancePr
       const allowed=new Set(['public','_bonni_restore','bonni_ops',...target.domains.flatMap(schema=>[schema,schema+'_mirror'])]);
       if(target.security.some(value=>value.schema==='bonni_ops'&&!(value.kind==='schema'||value.kind==='table'&&value.name==='_BonniOpsMigration')))fail('RESTORE_CAPTURE_UNDECLARED_SCHEMA');
       if(target.security.some(value=>!allowed.has(value.schema)&&value.kind!=='default'
-        ||value.schema==='public'&&['table','sequence','column'].includes(value.kind)))fail('RESTORE_CAPTURE_UNDECLARED_SCHEMA');
+        ||value.schema==='public'&&['table','sequence','column'].includes(value.kind)&&!legacy?.allowsPublicSecurityObject(target,value)))fail('RESTORE_CAPTURE_UNDECLARED_SCHEMA');
       return {key:target.key,clusterKey:target.clusterKey||'default',domains,contractSha256:hash(canonical(CAPTURE_CONTRACT))};
     });
   }
   function preparePlan(opId,targets){
     if(!UUID.test(opId||'')||!Array.isArray(targets)||targets.some(target=>!KEY.test(target.key||'')||!Array.isArray(target.domains)))fail('RESTORE_APP_PLAN_INVALID');
-    const relevant=targets.filter(target=>target.domains.includes('stueberl')).map(target=>target.key);
+    legacy?.assertTargets(targets);
+    const relevant=targets.filter(target=>target.domains.includes('stueberl')&&!legacy?.allowsAbsentAppTarget(target)).map(target=>target.key);
     const declared=configured.flatMap(entry=>[entry.canonicalKey,...entry.replicaKeys]);
     if(!equal([...relevant].sort(),[...declared].sort()))fail('RESTORE_APP_COHORT_BINDING_REQUIRED');
     return configured.map(entry=>{

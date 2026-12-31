@@ -7,6 +7,113 @@ export const HUB_PRISMA_FILES = Object.freeze(['inventory.prisma', 'products.pri
 const fail = code => { throw Object.assign(new Error(code), {code}); };
 const same = (a, b) => canonical(a) === canonical(b);
 
+// Inspect the fixed compiled Hub module layout without evaluating add-on code.
+// The signed inventory owns every path; comments cannot declare an import or a
+// provider contract, and an unrelated file cannot supply missing entry evidence.
+function jsTokens(source) {
+  const tokens = [];
+  for (let i = 0; i < source.length;) {
+    const c = source[i];
+    if (/\s/u.test(c)) { i++; continue; }
+    if (source.startsWith('//', i)) { const end = source.indexOf('\n', i + 2); i = end < 0 ? source.length : end + 1; continue; }
+    if (source.startsWith('/*', i)) { const end = source.indexOf('*/', i + 2); if (end < 0) fail('ADDON_PUBLISH_HUB_RUNTIME_INCOMPLETE'); i = end + 2; continue; }
+    if (c === '"' || c === "'") {
+      const quote = c; let value = '', escaped = false, closed = false; i++;
+      while (i < source.length) {
+        const next = source[i++];
+        if (next === quote) { closed = true; break; }
+        if (next === '\\') { escaped = true; if (i < source.length) value += next + source[i++]; }
+        else value += next;
+      }
+      if (!closed) fail('ADDON_PUBLISH_HUB_RUNTIME_INCOMPLETE');
+      tokens.push({ kind: 'string', value, escaped }); continue;
+    }
+    // The current TypeScript producer emits plain ESM for these four files.
+    // Template contents are not parsed as code or accepted as import evidence.
+    if (c === '`') {
+      let closed = false; i++;
+      while (i < source.length) { const next = source[i++]; if (next === '\\') i++; else if (next === '`') { closed = true; break; } }
+      if (!closed) fail('ADDON_PUBLISH_HUB_RUNTIME_INCOMPLETE');
+      tokens.push({ kind: 'template', value: '' }); continue;
+    }
+    const identifier = /^[A-Za-z_$][A-Za-z0-9_$]*/u.exec(source.slice(i));
+    if (identifier) { tokens.push({ kind: 'identifier', value: identifier[0] }); i += identifier[0].length; continue; }
+    tokens.push({ kind: 'punctuation', value: c }); i++;
+  }
+  return tokens;
+}
+
+function staticImports(tokens) {
+  const imports = []; let depth = 0;
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (token.kind === 'punctuation' && ['{', '(', '['].includes(token.value)) depth++;
+    if (token.kind === 'punctuation' && ['}', ')', ']'].includes(token.value)) depth--;
+    if (depth !== 0 || token.kind !== 'identifier' || !['import', 'export'].includes(token.value)) continue;
+    const next = tokens[i + 1];
+    if (token.value === 'import' && next?.kind === 'string') {
+      if (next.escaped) fail('ADDON_PUBLISH_HUB_RUNTIME_INCOMPLETE');
+      imports.push({ source: next.value, bindings: new Map() }); continue;
+    }
+    if (token.value === 'import' && ['(', '.'].includes(next?.value)) continue;
+    let from = i + 1;
+    while (from < tokens.length && tokens[from].value !== ';'
+      && !(tokens[from].kind === 'identifier' && tokens[from].value === 'from')) from++;
+    if (tokens[from]?.value !== 'from') continue;
+    const source = tokens[from + 1];
+    if (source?.kind !== 'string' || source.escaped) fail('ADDON_PUBLISH_HUB_RUNTIME_INCOMPLETE');
+    const bindings = new Map();
+    if (token.value === 'import' && next?.value === '{') {
+      let at = i + 2;
+      while (at < from && tokens[at].value !== '}') {
+        if (tokens[at].value === ',') { at++; continue; }
+        const imported = tokens[at++];
+        if (imported.kind !== 'identifier') fail('ADDON_PUBLISH_HUB_RUNTIME_INCOMPLETE');
+        let local = imported.value;
+        if (tokens[at]?.value === 'as') { at++; const alias = tokens[at++]; if (alias?.kind !== 'identifier') fail('ADDON_PUBLISH_HUB_RUNTIME_INCOMPLETE'); local = alias.value; }
+        bindings.set(imported.value, local);
+      }
+    }
+    imports.push({ source: source.value, bindings });
+  }
+  return imports;
+}
+
+export async function assertHubRuntimeLayout(root, tree, entryPath) {
+  const present = new Set(tree.files.map(file => file.path));
+  async function inspect(relative) {
+    if (!present.has(relative)) fail('ADDON_PUBLISH_HUB_RUNTIME_INCOMPLETE');
+    const source = (await readFile(path.join(root, relative), 1024 * 1024)).toString('utf8');
+    const tokens = jsTokens(source), imports = staticImports(tokens);
+    for (const imported of imports) {
+      if (!imported.source.startsWith('.')) continue;
+      if (/[\\%?#\x00-\x1f]/u.test(imported.source)) fail('ADDON_PUBLISH_HUB_RUNTIME_INCOMPLETE');
+      const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(relative), imported.source));
+      if (resolved === '..' || resolved.startsWith('../') || !present.has(resolved)) fail('ADDON_PUBLISH_HUB_RUNTIME_INCOMPLETE');
+    }
+    return { source, tokens, imports };
+  }
+  const entry = await inspect(entryPath);
+  // Keep the original single-file ABI for existing certified Hub publishers.
+  if (['registerModule', 'hub.products/v2', 'hub.tree/v1', 'hub.inventory/v1'].every(value => entry.source.includes(value))) return;
+  if (entryPath !== 'backend/dist/registerModule.js') fail('ADDON_PUBLISH_HUB_RUNTIME_INCOMPLETE');
+  const module = await inspect('backend/dist/hub.module.js');
+  const service = await inspect('backend/dist/application/hub.service.js');
+  const ports = await inspect('backend/dist/infrastructure/core-ports.js');
+  const named = (file, source, name) => file.imports.some(value => value.source === source && value.bindings.get(name) === name);
+  if (!named(entry, './hub.module.js', 'HubModule')
+      || !named(entry, './application/hub.service.js', 'HubService')
+      || !named(entry, './infrastructure/core-ports.js', 'requireHubRegistrationContext')
+      || !named(module, './application/hub.service.js', 'HubService')
+      || !named(module, './infrastructure/core-ports.js', 'CORE_PORTS')
+      || !named(service, '../infrastructure/core-ports.js', 'CORE_PORTS')
+      || !entry.tokens.some(token => token.kind === 'identifier' && token.value === 'registerModule')
+      || !ports.tokens.some(token => token.kind === 'identifier' && token.value === 'requireHubRegistrationContext')
+      || !['hub.products/v2', 'hub.tree/v1', 'hub.inventory/v1'].every(value => ports.tokens.some(token => token.kind === 'string' && !token.escaped && token.value === value))) {
+    fail('ADDON_PUBLISH_HUB_RUNTIME_INCOMPLETE');
+  }
+}
+
 export function assertHubManifest(pkg, manifest, minimumCoreVersion) {
   const db = manifest?.metadata?.database;
   if (pkg?.name !== 'bonni-addon-hub' || pkg.type !== 'module' || !/^\d+\.\d+\.\d+$/u.test(pkg.version || '')
@@ -89,6 +196,5 @@ export async function validateHubAddonPayload(root, tree, pkg, manifest) {
   const tokens = value => [...value.matchAll(/"(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\/|[A-Za-z_][A-Za-z0-9_]*|-?\d+(?:\.\d+)?|[^\s]/gu)]
     .map(match => match[0]).filter(token => !token.startsWith('//') && !token.startsWith('/*'));
   if (!same(tokens(generatedModels), tokens(models.toString('utf8'))) || !/engineType\s*=\s*"client"/u.test(generatedSchema)) fail('ADDON_PUBLISH_HUB_CLIENT_INVALID');
-  const entry = (await read(manifest.backend.entry)).toString('utf8');
-  if (!['registerModule', 'hub.products/v2', 'hub.tree/v1', 'hub.inventory/v1'].every(value => entry.includes(value))) fail('ADDON_PUBLISH_HUB_RUNTIME_INCOMPLETE');
+  await assertHubRuntimeLayout(root, tree, manifest.backend.entry);
 }

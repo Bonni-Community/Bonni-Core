@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { validateSourceEvent, validateGitBinding, selectOfficialImage, assertUnsignedRejection,
-  assertNoUnexpectedUntracked, buildCheckpoint, BASE_IMAGES, CHECKPOINT_SCHEMA, REPOSITORY, HEAD_REF } from './core-x-pr-runtime.mjs';
+  assertNoUnexpectedUntracked, buildCheckpoint, BASE_IMAGES, CHECKPOINT_SCHEMA, REPOSITORY, HEAD_REF, NATIVE_HEAD_REF } from './core-x-pr-runtime.mjs';
 import { validatePrepared } from './core-x-container.mjs';
 
 const head = 'a'.repeat(40), base = 'b'.repeat(40), merge = 'c'.repeat(40), tree = 'd'.repeat(40), hash = 'e'.repeat(64);
@@ -16,6 +16,15 @@ const event = () => ({ number: 1, pull_request: { number: 1,
 const env = () => ({ GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: REPOSITORY, GITHUB_EVENT_NAME: 'pull_request',
   GITHUB_REF: 'refs/pull/1/merge', GITHUB_SHA: merge, GITHUB_RUN_ID: '123', GITHUB_RUN_ATTEMPT: '1' });
 const observed = () => ({ checkoutCommit: merge, headTree: tree, mergeTree: tree, mergeParents: [base, head] });
+
+test('the fixed native release candidate retains all original PR and merge bindings', () => {
+  const native = event(); native.pull_request.head.ref = NATIVE_HEAD_REF;
+  const binding = validateSourceEvent(native, env());
+  assert.equal(binding.sourceHeadRef, NATIVE_HEAD_REF);
+  assert.equal(validateGitBinding(binding, observed()).sourceHeadCommit, head);
+  native.pull_request.head.repo.full_name = 'another/repo';
+  assert.throws(() => validateSourceEvent(native, env()));
+});
 
 test('source binding accepts only the fixed same-repository PR and actual merge checkout', () => {
   const binding = validateSourceEvent(event(), env());

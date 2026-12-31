@@ -1,3 +1,4 @@
+import {requiredPorts, serviceContractsEntry} from './fixtures/public-consumer-packages.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
@@ -10,18 +11,6 @@ import type {RequestIdentity} from '../apps/backend/dist/platform/auth/request-i
 
 // Baseline of an existing x consumer. Keep independent of current Core constants.
 // Additional services, properties and methods are compatible.
-const requiredPorts = {
-  files: ['files', 'transaction'],
-  media: ['media', 'createMedia', 'readMedia', 'removeMedia'],
-  moduleServices: ['module-services', 'register', 'invoke', 'connectionState'],
-  requestIdentity: ['request-identity', 'current', 'requireProfiles', 'identifyNfc', 'recordBookingSeen'],
-  members: ['members', 'get', 'list', 'getByAccountId', 'setAccessProfiles'],
-  moduleSettings: ['module-settings', 'getLegacyJson', 'putJson', 'deleteLegacyJson'],
-  archive: ['archive', 'authorizeFile', 'filterReadable', 'getWorkspace', 'getFolder', 'createFolder'],
-  privateData: ['private-data', 'encrypt', 'decrypt'],
-  twoFactor: ['two-factor', 'status', 'createPrivateDataChallenge', 'verifyPrivateDataChallenge', 'consumePrivateDataChallenge'],
-  nfc: ['nfc', 'identify'],
-} as const;
 
 function checkPorts(services: Record<string, unknown>) {
   for (const [name, [id, ...methods]] of Object.entries(requiredPorts)) {
@@ -78,13 +67,7 @@ test('Core x loads a v1 app with its original service IDs, permissions, files an
         workspace: 'member', usage: 'local', accountType: 'MEMBER'}],
     },
   }));
-  await writeFile(path.join(dir, app.backendEntry), `
-    export async function registerModule(context) {
-      const {eventBus} = context.services;
-      await eventBus.emit('portcheck:registered', context);
-      return eventBus.on('portcheck:ping', replies => replies.push('pong'));
-    }
-  `);
+  await writeFile(path.join(dir, app.backendEntry), serviceContractsEntry);
   const registrations: Registration[] = [];
   const off = coreEventBus.on<Registration>('portcheck:registered', context => { registrations.push(context); });
   try {

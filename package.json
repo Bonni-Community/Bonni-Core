@@ -3,7 +3,7 @@
   "version": "0.1.24",
   "private": true,
   "type": "module",
-  "description": "Bonni Core \u2013 eigenst\u00e4ndiger Entwicklungszweig x mit NestJS und Fastify",
+  "description": "Bonni Core – eigenständiger Entwicklungszweig x mit NestJS und Fastify",
   "engines": {
     "node": ">=24"
   },
@@ -46,8 +46,8 @@
     "test:addons:isolation": "node --import tsx --test tools/test-addon-linux-isolation.ts",
     "test:addons:runtime-probe": "node --import tsx --test tools/test-addon-runtime-probe.ts",
     "modules:execution-policy": "node --import tsx tools/prepare-module-execution-policy.ts",
-    "test:compatibility": "npm run test:interfaces && node --import tsx --test apps/backend/tests/core63-app-compatibility.test.mjs apps/backend/tests/core63-local-source.test.mjs apps/backend/tests/ready-update-module-preservation.test.mjs apps/backend/tests/core-update-module-probe.test.mjs apps/backend/tests/gourmet-compatibility.test.mjs apps/backend/tests/gourmet-bundle-lifecycle.test.mjs apps/backend/tests/ressort-database-runtime.test.mjs apps/backend/tests/x-runtime-dependencies.test.mjs",
-    "test:interfaces": "node --import tsx --test tests/core-api-preservation.test.ts tests/core-x-service-contracts.test.ts tests/module-service-versions.test.ts tests/published-interfaces.test.ts tests/core-update-module-prisma.test.ts tests/core-x-version-order.test.ts"
+    "test:compatibility": "node tools/test-with-integrity.ts compatibility",
+    "test:interfaces": "node tools/test-with-integrity.ts interfaces"
   },
   "devDependencies": {
     "@sparticuz/chromium": "158.0.1",

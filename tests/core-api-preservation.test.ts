@@ -1,3 +1,4 @@
+import {provider, consumer, works, registrations, apiPreservationEntry} from './fixtures/public-consumer-packages.ts';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
@@ -63,39 +64,6 @@ test('the compatibility check still accepts all DEV63 Core capabilities and runt
     'an unknown contract must not silently fall back to another generation');
 });
 
-const provider = {
-  key: 'addon.hub', kind: 'addon', provides: ['addon.hub', 'hub.products', 'hub.tree', 'hub.inventory'],
-  permissions: {provides: ['hub.products.read', 'hub.products.write', 'hub.stock.read', 'hub.stock.write']},
-  dependsOn: ['core.hub-provider', 'core.hub-tree-provider', 'core.hub-inventory-provider'],
-  metadata: {database: {mode: 'scoped-v1', domain: 'hub', delegates: ['product']}},
-};
-const consumer = {
-  key: 'addon.reader', kind: 'addon', dependsOn: ['core.hub-products'],
-  permissions: {requires: ['hub.products.read']},
-  metadata: {hubProducts: {contractVersion: 'hub.products/v2', operations: ['list', 'get', 'subscribe']}},
-};
-const works = {
-  key: 'app.worksapp', kind: 'app',
-  dependsOn: [
-    'core.domain-messages', 'core.contacts', 'core.files', 'core.public-web', 'core.protected-people',
-    'core.terminal-accounts', 'core.media', 'core.video-conferencing', 'core.instance-identity',
-    'core.request-identity', 'core.members', 'core.archive', 'core.module-settings', 'core.two-factor',
-    'core.nfc', 'core.two-factor-provider', 'core.private-data', 'core.module-services',
-    'core.identities', 'core.customer-access', 'core.hub-tree', 'core.hub-inventory',
-  ],
-  permissions: {requires: ['hub.products.read', 'hub.stock.read']},
-  metadata: {
-    technicalAccounts: [{loginName: 'terminal', profileKey: 'station', label: 'Station', legacyRoleKeys: ['station']}],
-    identitiesAccessProfiles: ['member'],
-    accessProfiles: [{key: 'member', label: 'Member', permission: 'app.worksapp.member',
-      workspace: 'member', usage: 'local', accountType: 'MEMBER'}],
-    bonniHelfer: 'bonni.helfer/v1', moduleServices: {connections: ['app.stueberlapp']},
-    customerAccess: {contractVersion: 'bonni.customer-access/v1'},
-    hubTree: {contractVersion: 'hub.tree/v1', operations: ['snapshot', 'subscribe']},
-    hubInventory: {contractVersion: 'hub.inventory/v1', operations: ['snapshot', 'mode', 'subscribe']},
-    memberDevices: {contractVersion: 'bonni.member-devices/v1'},
-  },
-};
 const actor = {
   accountId: 'account', loginName: 'user', memberId: 'member', personId: 'person', type: 'MEMBER',
   credentialRevision: 1, permissions: ['hub.products.read'], roles: [], allowedApps: [consumer.key, works.key],
@@ -103,18 +71,6 @@ const actor = {
 const standard = ['eventBus', 'dataAdapters', 'networkRequests', 'serviceAccounts'];
 // Fixture boundaries are intentional. Moving a capability to a different
 // consumer or granting a privileged port globally must not satisfy this test.
-const registrations = [
-  [provider, ['hubProvider', 'hubTreeProvider', 'hubInventoryProvider']],
-  [consumer, ['hubProducts']],
-  [{key: 'app.kontorapp', kind: 'app', dependsOn: ['core.protected-organization'], metadata: {}},
-    ['protectedOrganization']],
-  [{key: 'addon.bonni-network', kind: 'addon', dependsOn: ['core.request-identity'], metadata: {}},
-    ['requestIdentity', 'countryProtection']],
-  [works, ['customerAccess', 'contacts', 'moduleServices', 'files', 'publicWeb', 'hubTree', 'hubInventory',
-    'domainMessages', 'protectedPeople', 'terminalAccounts', 'media', 'videoConferencing', 'instanceIdentity',
-    'requestIdentity', 'members', 'archive', 'moduleSettings', 'twoFactor', 'identities', 'nfc',
-    'twoFactorProvider', 'privateData']],
-] as const;
 
 type Context = {
   app: unknown;
@@ -143,20 +99,7 @@ test('real registration retains public functions, contract IDs, nested fields an
       ...fixture, name, version: app.version, backend: {entry: app.backendEntry},
       metadata: {coreLine: 'x', database: {mode: 'none'}, ...fixture.metadata},
     }));
-    await writeFile(path.join(dir, app.backendEntry), `
-      export async function registerModule(context) {
-        const {services} = context;
-        await services.eventBus.emit('legacy:registered', context);
-        if (context.module.key === 'addon.hub') {
-          for (const [name, contractVersion] of [
-            ['hubProvider', 'hub.products/v2'], ['hubTreeProvider', 'hub.tree/v1'],
-            ['hubInventoryProvider', 'hub.inventory/v1']
-          ]) {
-            services[name].register({contractVersion, async invoke() { throw Error('unexpected call') }});
-          }
-        }
-      }
-    `);
+    await writeFile(path.join(dir, app.backendEntry), apiPreservationEntry);
     const captured: Context[] = [];
     const off = coreEventBus.on<Context>('legacy:registered', context => { captured.push(context); });
     try {

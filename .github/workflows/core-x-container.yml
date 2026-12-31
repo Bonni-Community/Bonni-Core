@@ -59,7 +59,7 @@ jobs:
 
   source_draft:
     name: Geprüften neuen Versionsentwurf sichern
-    needs: [plan, verify, source_draft]
+    needs: [plan, verify]
     if: needs.plan.outputs.phase == 'prepare'
     runs-on: ubuntu-24.04
     timeout-minutes: 15

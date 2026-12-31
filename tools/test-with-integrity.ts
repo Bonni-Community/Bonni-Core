@@ -8,10 +8,10 @@ import { pathToFileURL } from 'node:url';
 import { createIntegrityTestRuntime } from './integrity-test-runtime.ts';
 
 const [mode, ...rest] = process.argv.slice(2);
-if ((mode !== 'unit' && mode !== 'integration' && mode !== 'addon-probe') || rest.length) {
-  console.error('Usage: node tools/test-with-integrity.ts unit|integration|addon-probe'); process.exitCode = 1;
+if ((mode !== 'unit' && mode !== 'integration' && mode !== 'addon-probe' && mode !== 'interfaces' && mode !== 'compatibility') || rest.length) {
+  console.error('Usage: node tools/test-with-integrity.ts unit|integration|addon-probe|interfaces|compatibility'); process.exitCode = 1;
 } else {
-  const runtime = await createIntegrityTestRuntime(mode);
+  const runtime = await createIntegrityTestRuntime(mode === 'interfaces' || mode === 'compatibility' ? 'unit' : mode);
   let failure: unknown;
   const run = async (name: string, command: string, args: string[], extra: Record<string, string> = {}, expectedStatus = 0) => {
     console.info(name + ': starting');
@@ -38,7 +38,20 @@ if ((mode !== 'unit' && mode !== 'integration' && mode !== 'addon-probe') || res
   };
   try {
     await runtime.startupSmoke(); console.info('Signed runtime startup and fail-closed checks: passed');
-    if (mode === 'unit') {
+    if (mode === 'interfaces' || mode === 'compatibility') {
+      await run('public-interfaces', process.execPath, ['--import', './tools/fixtures/unit-worker-environment.mjs', '--import', 'tsx', '--test',
+        'tests/core-api-preservation.test.ts', 'tests/core-x-service-contracts.test.ts', 'tests/module-service-versions.test.ts',
+        'tests/published-interfaces.test.ts', 'tests/core-update-module-prisma.test.ts', 'tests/core-x-version-order.test.ts'], {
+        BONNI_TEST_UNIT_LOG_ROOT: join(runtime.root, 'test-logs/public-interfaces'),
+      });
+      if (mode === 'compatibility') await run('public-consumer-compatibility', process.execPath, ['--import', './tools/fixtures/unit-worker-environment.mjs', '--import', 'tsx', '--test',
+        'apps/backend/tests/core63-app-compatibility.test.mjs', 'apps/backend/tests/core63-local-source.test.mjs',
+        'apps/backend/tests/ready-update-module-preservation.test.mjs', 'apps/backend/tests/core-update-module-probe.test.mjs',
+        'apps/backend/tests/gourmet-compatibility.test.mjs', 'apps/backend/tests/gourmet-bundle-lifecycle.test.mjs',
+        'apps/backend/tests/ressort-database-runtime.test.mjs', 'apps/backend/tests/x-runtime-dependencies.test.mjs'], {
+        BONNI_TEST_UNIT_LOG_ROOT: join(runtime.root, 'test-logs/public-consumers'),
+      });
+    } else if (mode === 'unit') {
       const tests = (await readdir(join(runtime.root, 'tests'))).filter(name => name.endsWith('.test.ts')).sort();
       if (!tests.length) throw new Error('INTEGRITY_TEST_SUITE_EMPTY');
       await run('unit-tests', process.execPath, ['--import', './tools/fixtures/unit-worker-environment.mjs', '--import', 'tsx',

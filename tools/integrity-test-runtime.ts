@@ -194,6 +194,10 @@ export async function createIntegrityTestRuntime(mode: Mode): Promise<IntegrityT
     const pins = pinSources(session);
     await writeFile(join(runtimeRoot, SOURCE_PIN), pins.source); await writeFile(join(runtimeRoot, BUILT_PIN), pins.built);
     await rm(join(runtimeRoot, MANIFEST), { force: true }); await rm(join(runtimeRoot, PENDING), { force: true });
+    if (mode === 'unit') {
+      const { preparePublicConsumerCompatibilityFixtures } = await import('./fixtures/public-consumer-compatibility.ts');
+      await preparePublicConsumerCompatibilityFixtures({ coreRoot: runtimeRoot });
+    }
     await rm(join(runtimeRoot, 'docs/verification'), { recursive: true, force: true });
     await mkdir(join(runtimeRoot, 'docs/verification'), { recursive: true });
     const argument = Buffer.from(JSON.stringify({ file: join(base, 'session.json'), nonce })).toString('base64url');
