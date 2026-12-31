@@ -27,6 +27,7 @@ function runtimeFixture(options: { cleanupFailure?: boolean; cleanupValue?: { va
   const diagnostics: Record<string, unknown>[] = [];
   const state = { routes: false, loads: 0, deactivated: 0, externalDrains: 0 };
   const bindings = { loadingModules, deactivationBarriers, moduleAttempts, firstPartyCleanupFailures, managedRuntimeKeys, isolatedRuntimeKeys, frontendRevocations,
+    hasDisposedBundle: () => false, isRuntimeBundleRestartRequired: () => false,
     LOAD_CANCELLED: 'MODULE_RUNTIME_LOAD_CANCELLED',
     dynamicRuntime: { hasRoute: () => state.routes, activate() {}, async deactivate() { state.deactivated++; state.routes = false; if (options.cleanupValue) throw options.cleanupValue.value; if (options.cleanupFailure) throw Error('CLEANUP_FAILED'); } },
     async disposeExternalAddonModule() { state.externalDrains++; },

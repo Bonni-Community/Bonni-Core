@@ -77,6 +77,7 @@ import { disposeExternalAddonModule } from '../external-runtime/runtime-registry
 import { createStagedNativeModuleRuntime } from './native-module-runtime.js';
 import { currentUserMiddleware } from '../../auth/middleware/current-user.middleware.js';
 import { requireAuth } from '../../security/identity/middleware/requireAuth.js';
+import { bindRuntimeBundle, hasDisposedBundle, isRuntimeBundleRestartRequired } from './x-runtime-bundle.js';
 
 export type RegisteredRuntimeModule = {
   key: string;
@@ -123,7 +124,7 @@ function runtimeDrainUnconfirmed() {
 
 function cleanupFencedModule(module: InstalledModuleSummary): RegisteredRuntimeModule {
   return { key: module.key, kind: module.kind, name: module.name, version: module.version,
-    status: "error", error: "MODULE_RUNTIME_DRAIN_UNCONFIRMED" };
+    status: "error", error: isRuntimeBundleRestartRequired(module.key) ? 'MODULE_RUNTIME_RESTART_REQUIRED' : "MODULE_RUNTIME_DRAIN_UNCONFIRMED" };
 }
 
 function moduleConfiguration(module: InstalledModuleSummary) {
@@ -283,6 +284,8 @@ async function loadModule(
   }
 
   let registrationCleanup: RuntimeModuleCleanup | undefined;
+  let bundle: Awaited<ReturnType<typeof bindRuntimeBundle>>;
+  let bundleImportStarted = false;
   let published = false;
   let firstPartyExecution = false;
   try {
@@ -372,7 +375,11 @@ async function loadModule(
     }
     if (!isCurrent()) return cancelledModuleLoad(module);
     phase = "import-entry"; observe();
-    const entry = await import(pathToFileURL(executionImage.resolveFile(resolvedEntry.backendEntry)).href+"?bonni="+codeHash);
+    if (module.key === 'app.stueberlapp' || module.key === 'addon.gourmet')
+      bundle = await bindRuntimeBundle(module.key, manifest, resolvedEntry, codeHash, executionImage, repeatedApproval);
+    if (!isCurrent()) return cancelledModuleLoad(module);
+    bundleImportStarted = Boolean(bundle);
+    const entry = await import(bundle?.url ?? (pathToFileURL(executionImage.resolveFile(resolvedEntry.backendEntry)).href+"?bonni="+codeHash));
     const register = entry.registerModule || entry.default;
 
     if (typeof register !== "function") {
@@ -454,8 +461,15 @@ async function loadModule(
         const nativeAdmission = Router();nativeAdmission.use(currentUserMiddleware, requireAuth);
         return stageRuntime(createStagedNativeModuleRuntime(nativeHostSurface, module.key, moduleRouter, nativeAdmission));
       })() : null;
+    const nativeModulesPort = nativeModulesRuntime ? bundle ? Object.freeze({
+      contractVersion: nativeModulesRuntime.runtime.contractVersion,
+      register(input: Parameters<typeof nativeModulesRuntime.runtime.register>[0]) {
+        bundle?.nativeRegistered();
+        return nativeModulesRuntime.runtime.register(input);
+      },
+    }) : nativeModulesRuntime.runtime : null;
     const rawServices = {
-      ...(nativeModulesRuntime ? { nativeModules: nativeModulesRuntime.runtime } : {}),
+      ...(nativeModulesPort ? { nativeModules: nativeModulesPort } : {}),
       ...(realtimeRuntime ? { realtime: realtimeRuntime.runtime } : {}),
       ...(pdfJobs ? { backgroundPdfJobs: pdfJobs.runtime } : {}),
       ...(customerAccessRuntime?{customerAccess:customerAccessRuntime.runtime}:{}),
@@ -626,6 +640,11 @@ async function loadModule(
       } catch (error) {
         cleanupErrors.push(error);
       }
+      if (bundle) {
+        if (cleanupErrors.length) bundle.close('restart');
+        else if (published) bundle.close(moduleCleanup && deactivationBarriers.has(module.key) ? 'disposed' : 'restart');
+        else bundle.close(bundleImportStarted ? 'restart' : undefined);
+      }
       if (cleanupErrors.length) throw cleanupErrors[0];
     });
 
@@ -676,6 +695,7 @@ async function loadModule(
       },
     );
     if (!published) { revokeLoadFrontend(); return cancelledModuleLoad(module); }
+    bundle?.published();
 
     phase = "ready";
     observe("loaded");
@@ -718,6 +738,7 @@ async function loadModule(
     if (!published && registrationCleanup) {
       try { await registrationCleanup(); } catch { /* retained by the cleanup fence / isolated registry */ }
     }
+    if (!published) bundle?.close(bundleImportStarted ? 'restart' : undefined);
   }
 }
 
@@ -727,6 +748,7 @@ async function ensureModuleLoaded(
   observedGeneration = loadGenerations.current(module.key),
 ) {
   if (moduleRuntimeStopping) return cancelledModuleLoad(module);
+  if (isRuntimeBundleRestartRequired(module.key)) return cleanupFencedModule(module);
   if (firstPartyCleanupFailures.has(module.key)) return cleanupFencedModule(module);
   const deactivation = deactivationBarriers.get(module.key);
   if (deactivation) await deactivation;
@@ -749,7 +771,8 @@ async function ensureModuleLoaded(
       return recordRuntimeModule(previous.result);
     }
   }
-  if (previous?.configuration !== configuration && previous?.result.status === "loaded" && !isolatedRuntimeKeys.has(module.key)) {
+  if (previous?.configuration !== configuration && previous?.result.status === "loaded" && !isolatedRuntimeKeys.has(module.key)
+    && !(hasDisposedBundle(module.key) && !dynamicRuntime.hasRoute(module.key))) {
     // Node caches the complete imported dependency graph. Re-importing only
     // the entry file would silently mix old and new package code, therefore a
     // version/path change is closed until the process starts with a clean
@@ -827,6 +850,7 @@ export async function deactivateRuntimeModule(key: string) {
   const operation = (async () => {
     let olderLoadsSettled = immediatelyInvalidated;
     let cleanupFailed = false;
+    let cleanupError: unknown;
     if (previous) {
       try { await previous; } catch { cleanupFailed = true; }
       olderLoadsSettled = loadGenerations.invalidate(key);
@@ -834,7 +858,7 @@ export async function deactivateRuntimeModule(key: string) {
     const drain = async () => {
       const results = await Promise.allSettled([dynamicRuntime.deactivate(key), disposeExternalAddonModule(key)]);
       const failed = results.find(result => result.status === 'rejected');
-      if (failed?.status === 'rejected') cleanupFailed = true;
+      if (failed?.status === 'rejected') { cleanupFailed = true; cleanupError ??= failed.reason; }
     };
     await drain();
     await olderLoadsSettled;
@@ -842,6 +866,8 @@ export async function deactivateRuntimeModule(key: string) {
     managedRuntimeKeys.delete(key);
     if (cleanupFailed || firstPartyCleanupFailures.has(key)) {
       recordModuleDiagnostic(key, { status: "error", phase: "deactivate", errorCode: "MODULE_RUNTIME_DRAIN_UNCONFIRMED" });
+      if (isRuntimeBundleRestartRequired(key) && cleanupError instanceof Error)
+        throw Object.assign(new Error(cleanupError.message, { cause: cleanupError }), { code: 'MODULE_RUNTIME_DRAIN_UNCONFIRMED' });
       throw runtimeDrainUnconfirmed();
     }
     lastLoadedModules = lastLoadedModules.filter((entry) => entry.key !== key);

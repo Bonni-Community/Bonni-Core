@@ -6,8 +6,8 @@
     "Dynamic registration and router aliases require runtime comparison.",
     "Existing decorators alone do not prove native business logic or frontend compatibility."
   ],
-  "sourceFiles": 527,
-  "adapterDeclarations": 336,
+  "sourceFiles": 554,
+  "adapterDeclarations": 376,
   "groups": [
     {
       "file": "apps/backend/src/core/branding/branding.routes.ts",
@@ -47,6 +47,32 @@
       "next": "Capture consumers, exact response/error contracts and access checks; migrate to injected Nest services and DTOs; prove parity before removing adapter."
     },
     {
+      "file": "apps/backend/src/core/logger/clientLog.routes.ts",
+      "routes": [
+        {
+          "file": "apps/backend/src/core/logger/clientLog.routes.ts",
+          "method": "POST",
+          "pathExpression": "\"/client-log\"",
+          "line": 15
+        }
+      ],
+      "status": "Adapter",
+      "next": "Capture consumers, exact response/error contracts and access checks; migrate to injected Nest services and DTOs; prove parity before removing adapter."
+    },
+    {
+      "file": "apps/backend/src/core/logger/operation-report.routes.ts",
+      "routes": [
+        {
+          "file": "apps/backend/src/core/logger/operation-report.routes.ts",
+          "method": "POST",
+          "pathExpression": "'/operations'",
+          "line": 10
+        }
+      ],
+      "status": "Adapter",
+      "next": "Capture consumers, exact response/error contracts and access checks; migrate to injected Nest services and DTOs; prove parity before removing adapter."
+    },
+    {
       "file": "apps/backend/src/core/media/media.routes.ts",
       "routes": [
         {
@@ -54,6 +80,85 @@
           "method": "GET",
           "pathExpression": "\"/:mediaId\"",
           "line": 88
+        }
+      ],
+      "status": "Adapter",
+      "next": "Capture consumers, exact response/error contracts and access checks; migrate to injected Nest services and DTOs; prove parity before removing adapter."
+    },
+    {
+      "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+      "routes": [
+        {
+          "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+          "method": "GET",
+          "pathExpression": "\"/groups\"",
+          "line": 20
+        },
+        {
+          "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+          "method": "POST",
+          "pathExpression": "\"/csv/preview\"",
+          "line": 21
+        },
+        {
+          "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+          "method": "POST",
+          "pathExpression": "\"/csv/import\"",
+          "line": 22
+        },
+        {
+          "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+          "method": "POST",
+          "pathExpression": "\"/groups\"",
+          "line": 23
+        },
+        {
+          "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+          "method": "PUT",
+          "pathExpression": "\"/groups/:id/template\"",
+          "line": 24
+        },
+        {
+          "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+          "method": "POST",
+          "pathExpression": "\"/import-people\"",
+          "line": 28
+        },
+        {
+          "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+          "method": "GET",
+          "pathExpression": "\"/\"",
+          "line": 32
+        },
+        {
+          "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+          "method": "POST",
+          "pathExpression": "\"/\"",
+          "line": 36
+        },
+        {
+          "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+          "method": "GET",
+          "pathExpression": "\"/:id\"",
+          "line": 37
+        },
+        {
+          "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+          "method": "PUT",
+          "pathExpression": "\"/:id\"",
+          "line": 38
+        },
+        {
+          "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+          "method": "GET",
+          "pathExpression": "\"/:id/deletion\"",
+          "line": 39
+        },
+        {
+          "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+          "method": "DELETE",
+          "pathExpression": "\"/:id\"",
+          "line": 40
         }
       ],
       "status": "Adapter",
@@ -767,6 +872,61 @@
       "next": "Capture consumers, exact response/error contracts and access checks; migrate to injected Nest services and DTOs; prove parity before removing adapter."
     },
     {
+      "file": "apps/backend/src/platform/security/identities/http.ts",
+      "routes": [
+        {
+          "file": "apps/backend/src/platform/security/identities/http.ts",
+          "method": "GET",
+          "pathExpression": "\"/\"",
+          "line": 28
+        },
+        {
+          "file": "apps/backend/src/platform/security/identities/http.ts",
+          "method": "POST",
+          "pathExpression": "\"/\"",
+          "line": 29
+        },
+        {
+          "file": "apps/backend/src/platform/security/identities/http.ts",
+          "method": "POST",
+          "pathExpression": "\"/identify\"",
+          "line": 30
+        },
+        {
+          "file": "apps/backend/src/platform/security/identities/http.ts",
+          "method": "GET",
+          "pathExpression": "\"/:identityId\"",
+          "line": 31
+        },
+        {
+          "file": "apps/backend/src/platform/security/identities/http.ts",
+          "method": "GET",
+          "pathExpression": "\"/:identityId/codes\"",
+          "line": 32
+        },
+        {
+          "file": "apps/backend/src/platform/security/identities/http.ts",
+          "method": "POST",
+          "pathExpression": "\"/:identityId/codes\"",
+          "line": 33
+        },
+        {
+          "file": "apps/backend/src/platform/security/identities/http.ts",
+          "method": "POST",
+          "pathExpression": "\"/:identityId/codes/:codeId/display\"",
+          "line": 34
+        },
+        {
+          "file": "apps/backend/src/platform/security/identities/http.ts",
+          "method": "POST",
+          "pathExpression": "\"/:identityId/codes/:codeId/revoke\"",
+          "line": 38
+        }
+      ],
+      "status": "Adapter",
+      "next": "Capture consumers, exact response/error contracts and access checks; migrate to injected Nest services and DTOs; prove parity before removing adapter."
+    },
+    {
       "file": "apps/backend/src/platform/security/identity/routes/account.routes.ts",
       "routes": [
         {
@@ -848,6 +1008,86 @@
           "method": "GET",
           "pathExpression": "\"/permissions\"",
           "line": 38
+        }
+      ],
+      "status": "Adapter",
+      "next": "Capture consumers, exact response/error contracts and access checks; migrate to injected Nest services and DTOs; prove parity before removing adapter."
+    },
+    {
+      "file": "apps/backend/src/platform/security/nfc/routes.ts",
+      "routes": [
+        {
+          "file": "apps/backend/src/platform/security/nfc/routes.ts",
+          "method": "GET",
+          "pathExpression": "\"/\"",
+          "line": 22
+        },
+        {
+          "file": "apps/backend/src/platform/security/nfc/routes.ts",
+          "method": "POST",
+          "pathExpression": "\"/\"",
+          "line": 23
+        },
+        {
+          "file": "apps/backend/src/platform/security/nfc/routes.ts",
+          "method": "POST",
+          "pathExpression": "\"/:tagId/revoke\"",
+          "line": 28
+        }
+      ],
+      "status": "Adapter",
+      "next": "Capture consumers, exact response/error contracts and access checks; migrate to injected Nest services and DTOs; prove parity before removing adapter."
+    },
+    {
+      "file": "apps/backend/src/platform/security/presence/routes.ts",
+      "routes": [
+        {
+          "file": "apps/backend/src/platform/security/presence/routes.ts",
+          "method": "GET",
+          "pathExpression": "\"/\"",
+          "line": 23
+        },
+        {
+          "file": "apps/backend/src/platform/security/presence/routes.ts",
+          "method": "POST",
+          "pathExpression": "\"/settings\"",
+          "line": 24
+        },
+        {
+          "file": "apps/backend/src/platform/security/presence/routes.ts",
+          "method": "POST",
+          "pathExpression": "\"/\"",
+          "line": 29
+        },
+        {
+          "file": "apps/backend/src/platform/security/presence/routes.ts",
+          "method": "GET",
+          "pathExpression": "\"/bridges\"",
+          "line": 35
+        },
+        {
+          "file": "apps/backend/src/platform/security/presence/routes.ts",
+          "method": "POST",
+          "pathExpression": "\"/bridges\"",
+          "line": 36
+        },
+        {
+          "file": "apps/backend/src/platform/security/presence/routes.ts",
+          "method": "POST",
+          "pathExpression": "\"/bridges/:id/revoke\"",
+          "line": 41
+        },
+        {
+          "file": "apps/backend/src/platform/security/presence/routes.ts",
+          "method": "GET",
+          "pathExpression": "\"/\"",
+          "line": 47
+        },
+        {
+          "file": "apps/backend/src/platform/security/presence/routes.ts",
+          "method": "GET",
+          "pathExpression": "\"/members/:memberId\"",
+          "line": 48
         }
       ],
       "status": "Adapter",
@@ -1676,19 +1916,37 @@
           "file": "apps/backend/src/system/routes/explorer/document-archive/document-archive.routes.ts",
           "method": "GET",
           "pathExpression": "'/'",
-          "line": 74
+          "line": 82
         },
         {
           "file": "apps/backend/src/system/routes/explorer/document-archive/document-archive.routes.ts",
           "method": "GET",
           "pathExpression": "'/uploads/:uploadId'",
-          "line": 85
+          "line": 93
+        },
+        {
+          "file": "apps/backend/src/system/routes/explorer/document-archive/document-archive.routes.ts",
+          "method": "GET",
+          "pathExpression": "'/recognition'",
+          "line": 104
+        },
+        {
+          "file": "apps/backend/src/system/routes/explorer/document-archive/document-archive.routes.ts",
+          "method": "POST",
+          "pathExpression": "'/files/:fileId/recognition'",
+          "line": 111
+        },
+        {
+          "file": "apps/backend/src/system/routes/explorer/document-archive/document-archive.routes.ts",
+          "method": "POST",
+          "pathExpression": "'/files/:fileId/business'",
+          "line": 118
         },
         {
           "file": "apps/backend/src/system/routes/explorer/document-archive/document-archive.routes.ts",
           "method": "POST",
           "pathExpression": "'/files'",
-          "line": 96
+          "line": 125
         }
       ],
       "status": "Adapter",
@@ -2220,6 +2478,37 @@
           "method": "GET",
           "pathExpression": "\"/status\"",
           "line": 7
+        }
+      ],
+      "status": "Adapter",
+      "next": "Capture consumers, exact response/error contracts and access checks; migrate to injected Nest services and DTOs; prove parity before removing adapter."
+    },
+    {
+      "file": "apps/backend/src/system/routes/runtime.routes.ts",
+      "routes": [
+        {
+          "file": "apps/backend/src/system/routes/runtime.routes.ts",
+          "method": "GET",
+          "pathExpression": "\"/\"",
+          "line": 12
+        },
+        {
+          "file": "apps/backend/src/system/routes/runtime.routes.ts",
+          "method": "GET",
+          "pathExpression": "\"/slot\"",
+          "line": 16
+        },
+        {
+          "file": "apps/backend/src/system/routes/runtime.routes.ts",
+          "method": "GET",
+          "pathExpression": "\"/ready\"",
+          "line": 20
+        },
+        {
+          "file": "apps/backend/src/system/routes/runtime.routes.ts",
+          "method": "GET",
+          "pathExpression": "\"/notlauf\"",
+          "line": 30
         }
       ],
       "status": "Adapter",

@@ -7,13 +7,43 @@ import {PassThrough} from 'node:stream';
 import {mkdtemp,writeFile,readFile,mkdir,symlink,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {randomUUID} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import http from '@bonni/core-http';
 import {createUsbFileTransport,usbPath,usbVolumes,usbFdMountId,usbMountPointMatches,assertUsbMountIdentity,type UsbVolume} from '../apps/backend/dist/system/routes/explorer/usb/usb-client.js';
 import {createUsbConnectionService,createUsbConnectionsRouter} from '../apps/backend/dist/system/routes/explorer/usb/usb.routes.js';
 import {erasePersonalUsbConnections,verifyPersonalUsbConnectionsErased} from '../apps/backend/dist/system/routes/explorer/usb/usb-repository.js';
 import {cloudFixture,ALICE,BOB} from './cloud-fixture.js';
-async function fixture(t:{after:(fn:()=>Promise<void>)=>void}){const root=await mkdtemp(path.join(tmpdir(),'bonni-usb-real-test-'));t.after(()=>rm(root,{recursive:true,force:true}));const volume:UsbVolume={id:'test-usb',label:'USB-Testlaufwerk',path:root,readOnly:false,accounts:[ALICE]};return{root,volume,transport:createUsbFileTransport({testOnly:{allowUnmounted:true}})};}
+import {buildCoreIntegrityPayload,ownCoreRoot} from '../apps/backend/dist/system/integrity/core-integrity.js';
+let integrityFailureDiagnostic:unknown;
+let integrityFailureSequence=0;
+/** Read-only test diagnostics. The real verifier still rejects every change. */
+async function recordUsbIntegrityFailure(error:unknown){
+ if(!String((error as NodeJS.ErrnoException)?.code||'').startsWith('INTEGRITY_'))return;
+ try{
+  const root=ownCoreRoot(),manifestBytes=await readFile(path.join(root,'CORE-INTEGRITY.json')),signed=JSON.parse(manifestBytes.toString('utf8')).payload.files;
+  const actual=buildCoreIntegrityPayload(root).files,expectedByPath=new Map<string,unknown>(signed.map((row:{path:string})=>[row.path,row]));
+  const actualByPath=new Map(actual.map(row=>[row.path,row]));
+  const missing=signed.filter((row:{path:string})=>!actualByPath.has(row.path)).map((row:{path:string})=>row.path);
+  const added=actual.filter(row=>!expectedByPath.has(row.path)).map(row=>row.path);
+  const changed=actual.filter(row=>expectedByPath.has(row.path)&&JSON.stringify(expectedByPath.get(row.path))!==JSON.stringify(row)).map(row=>row.path);
+  const details={missing:missing.slice(0,200).map((name:string)=>expectedByPath.get(name)),added:added.slice(0,200).map(name=>actualByPath.get(name)),
+   changed:changed.slice(0,200).map(name=>({path:name,signed:expectedByPath.get(name),actual:actualByPath.get(name)}))};
+  integrityFailureDiagnostic={schema:'bonni.usb-test-integrity-diagnostic/v1',originalErrorCode:(error as NodeJS.ErrnoException).code,manifestSha256:createHash('sha256').update(manifestBytes).digest('hex'),signedEntries:signed.length,actualEntries:actual.length,missingCount:missing.length,addedCount:added.length,changedCount:changed.length,missing:missing.slice(0,200),added:added.slice(0,200),changed:changed.slice(0,200),details};
+  Object.assign(error as object,{usbIntegrityDiagnostic:integrityFailureDiagnostic});
+  await mkdir(path.join(root,'docs/verification'),{recursive:true});
+  await writeFile(path.join(root,'docs/verification',`usb-integrity-${process.pid}-${++integrityFailureSequence}.json`),JSON.stringify(integrityFailureDiagnostic,null,2)+'\n');
+ }catch(diagnosticError){integrityFailureDiagnostic={diagnosticErrorCode:(diagnosticError as NodeJS.ErrnoException)?.code||'UNAVAILABLE'};}
+}
+function measuredUsbTransport(options:Parameters<typeof createUsbFileTransport>[0]={}):ReturnType<typeof createUsbFileTransport>{
+ const transport=createUsbFileTransport(options);
+ for(const name of ['probe','list','download','upload','mkdir','rename','remove'] as const){
+  const method=transport[name];Reflect.set(transport,name,async(...args:unknown[])=>{
+   try{return await Reflect.apply(method,transport,args);}catch(error){await recordUsbIntegrityFailure(error);throw error;}
+  });
+ }
+ return transport;
+}
+async function fixture(t:{after:(fn:()=>Promise<void>)=>void}){const root=await mkdtemp(path.join(tmpdir(),'bonni-usb-real-test-'));t.after(()=>rm(root,{recursive:true,force:true}));const volume:UsbVolume={id:'test-usb',label:'USB-Testlaufwerk',path:root,readOnly:false,accounts:[ALICE]};return{root,volume,transport:measuredUsbTransport({testOnly:{allowUnmounted:true}})};}
 test('USB paths and published volume policies reject host-path injection; absent policy publishes nothing',()=>{
  assert.deepEqual(usbVolumes({}),[]);
  for(const value of ['../secret','/etc/passwd','a/../b','a//b','a\\b','a\u0000b'])assert.throws(()=>usbPath(value),{code:'USB_PATH_INVALID'});
@@ -40,7 +70,7 @@ test('USB fd traversal rejects an outside symlink and keeps a concurrent exclusi
 });
 test('USB production mount gate, readonly, file size and nonrecursive deletion fail closed',async t=>{
  const f=await fixture(t);await mkdir(path.join(f.root,'full'));await writeFile(path.join(f.root,'full/keep.txt'),'keep');
- await assert.rejects(createUsbFileTransport().probe(f.volume),{code:'USB_VOLUME_UNAVAILABLE'});
+ await assert.rejects(measuredUsbTransport().probe(f.volume),{code:'USB_VOLUME_UNAVAILABLE'});
  await assert.rejects(f.transport.upload({...f.volume,readOnly:true},'readonly.txt',Buffer.from('no')),{code:'USB_READ_ONLY'});
  await assert.rejects(f.transport.upload(f.volume,'large.bin',Buffer.alloc(25*1024*1024+1)),{code:'USB_FILE_TOO_LARGE'});
  await assert.rejects(f.transport.remove(f.volume,'full','directory'),{code:'USB_DIRECTORY_NOT_EMPTY'});assert.equal(await readFile(path.join(f.root,'full/keep.txt'),'utf8'),'keep');
@@ -90,10 +120,10 @@ test('USB timeout keeps a live worker slot until actual close and never inherits
  })as unknown as typeof childProcess.spawn);
  syncBuiltinESMExports();
  const volume:UsbVolume={id:'fixture',label:'Fixture',path:'/fixture-unused',readOnly:true,accounts:[ALICE]};
- const transport=createUsbFileTransport({timeoutMs:1,testOnly:{allowUnmounted:true}});
+ const transport=measuredUsbTransport({timeoutMs:1,testOnly:{allowUnmounted:true}});
  try{
   const first=await Promise.allSettled([transport.probe(volume),transport.probe(volume)]);
-  assert.equal(children.length,2);assert.equal(first.filter(value=>value.status==='rejected'&&value.reason.code==='USB_TIMEOUT').length,2);
+  assert.equal(children.length,2,JSON.stringify({integrityFailureDiagnostic,errors:first.filter(value=>value.status==='rejected').map(value=>(value as PromiseRejectedResult).reason?.code)}));assert.equal(first.filter(value=>value.status==='rejected'&&value.reason.code==='USB_TIMEOUT').length,2);
   assert.equal(children.every(child=>child.kills===1),true);
   await assert.rejects(transport.probe(volume),{code:'USB_BUSY'});assert.equal(children.length,2);
   children[0]!.emit('close',null);

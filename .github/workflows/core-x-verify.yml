@@ -64,6 +64,12 @@ jobs:
       - name: Workspace- und Testtypen prüfen
         run: npm run typecheck:workspaces 2>&1 | tee ci-output/logs/typecheck.log
 
+      - name: Vereinsadapter am isolierten PostgreSQL und Hostmodell prüfen
+        run: |
+          node --import tsx --test tests/verein-dev43-domain-adapter.test.mjs 2>&1 | tee ci-output/logs/verein-domain-adapter.log
+          python3 -I tests/verein-host-supervisor-offline.py 2>&1 | tee ci-output/logs/verein-host-boundaries.log
+          python3 -I tests/verein-host-transaction.test.py 2>&1 | tee ci-output/logs/verein-host-transactions.log
+
       - name: Unit-, Frontend- und Mirror-Journal-Tests ausführen
         run: aa-exec -p bonni-core-addons-v1 -- npm test 2>&1 | tee ci-output/logs/unit-frontend-mirror.log
 

@@ -1,0 +1,308 @@
+{
+  "schema": "bonni.native-migration-inventory-update/v1",
+  "clientDate": "2026-12-30",
+  "purpose": "Refresh active AST declarations after authentic native source integration; preserve the historical managed inventory separately.",
+  "activeInventory": {
+    "path": "docs/native-migration-inventory.json",
+    "sha256": "802e717c5939d17b0300086924ef9c4bd588ced4194848e26ceb5f3a2020253b",
+    "sourceFiles": 554,
+    "adapterFiles": 63,
+    "adapterDeclarations": 376,
+    "nativeDeclarations": 70
+  },
+  "historicalInventory": {
+    "path": "docs/verification/native-migration-inventory-managed-20261226.json",
+    "sha256": "175dd18c13020a32e3fafc700b51080457f9c90f32d32e6169febe3ba320a011",
+    "originalPath": "docs/native-migration-inventory.json",
+    "sourceArchive": "Bonni-Core-Update-Werkzeug-Managed-Quellstand-20261226.zip",
+    "sourceArchiveSha256": "2d56a6a1de8497ba249aea5fd0a82a500bde790d090148d3f6e6fd24b85de176",
+    "matchesUntouchedManagedSource": true,
+    "sourceFiles": 527,
+    "adapterDeclarations": 336,
+    "nativeDeclarations": 70
+  },
+  "activeSourceSnapshot": {
+    "path": "apps/backend/src",
+    "typescriptFiles": 554,
+    "sortedPathSizeSha256InventorySha256": "2550e0f2ffda0a482ac04c184e0daae20bfb48418ce2b831091500f5e2c20765",
+    "canonicalization": "UTF-8 JSON, sorted object keys, no insignificant whitespace; sorted paths with path/bytes/sha256 entries"
+  },
+  "staticDeclarationDelta": {
+    "added": [
+      {
+        "file": "apps/backend/src/core/logger/clientLog.routes.ts",
+        "method": "POST",
+        "pathExpression": "\"/client-log\"",
+        "line": 15
+      },
+      {
+        "file": "apps/backend/src/core/logger/operation-report.routes.ts",
+        "method": "POST",
+        "pathExpression": "'/operations'",
+        "line": 10
+      },
+      {
+        "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+        "method": "GET",
+        "pathExpression": "\"/groups\"",
+        "line": 20
+      },
+      {
+        "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+        "method": "POST",
+        "pathExpression": "\"/csv/preview\"",
+        "line": 21
+      },
+      {
+        "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+        "method": "POST",
+        "pathExpression": "\"/csv/import\"",
+        "line": 22
+      },
+      {
+        "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+        "method": "POST",
+        "pathExpression": "\"/groups\"",
+        "line": 23
+      },
+      {
+        "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+        "method": "PUT",
+        "pathExpression": "\"/groups/:id/template\"",
+        "line": 24
+      },
+      {
+        "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+        "method": "POST",
+        "pathExpression": "\"/import-people\"",
+        "line": 28
+      },
+      {
+        "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+        "method": "GET",
+        "pathExpression": "\"/\"",
+        "line": 32
+      },
+      {
+        "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+        "method": "POST",
+        "pathExpression": "\"/\"",
+        "line": 36
+      },
+      {
+        "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+        "method": "GET",
+        "pathExpression": "\"/:id\"",
+        "line": 37
+      },
+      {
+        "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+        "method": "PUT",
+        "pathExpression": "\"/:id\"",
+        "line": 38
+      },
+      {
+        "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+        "method": "GET",
+        "pathExpression": "\"/:id/deletion\"",
+        "line": 39
+      },
+      {
+        "file": "apps/backend/src/core/modules/organization/contacts/routes.ts",
+        "method": "DELETE",
+        "pathExpression": "\"/:id\"",
+        "line": 40
+      },
+      {
+        "file": "apps/backend/src/platform/security/identities/http.ts",
+        "method": "GET",
+        "pathExpression": "\"/\"",
+        "line": 28
+      },
+      {
+        "file": "apps/backend/src/platform/security/identities/http.ts",
+        "method": "POST",
+        "pathExpression": "\"/\"",
+        "line": 29
+      },
+      {
+        "file": "apps/backend/src/platform/security/identities/http.ts",
+        "method": "POST",
+        "pathExpression": "\"/identify\"",
+        "line": 30
+      },
+      {
+        "file": "apps/backend/src/platform/security/identities/http.ts",
+        "method": "GET",
+        "pathExpression": "\"/:identityId\"",
+        "line": 31
+      },
+      {
+        "file": "apps/backend/src/platform/security/identities/http.ts",
+        "method": "GET",
+        "pathExpression": "\"/:identityId/codes\"",
+        "line": 32
+      },
+      {
+        "file": "apps/backend/src/platform/security/identities/http.ts",
+        "method": "POST",
+        "pathExpression": "\"/:identityId/codes\"",
+        "line": 33
+      },
+      {
+        "file": "apps/backend/src/platform/security/identities/http.ts",
+        "method": "POST",
+        "pathExpression": "\"/:identityId/codes/:codeId/display\"",
+        "line": 34
+      },
+      {
+        "file": "apps/backend/src/platform/security/identities/http.ts",
+        "method": "POST",
+        "pathExpression": "\"/:identityId/codes/:codeId/revoke\"",
+        "line": 38
+      },
+      {
+        "file": "apps/backend/src/platform/security/nfc/routes.ts",
+        "method": "GET",
+        "pathExpression": "\"/\"",
+        "line": 22
+      },
+      {
+        "file": "apps/backend/src/platform/security/nfc/routes.ts",
+        "method": "POST",
+        "pathExpression": "\"/\"",
+        "line": 23
+      },
+      {
+        "file": "apps/backend/src/platform/security/nfc/routes.ts",
+        "method": "POST",
+        "pathExpression": "\"/:tagId/revoke\"",
+        "line": 28
+      },
+      {
+        "file": "apps/backend/src/platform/security/presence/routes.ts",
+        "method": "GET",
+        "pathExpression": "\"/\"",
+        "line": 23
+      },
+      {
+        "file": "apps/backend/src/platform/security/presence/routes.ts",
+        "method": "POST",
+        "pathExpression": "\"/settings\"",
+        "line": 24
+      },
+      {
+        "file": "apps/backend/src/platform/security/presence/routes.ts",
+        "method": "POST",
+        "pathExpression": "\"/\"",
+        "line": 29
+      },
+      {
+        "file": "apps/backend/src/platform/security/presence/routes.ts",
+        "method": "GET",
+        "pathExpression": "\"/bridges\"",
+        "line": 35
+      },
+      {
+        "file": "apps/backend/src/platform/security/presence/routes.ts",
+        "method": "POST",
+        "pathExpression": "\"/bridges\"",
+        "line": 36
+      },
+      {
+        "file": "apps/backend/src/platform/security/presence/routes.ts",
+        "method": "POST",
+        "pathExpression": "\"/bridges/:id/revoke\"",
+        "line": 41
+      },
+      {
+        "file": "apps/backend/src/platform/security/presence/routes.ts",
+        "method": "GET",
+        "pathExpression": "\"/\"",
+        "line": 47
+      },
+      {
+        "file": "apps/backend/src/platform/security/presence/routes.ts",
+        "method": "GET",
+        "pathExpression": "\"/members/:memberId\"",
+        "line": 48
+      },
+      {
+        "file": "apps/backend/src/system/routes/explorer/document-archive/document-archive.routes.ts",
+        "method": "GET",
+        "pathExpression": "'/recognition'",
+        "line": 104
+      },
+      {
+        "file": "apps/backend/src/system/routes/explorer/document-archive/document-archive.routes.ts",
+        "method": "POST",
+        "pathExpression": "'/files/:fileId/recognition'",
+        "line": 111
+      },
+      {
+        "file": "apps/backend/src/system/routes/explorer/document-archive/document-archive.routes.ts",
+        "method": "POST",
+        "pathExpression": "'/files/:fileId/business'",
+        "line": 118
+      },
+      {
+        "file": "apps/backend/src/system/routes/runtime.routes.ts",
+        "method": "GET",
+        "pathExpression": "\"/\"",
+        "line": 12
+      },
+      {
+        "file": "apps/backend/src/system/routes/runtime.routes.ts",
+        "method": "GET",
+        "pathExpression": "\"/slot\"",
+        "line": 16
+      },
+      {
+        "file": "apps/backend/src/system/routes/runtime.routes.ts",
+        "method": "GET",
+        "pathExpression": "\"/ready\"",
+        "line": 20
+      },
+      {
+        "file": "apps/backend/src/system/routes/runtime.routes.ts",
+        "method": "GET",
+        "pathExpression": "\"/notlauf\"",
+        "line": 30
+      }
+    ],
+    "removed": [],
+    "lineNumbersMayChangeWithoutRouteChange": true
+  },
+  "verification": {
+    "command": "node tools/inventory-native-migration.ts",
+    "comparison": "Unchanged strict deepEqual comparison between checked-in current inventory and actual AST scan",
+    "workflowFailure": {
+      "repository": "Bonni-Community/Bonni-Core",
+      "runId": 52868686086,
+      "jobId": 163668323194,
+      "cause": "Historical managed inventory was not refreshed after active source integration."
+    },
+    "historicalBaselineAndTypescriptSyncChanged": false,
+    "gitAncestryClaim": "none",
+    "parityClaim": "none",
+    "runtimeEndpointExpansionClaim": "none",
+    "localChecks": [
+      {
+        "name": "unchanged guard rejects historical inventory against active source",
+        "exitCode": 1,
+        "expected": "nonzero ERR_ASSERTION",
+        "passed": true
+      },
+      {
+        "name": "unchanged guard accepts regenerated active inventory in separate checkout path",
+        "exitCode": 0,
+        "stdout": "{\"activeSourceFiles\":554,\"adapterFiles\":63,\"adapterDeclarations\":376,\"nativeDeclarations\":70}",
+        "passed": true
+      },
+      {
+        "name": "historical inventory and strict checker remain byte-exact to untouched managed source",
+        "passed": true
+      }
+    ]
+  }
+}

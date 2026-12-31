@@ -1,3 +1,4 @@
+import {gourmetLifecycleEntry} from '../../../tests/fixtures/public-consumer-packages.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp, mkdir, writeFile, rm} from 'node:fs/promises';
@@ -28,20 +29,7 @@ test('Gourmet stays loaded while Stüberl is replaced, and vice versa', async t=
       key,kind,name,backend,version,metadata:{coreLine:'x',database:{mode:'none'}}
     }));
     await writeFile(path.join(dir,'package.json'),JSON.stringify({name,type:'module'}));
-    await writeFile(path.join(dir,backend.entry),`
-      import {Router} from '@bonni/core-http';
-      import {randomUUID} from 'node:crypto';
-      ${options.local ? "import './dep.js';" : ''}
-      export function registerModule({app,services}) {
-        const id=randomUUID();
-        app.use('/api/${kind}s/${name}',Router());
-        const off=services.eventBus.on('test:version', log => log.push({key:'${key}',n:${n},id}));
-        return async function dispose(){
-          await new Promise(resolve=>setTimeout(resolve,5));
-          off();
-          ${options.fail ? "throw new Error('test cleanup failure');":''}
-        };
-      }`);
+    await writeFile(path.join(dir,backend.entry),gourmetLifecycleEntry(key,n,options));
     return {key,kind,name,version,enabled:true,installed:true,sourcePath:path.relative(root,dir),backendEntry:backend.entry};
   }
   async function active(){

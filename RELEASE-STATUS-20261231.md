@@ -14,6 +14,8 @@ Dieser Zweig ist ein Entwicklungs- und Releasekandidat. Er ist noch keine veröf
 - Vollständiger abschließender Core-Bau und Workspace-/Testtypprüfung bestanden (core-final-source-build-types.log, Exit 0).
 - 45 PostgreSQL-18-Prüfungen des Übergangsadapters, 46 Offline-Grenzprüfungen des Hostwerkzeugs und 39 gezielte Root-/Vertragsprüfungen bestanden ohne übersprungene Fälle.
 - Originale vier Core-SQL-Operationen und der originale App-Schema-Upgradeweg wurden an echten temporären PostgreSQL-Datenbanken einschließlich Wiederholung geprüft.
+- Der ursprüngliche vollständige Unit-Lauf erfasste 1.157 Fälle (1.150 bestanden, sechs Fehler, ein lokaler Umgebungsskip); alle sechs Fehler sind inzwischen mit unveränderten fachlichen Assertions gezielt behoben. Die vollständige Wiederholungsprüfung läuft separat.
+- Der sichere geschlossene x-Bundle-Lebenszyklus bestand 52 gezielte Lifecycle-/Sicherheitsfälle; die ursprünglichen Gourmet-/Ressort-Verbraucher bestanden im regulär signierten, kurzlebigen Test-Core. 16 Updatefälle und 42 Native-Adapter-/Rollbackfälle bestanden. Eine verbleibende CI-spezifische USB-Integritätsabweichung erhält eine begrenzte Soll-/Ist-Diagnose und bleibt bei Auftreten gesperrt.
 - Die Runtime-/Source-Workflowdateien wurden mit actionlint 1.7.12 geprüft. 14 Source-/Container-/PR-Helfertests und die zwei unveränderten Versionsreihenfolgetests bestanden.
 
 Ein bestandenes Einzelpaket oder ein alter Prüfbericht ist keine vollständige Abnahme dieses Commits. Die GitHub-Prüfergebnisse und die noch offenen Punkte sind getrennt zu beachten.

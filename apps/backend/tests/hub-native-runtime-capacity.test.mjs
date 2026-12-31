@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
 import {mkdtemp, mkdir, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -58,6 +59,15 @@ test('the existing database reader recognises only the genuine fixed Hub identit
 });
 
 test('Hub client registration validates the same model set before replacing an active capability', async t => {
+  const root = await mkdtemp(path.join(tmpdir(), 'bonni-hub-client-registration-'));
+  const env = {MASTER_KEY: randomUUID(), DATABASE_URL: 'postgresql://fixture:fixture@127.0.0.1:1/fixture',
+    BONNI_RUNTIME_STATE_ROOT: path.join(root, 'state')};
+  const previous = Object.entries(env).map(([key]) => [key, process.env[key]]);
+  Object.assign(process.env, env);
+  t.after(async () => {
+    for (const [key, value] of previous) {if (value === undefined) delete process.env[key]; else process.env[key] = value;}
+    await rm(root, {recursive: true, force: true});
+  });
   const {registerAppDatabaseClient, getDataDomainJsonNulls, getServerPrismaClient} = await import('../dist/core/database/prisma.js');
   const original = getDataDomainJsonNulls('hub');
   const namespace = {DbNull: {}, JsonNull: {}};

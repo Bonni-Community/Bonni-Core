@@ -81,3 +81,31 @@ export const serviceContractsEntry = `
       return eventBus.on('portcheck:ping', replies => replies.push('pong'));
     }
   `;
+
+/** Historical lifecycle package body; only the enclosing fixture is approved. */
+export function gourmetLifecycleEntry(key: string, n: number, options: {local?: boolean; fail?: boolean} = {}) {
+  const [kind, name] = key.split('.');
+  return `
+      import {Router} from '@bonni/core-http';
+      import {randomUUID} from 'node:crypto';
+      ${options.local ? "import './dep.js';" : ''}
+      export function registerModule({app,services}) {
+        const id=randomUUID();
+        app.use('/api/${kind}s/${name}',Router());
+        const off=services.eventBus.on('test:version', log => log.push({key:'${key}',n:${n},id}));
+        return async function dispose(){
+          await new Promise(resolve=>setTimeout(resolve,5));
+          off();
+          ${options.fail ? "throw new Error('test cleanup failure');":''}
+        };
+      }`;
+}
+export function ressortClientEntry(models: readonly unknown[]) { return `
+      exports.PrismaClient = class { constructor() {throw Error('unexpected database connection')} };
+      exports.Prisma = {prismaVersion:{client:'6.19.3'}, DbNull:{}, JsonNull:{},
+        dmmf:{datamodel:{models:${JSON.stringify(models)}}}};
+    `; }
+export const ressortDatabaseManifest = {
+  key:'app.ressortapp', kind:'app', name:'ressortapp', version:'0.1.1-x-DEV1+a', sourcePath:'app/ressortapp',
+  metadata:{database:{mode:'scoped-v1',domain:'ressort',delegates:['ressortRecord']}},
+};

@@ -29,8 +29,8 @@ const DATABASE_FILE = /\.(?:db|sqlite|sqlite3)(?:-(?:journal|wal|shm))?$/iu;
 const SECRET_FILE = /\.(?:key|pem|p12|pfx|jwk|secret|secrets)$/iu;
 
 const COMPONENTS = Object.freeze([
-  Object.freeze({ key: "@bonni/core-backend-x", path: "SYSTEM/backend", mode: "managed" }),
-  Object.freeze({ key: "@bonni/core-frontend-x", path: "SYSTEM/frontend", mode: "managed" }),
+  Object.freeze({ key: "core.backend", path: "SYSTEM/backend", mode: "managed" }),
+  Object.freeze({ key: "core.frontend", path: "SYSTEM/frontend", mode: "managed" }),
   Object.freeze({ key: "app.kontorapp", path: "SYSTEM/app/kontorapp", mode: "managed" }),
 ]);
 const ESSENTIAL_FILES = [
@@ -389,7 +389,7 @@ async function readKontorVersion(productRoot) {
   return validatedKontorVersion;
 }
 
-async function collectSourceFiles(productRoot) {
+async function collectSourceFiles(productRoot, candidates) {
   const collected = [];
   const usedPaths = new Map();
   let totalBytes = 0;
@@ -430,7 +430,7 @@ async function collectSourceFiles(productRoot) {
     }
   }
 
-  for (const component of COMPONENTS) {
+  for (const component of candidates) {
     const componentRoot = await assertSafeComponentRoot(productRoot, component.path, {
       optional: component.path === "SYSTEM/app/kontorapp",
     });
@@ -511,9 +511,17 @@ export async function createLocalSourceUpdate({
   }
   const repairMode = payloadMode === "repair";
   const normalizedCreatedAt = canonicalUtcTimestamp(createdAt, "createdAt");
+  // v1 always carries two version fields. Omitting --from-kontor opts out
+  // before either tree is scanned, including for repair and delete inventories.
+  const includeKontor = fromKontorAppVersion !== undefined;
+  const candidates = includeKontor
+    ? COMPONENTS
+    : COMPONENTS.filter((component) => component.path !== "SYSTEM/app/kontorapp");
   const from = {
     coreVersion: assertVersion(fromCoreVersion, "from.coreVersion", { core: true }),
-    kontorAppVersion: assertVersion(fromKontorAppVersion, "from.kontorAppVersion"),
+    kontorAppVersion: includeKontor
+      ? assertVersion(fromKontorAppVersion, "from.kontorAppVersion")
+      : "0.0.0",
   };
   if (Boolean(requiresUpdateId) !== Boolean(requiresManifestSha256)) {
     fail("LOCAL_SOURCE_UPDATE_REQUIRED_PREDECESSOR_INCOMPLETE");
@@ -542,15 +550,15 @@ export async function createLocalSourceUpdate({
       baselineCoreVersion,
     );
   }
-  const allSourceFiles = await collectSourceFiles(resolvedSourceProduct);
-  const allBaselineFiles = await collectSourceFiles(resolvedBaselineProduct);
+  const allSourceFiles = await collectSourceFiles(resolvedSourceProduct, candidates);
+  const allBaselineFiles = await collectSourceFiles(resolvedBaselineProduct, candidates);
   const allSourceByPath = new Map(
     allSourceFiles.map((entry) => [windowsPathKey(entry.path), entry]),
   );
   const allBaselineByPath = new Map(
     allBaselineFiles.map((entry) => [windowsPathKey(entry.path), entry]),
   );
-  const components = COMPONENTS.filter((component) => {
+  const components = candidates.filter((component) => {
     if (component.path === "SYSTEM/backend" && from.coreVersion !== toCoreVersion) return true;
     const paths = new Set([
       ...allSourceFiles.filter((entry) => isPathInside(entry.path, component.path)).map((entry) => windowsPathKey(entry.path)),
@@ -720,7 +728,6 @@ function parseArguments(argumentsList) {
     "--output",
     "--update-id",
     "--from-core",
-    "--from-kontor",
   ]);
   for (let index = 0; index < argumentsList.length; index += 2) {
     const flag = argumentsList[index];
