@@ -1,0 +1,18 @@
+{
+  "sourceArchive": "Bonni-Core-0.1.22-x-DEV41.zip",
+  "sourceArchiveSha256": "03f3d20a1fe9240d5f73ee08afa5dcd7c68cdcd1d78a3518c0f6284f0470b01b",
+  "preservedByteIdentical": [
+    {
+      "path": "apps/backend/src/core/module-services/module-services-runtime.ts",
+      "sha256": "d1d8ae1629b21c0775ddaf278324146fd482e96d5ec35cfd1bbfb300750acdbc"
+    },
+    {
+      "path": "apps/backend/src/core/helfer/bonni-helfer.ts",
+      "sha256": "0dcd536360f864c9299b4e96837225db0c2d162f4756a5c4fc010d7d46b0cf80"
+    },
+    {
+      "path": "tests/bonni-helfer.test.ts",
+      "sha256": "d71772fa8228e67b92b0aaa11b32ca8ff1a2bef176860b9ffc6b0f0c4e5f6828"
+    }
+  ]
+}

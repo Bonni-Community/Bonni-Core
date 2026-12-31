@@ -1,0 +1,36 @@
+.bonni-feature-desktop-host {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: #08090b;
+}
+
+.bonni-feature-desktop-nav {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  padding: 3px 12px;
+  border-bottom: 1px solid #ffffff18;
+  background: #0c0d0f;
+  color: #f0d7a4;
+}
+
+.bonni-feature-desktop-nav button {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-size: .8rem;
+  cursor: pointer;
+}
+
+.bonni-feature-desktop-nav button:hover { background: #ffffff0b; }
+.bonni-feature-desktop-nav button:focus-visible { outline: 2px solid #e8ad55; outline-offset: 2px; }
+.bonni-feature-desktop-nav svg { width: 18px; height: 18px; }
+.bonni-feature-desktop-host > iframe { flex: 1; min-height: calc(100dvh - 45px) !important; }

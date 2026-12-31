@@ -1,0 +1,85 @@
+// Bonni Core assembles this domain and owns the Prisma client / connection.
+model StueberlGourmetRecipe {
+  id        String   @id
+  revision  Int      @default(1)
+  dataJson  Json
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([archived])
+}
+
+model StueberlGourmetMealPlan {
+  id        String   @id
+  revision  Int      @default(1)
+  dataJson  Json
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([archived])
+}
+
+model StueberlGourmetFood {
+  id        String   @id
+  revision  Int      @default(1)
+  dataJson  Json
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([archived])
+}
+
+
+model StueberlGourmetCookbook {
+  id        String   @id
+  revision  Int      @default(1)
+  dataJson  Json
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([archived])
+}
+
+
+model StueberlGourmetSettings {
+  id        String   @id
+  revision  Int      @default(1)
+  dataJson  Json
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([archived])
+}
+
+
+model StueberlGourmetStock {
+  id        String   @id
+  revision  Int      @default(1)
+  dataJson  Json
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([archived])
+}
+
+
+model StueberlGourmetShopping {
+  id        String   @id
+  revision  Int      @default(1)
+  dataJson  Json
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([archived])
+}
+
+
+model StueberlGourmetActivity {
+  id        String   @id
+  revision  Int      @default(1)
+  dataJson  Json
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([archived])
+}

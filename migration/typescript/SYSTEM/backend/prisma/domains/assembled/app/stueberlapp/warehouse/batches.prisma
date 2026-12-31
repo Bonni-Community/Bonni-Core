@@ -1,0 +1,102 @@
+// App-owned batch ledger. Quantities use the same canonical unit as ProductStock.
+model StueberlProductBatchState {
+  productId String @id
+  revision Int @default(0)
+  unitId String?
+  mhdLeadDays Int @default(7)
+  promotionPaused Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model StueberlProductBatch {
+  id String @id @default(cuid())
+  productId String
+  key String @unique
+  receiptMovementId String? @unique
+  batchNumber String?
+  expiryDate String?
+  kind String
+  quantity Decimal @db.Decimal(14, 4)
+  unitId String?
+  promotionPaused Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  movements StueberlBatchMovement[]
+  @@index([productId, expiryDate])
+}
+model StueberlBatchMovement {
+  id String @id @default(cuid())
+  batchId String
+  batch StueberlProductBatch @relation(fields: [batchId], references: [id])
+  operationId String
+  productTransactionId String?
+  delta Decimal @db.Decimal(14, 4)
+  basis String
+  reason String?
+  createdByAccountId String?
+  createdAt DateTime @default(now())
+  @@unique([operationId, batchId])
+  @@index([productTransactionId])
+}
+model StueberlStockPlanning {
+  id String @id @default("DEFAULT")
+  revision Int @default(0)
+  calendarJson Json
+  updatedByAccountId String?
+  updatedAt DateTime @updatedAt
+}
+
+// Delivery planning does not mutate ProductStock. Receipt linkage is atomic with goods receipt.
+model StueberlExpectedDelivery {
+  id String @id
+  productId String
+  unitId String?
+  quantity Decimal @db.Decimal(14, 4)
+  receivedQuantity Decimal @default(0) @db.Decimal(14, 4)
+  expectedOn String
+  supplierName String
+  note String?
+  status String @default("OPEN")
+  revision Int @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  events StueberlDeliveryEvent[]
+  @@index([productId, status, expectedOn])
+}
+model StueberlDeliveryEvent {
+  id String @id
+  deliveryId String
+  delivery StueberlExpectedDelivery @relation(fields: [deliveryId], references: [id])
+  revision Int
+  kind String
+  requestHash String
+  createdByAccountId String?
+  productTransactionId String? @unique
+  detailsJson Json
+  createdAt DateTime @default(now())
+  @@unique([deliveryId, revision])
+}
+model StueberlDemandForecast {
+  id String @id
+  requestHash String
+  createdByAccountId String?
+  fromDay String
+  toDay String
+  timeZone String
+  modelVersion String
+  optionsJson Json
+  rowsJson Json
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+}
+
+// Shared capacity configuration. It never changes physical stock.
+model StueberlCapacityPlan {
+  id              String @id
+  revision        Int @default(0)
+  configJson      Json
+  lastOperationId String
+  lastRequestHash String
+  updatedAt       DateTime @updatedAt
+  updatedByAccountId String?
+}

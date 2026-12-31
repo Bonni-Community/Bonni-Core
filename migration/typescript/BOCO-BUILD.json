@@ -1,0 +1,11 @@
+{
+  "sourceArchive": "Bonni-Projektordnerstruktur-20261210-Revision2.zip",
+  "sourceArchiveSha256": "f1a25845fb7aa6e156493be07be28f3c981a8170a2a4e7918c428e851b46a748",
+  "structureRevision": 2,
+  "coreVersion": "0.1.22",
+  "sourceTreeSha256": "585f3e3925c7b4acda45ff1484d2992053b2689e5fa841ba5e7d8fca00e0e6db",
+  "sourceFiles": 1721,
+  "buildKind": "boco-local-development",
+  "signedRelease": false,
+  "includedApps": []
+}

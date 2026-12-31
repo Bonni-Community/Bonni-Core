@@ -1,0 +1,24 @@
+Bonni Core · Dokumentenablage
+Lizenzhinweise für PDF-Text und die deutsche Texterkennung
+
+PDF.js · pdfjs-dist 6.5.438
+Copyright 2024 Mozilla Foundation
+https://mozilla.github.io/pdf.js/
+Apache-2.0
+
+Der ursprüngliche Lizenzhinweis aus dem PDF-Modul und seinem Worker steht
+in pdfjs-dist/NOTICE.txt, die Lizenz in pdfjs-dist/LICENSE.txt. Die vom
+Paket mitgelieferten Hinweise zu Fonts, Farbräumen, Zeichentabellen und
+WebAssembly stehen in den jeweiligen Unterordnern von pdfjs-dist.
+
+Deutsche Sprachdaten · @tesseract.js-data/deu 1.0.0
+https://github.com/naptha/tessdata
+
+Das npm-Paket nennt MIT als Lizenz und Balearica und jeromewu als
+Mitwirkende. Es enthält keine gesonderte Lizenzdatei. Die Originalangaben
+stehen in tesseract-js-data-deu/package-metadata.txt. Der Standardtext
+der MIT-Lizenz liegt als tesseract-js-data-deu/LICENSE-MIT.txt bei.
+
+Die Lizenztexte des vorhandenen OCR-Moduls Tesseract.js und seiner
+Laufzeit stehen unter /capture-addon/dev41/LICENSE-tesseract-js.md und
+/capture-addon/dev41/LICENSE-tesseract-core.txt.

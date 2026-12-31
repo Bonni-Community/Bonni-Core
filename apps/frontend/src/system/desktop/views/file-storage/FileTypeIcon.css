@@ -1,0 +1,8 @@
+.member-file-type-icon {
+  display: inline-block;
+  width: 28px;
+  height: 32px;
+  flex-shrink: 0;
+  vertical-align: middle;
+  overflow: visible;
+}

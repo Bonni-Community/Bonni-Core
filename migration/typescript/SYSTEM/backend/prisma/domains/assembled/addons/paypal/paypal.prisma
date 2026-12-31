@@ -1,0 +1,17 @@
+// Module-owned encrypted records; no access to other modules' data.
+model BonniPayPalRecord {
+  key String @id
+  kind String
+  status String?
+  ownerAccountId String?
+  memberId String?
+  sourceModule String?
+  value String
+  revision Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([ownerAccountId, kind])
+  @@index([kind, status, ownerAccountId])
+  @@index([memberId, kind])
+  @@index([sourceModule, kind])
+}

@@ -1,0 +1,10 @@
+// Separate from login credentials and reusable identity media. Both links must still agree.
+model DrivingLicenseBinding {
+  accountId String @id
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  personId String @unique
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+  comparator String @unique
+  revision String @default(cuid())
+  updatedAt DateTime @updatedAt
+}

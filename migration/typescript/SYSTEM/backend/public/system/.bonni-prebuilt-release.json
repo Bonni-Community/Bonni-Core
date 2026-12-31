@@ -1,0 +1,102 @@
+{
+  "schemaVersion": "bonni.prebuilt-frontend/v1",
+  "coreVersion": "0.1.22",
+  "files": [
+    {
+      "path": "assets/barkeeper-DW36THA2.jpg",
+      "bytes": 167945,
+      "sha256": "df6c7bb07312405cd79f81e2c8ba15f261fa0a64be0e4cd6eaecfa7310d3ed63"
+    },
+    {
+      "path": "assets/gourmet-logo-Dm8oWyJ8.jpg",
+      "bytes": 53941,
+      "sha256": "43cc70bee33afb5464d413bb8528d684465eddcaf9f3fe86ed94eb603e794a0a"
+    },
+    {
+      "path": "assets/gourmet-rezept-Bg6guLBC.jpg",
+      "bytes": 87376,
+      "sha256": "50d65ea100cf942f7b9ba804d57a6820a8e84d94405eefb41f27f47e46d31b1b"
+    },
+    {
+      "path": "assets/gourmet-speisekalender-DDUcO83r.jpg",
+      "bytes": 123953,
+      "sha256": "6155d72ba53e9a77d74ce2bf450a6262f1d56fe1f15217c29cb1d46d26d3801e"
+    },
+    {
+      "path": "assets/gourmet-vorraete-XCiS0-p8.jpg",
+      "bytes": 114662,
+      "sha256": "4d38343f9b794cff59c171643dd5c40697feca81ef4a1c6a796b097523416bbd"
+    },
+    {
+      "path": "assets/index-B_9ISENl.css",
+      "bytes": 344529,
+      "sha256": "b605802faa2436246bdbc9ebee123e50031bf931878f4e632d18401a0ba01a3a"
+    },
+    {
+      "path": "assets/index-B4jSvV_m.js",
+      "bytes": 1156346,
+      "sha256": "d0c456d7bcfc02ab2e612c005e2a5ef8c4f1c46307b3719e5e0256c6330c65cb"
+    },
+    {
+      "path": "assets/kassenbuch-BGUyWM8c.jpg",
+      "bytes": 115980,
+      "sha256": "236e6a7b97804adc25c9c68b32ef570e907dc3e1ab77f16bfab08310d9ef2c7a"
+    },
+    {
+      "path": "assets/lager-BOuVl087.jpg",
+      "bytes": 122377,
+      "sha256": "7185bf73551b6e78e4258a9dfde39e1a0cbab5012ee16768eb19bf79cd56fda5"
+    },
+    {
+      "path": "assets/meetapp-logo-DSB4AFNq.png",
+      "bytes": 127408,
+      "sha256": "5e5b94d2f4bf52ccf123453a008ccc7e3b2f5e7720bc4da22056ff4b87bb4871"
+    },
+    {
+      "path": "assets/stueberlapp-logo-CGfUNAlk.jpg",
+      "bytes": 56598,
+      "sha256": "d49849c0fbc654c4029a906809e2b9de1ae12ff0da406b2196fdfed376c87e40"
+    },
+    {
+      "path": "index.html",
+      "bytes": 419,
+      "sha256": "e3de30417e93860ffbccf83b41c24b8b027cf99b00f809061dd92f114e026712"
+    },
+    {
+      "path": "system/brand/bonni-logo-original.png",
+      "bytes": 7119,
+      "sha256": "dd41953487b594f21c75863183d6500adbf68c1694c8206faf42cf2fb96453a7"
+    },
+    {
+      "path": "system/brand/github-octocat.png",
+      "bytes": 7684,
+      "sha256": "861b49d20e8a6c963e9f0f6854906dba7e2c48c63a362a859bd5dade2906fc29"
+    },
+    {
+      "path": "system/guides/2fa/01-provider.svg",
+      "bytes": 1384,
+      "sha256": "270169c0228e3e0be8949282524425a34449732eab5b6f17aa860982fbae7958"
+    },
+    {
+      "path": "system/guides/2fa/02-connection.svg",
+      "bytes": 1571,
+      "sha256": "0b30a9cfd6e953a4677d27d4b16dd9a84606ac2de8005b4ecaf4fab204cd656e"
+    },
+    {
+      "path": "system/guides/2fa/03-policy.svg",
+      "bytes": 1591,
+      "sha256": "cac18969873233c4f1c442779efed0041acc52c2509bed81697d0660ce107d67"
+    },
+    {
+      "path": "system/guides/2fa/04-qr-code.svg",
+      "bytes": 1574,
+      "sha256": "4a349d744c430e588127e541b62593a5977533cd1b7d2c58f2504462d4526aaf"
+    },
+    {
+      "path": "system/guides/2fa/05-finish.svg",
+      "bytes": 1625,
+      "sha256": "2ba1afe1dbe06b792968d00fb47344ec2157ef045102143c9495a0d1c746e21b"
+    }
+  ],
+  "treeSha256": "4047605546893f7a9e3a0a1068c1665759949d92e5a80242c749e56d529f217f"
+}

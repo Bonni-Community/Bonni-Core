@@ -1,0 +1,26 @@
+# Deny the repository-root build context by default. The runner image contains
+# only its fixed orchestration implementation; runtime data, keys, environment
+# files, application code and dependency trees never enter the build context.
+**
+!SYSTEM/
+!SYSTEM/backend/
+!SYSTEM/backend/src/
+!SYSTEM/backend/src/system/
+!SYSTEM/backend/src/system/update-runner/
+!SYSTEM/backend/src/system/update-runner/**
+!SYSTEM/backend/ops/
+!SYSTEM/backend/ops/update-runner/
+!SYSTEM/backend/ops/update-runner/Dockerfile
+!SYSTEM/backend/ops/update-runner/run.mjs
+!SYSTEM/backend/ops/update-runner/Dockerfile.dockerignore
+!SYSTEM/backend/scripts/
+!SYSTEM/backend/scripts/backup/
+!SYSTEM/backend/scripts/backup/update-cutover-snapshot-lib.mjs
+!SYSTEM/backend/scripts/backup/update-cutover-snapshot.mjs
+!SYSTEM/backend/scripts/backup/update-cutover-retention.mjs
+!SYSTEM/backend/scripts/backup/cutover-cohort-contract.mjs
+!SYSTEM/backend/scripts/backup/native-capture-operation-gate.mjs
+!SYSTEM/backend/scripts/storage/
+!SYSTEM/backend/scripts/storage/persistent-storage-root.mjs
+!SYSTEM/backend/scripts/runtime/
+!SYSTEM/backend/scripts/runtime/runtime-mode-exclusion.mjs

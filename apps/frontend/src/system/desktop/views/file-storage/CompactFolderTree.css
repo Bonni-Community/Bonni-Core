@@ -1,0 +1,28 @@
+.member-compact-tree { min-width: 0; }
+.member-compact-tree__row { display: flex; align-items: center; gap: 3px; min-height: 22px; }
+.member-compact-tree__children { margin-left: 14px; }
+.member-file-storage-tree .member-compact-tree__toggle,
+.member-compact-tree .member-compact-tree__toggle {
+  flex: 0 0 12px; width: 12px; min-width: 12px; height: 12px; min-height: 12px;
+  padding: 0; margin: 0; border: 1px solid #ffffff48; border-radius: 1px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #111; color: inherit; font: 10px/10px system-ui, sans-serif;
+}
+.member-compact-tree__spacer { flex: 0 0 12px; width: 12px; }
+.member-file-storage-tree .member-compact-tree__label,
+.member-compact-tree .member-compact-tree__label {
+  min-width: 0; min-height: 22px; height: 22px; flex: 1;
+  display: flex; align-items: center; justify-content: flex-start; gap: 4px;
+  padding: 1px 3px; margin: 0; border: 0; border-radius: 2px;
+  background: transparent; color: inherit; text-align: left; font: inherit;
+}
+.member-compact-tree__label > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.member-file-storage-tree .member-compact-tree__icon,
+.member-compact-tree .member-compact-tree__icon { flex: 0 0 14px; width: 14px; height: 14px; margin: 0; color: #d3a94a; }
+.member-compact-tree__label.is-current { background: #d7a84a1f; }
+.member-compact-tree__label:hover:not(:disabled) { background: #ffffff0b; }
+.member-compact-tree__label:focus-visible,
+.member-compact-tree__toggle:focus-visible { outline: 1px solid #d5ab56; outline-offset: 1px; }
+.member-compact-tree__notice,
+.member-compact-tree__error { display: block; padding: 2px 3px; font-size: 11px; color: #bbb; }
+.member-file-storage-tree .member-compact-tree__error button { min-height: 22px; padding: 0 3px; display: block; font-size: 11px; }

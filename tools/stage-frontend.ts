@@ -1,0 +1,11 @@
+import { cp, mkdir, rm } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createPrebuiltFrontendMarker, verifyPrebuiltFrontend } from '../apps/backend/scripts/setup/prebuilt-frontend.mjs';
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const destination = join(root, 'apps/backend/public/system');
+await rm(destination, { recursive: true, force: true });
+await mkdir(destination, { recursive: true });
+await cp(join(root, 'apps/frontend/dist'), destination, { recursive: true });
+await createPrebuiltFrontendMarker(destination);
+await verifyPrebuiltFrontend(destination);

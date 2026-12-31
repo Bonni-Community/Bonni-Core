@@ -1,0 +1,28 @@
+{
+  "schema": "bonni.authentic-native-core-recovery/v1",
+  "coreVersion": "0.1.23",
+  "baselineLibraryFileId": "libfile_fde3_f-113feba9a5148191841542c02ff9941d_b28e40a0ca14819182a4c627e29f6d8c",
+  "baselineLibraryVersion": 0,
+  "baselineArchive": "Bonni-Core-Update-Werkzeug-Managed-Quellstand-20261226.zip",
+  "baselineArchiveSha256": "2d56a6a1de8497ba249aea5fd0a82a500bde790d090148d3f6e6fd24b85de176",
+  "deltaContainerLibraryFileId": "libfile_fde3_f-d350bd8700a081919243a78c6c9387bd_b28e40a0ca14819182a4c627e29f6d8c",
+  "deltaContainerLibraryVersion": 18,
+  "deltaContainerArchiveSha256": "a56eddbcdfb8d0c47f8e3313e9d0374ced9a62efbe0c70f8fe764a3cde31ba7c",
+  "deltaArchiveEntry": "EINKAUF-KOMPONENTEN-20261229/Bonni-Core-Native-Fachmodule-Delta-20261229.zip",
+  "deltaArchiveSha256": "61591c27168b536af75086b101687f049d729fb309bdc7f64e77fa308419d2dc",
+  "verifiedBeforeAfterFiles": 1247,
+  "baselineMismatches": 0,
+  "deletedFiles": [],
+  "combinedFileCount": 5810,
+  "inventorySha256": "edfc422447aca5172c43e7693b1cb836a6dbcb88420802e5ef570b40b7018b49",
+  "nativeModuleRuntimeSha256": "583c8b49d8437649499127a06930e3b4bad09d90c802281fb6a113fbd5e61e03",
+  "httpSourceSha256": "098c89f99e7d76cc791eeaa07e273ca80be34c9394297104c6e75ca95f9dadb7",
+  "nodeModulesIncluded": false,
+  "newBuildPerformed": false,
+  "signingPerformed": false,
+  "publicationPerformed": false,
+  "currentNativeSourceBindings": {
+    "apps/backend/src/platform/module-manager/loader/native-module-runtime.ts": "583c8b49d8437649499127a06930e3b4bad09d90c802281fb6a113fbd5e61e03",
+    "packages/http/src/index.ts": "098c89f99e7d76cc791eeaa07e273ca80be34c9394297104c6e75ca95f9dadb7"
+  }
+}
