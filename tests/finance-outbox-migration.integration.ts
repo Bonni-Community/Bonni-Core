@@ -12,6 +12,8 @@ import pg from 'pg';
 import { installMirrorJournal, drainMirrorJournal } from '../apps/backend/src/core/database/mirror-journal.ts';
 
 const migration = await readFile(new URL('../apps/backend/ops/migrations/20261224-core-finance-outbox.sql', import.meta.url), 'utf8');
+const purchasingMigration = await readFile(new URL('../apps/backend/ops/migrations/20261231-core-finance-purchasing-policy.sql', import.meta.url), 'utf8');
+const purchasingProtocols = new Set(['bonni.finance.kontor.purchasing.requested/v1', 'bonni.finance.stueberl.purchasing.updated/v1']);
 type OpsMigration = { name: string; sha256: string; sql: string; sourceSql: string };
 const { loadOpsMigrations, applyOpsMigrationsToTarget } = await import(new URL('../apps/backend/scripts/database/run-ops-migrations.mjs', import.meta.url).href) as {
   loadOpsMigrations(directory: string): Promise<OpsMigration[]>;
@@ -250,7 +252,10 @@ test('SQL policy matches all twenty existing protocol owners and keeps only hist
   const { db } = await fixture(); await db.query(migration);
   const source = await readFile(new URL('../apps/backend/src/core/domain-messages/domain-message-runtime.ts', import.meta.url), 'utf8');
   const policyBlock = source.slice(source.indexOf('const protocolPolicies:'), source.indexOf('type DomainMessageHandlerInput'));
-  const policies = [...policyBlock.matchAll(/protocol:\s*"([^"]+)"[\s\S]*?sourceModule:\s*"([^"]+)"[\s\S]*?sourceDomain:\s*"([^"]+)"[\s\S]*?targetModule:\s*"[^"]+"[\s\S]*?targetDomain:\s*"([^"]+)"/g)];
+  const allPolicies = [...policyBlock.matchAll(/protocol:\s*"([^"]+)"[\s\S]*?sourceModule:\s*"([^"]+)"[\s\S]*?sourceDomain:\s*"([^"]+)"[\s\S]*?targetModule:\s*"[^"]+"[\s\S]*?targetDomain:\s*"([^"]+)"/g)];
+  // The already-applied migration remains byte-exact and retains its twenty
+  // original owners. The append-only purchasing expansion is tested below.
+  const policies = allPolicies.filter(match => !purchasingProtocols.has(match[1]!));
   assert.equal(policies.length, 20);
   for (const match of policies) {
     const protocol = match[1]!;
@@ -258,6 +263,27 @@ test('SQL policy matches all twenty existing protocol owners and keeps only hist
     assert.deepEqual(rows.rows, [{ sourceModule: match[2], sourceDomain: match[3], targetDomain: match[4],
       durable: !['bonni.finance.stueberl.history.requested/v1', 'bonni.finance.kontor.history.page/v1'].includes(protocol) }]);
   }
+});
+
+test('purchasing expansion preserves old policies, rows and privileges and adds exactly two durable owners', async () => {
+  const { db } = await fixture(); await db.query(migration); await message(db, { id: 'preserved' });
+  const snapshot = async () => ({ messages: (await db.query('SELECT * FROM core."DomainMessage" ORDER BY id')).rows,
+    events: (await db.query('SELECT * FROM core.finance_outbox_events ORDER BY "eventId"')).rows,
+    identity: (await db.query(`SELECT oid,proowner,proacl::text,prosecdef,provolatile,proconfig FROM pg_proc WHERE oid='core.finance_outbox_policy(text)'::regprocedure`)).rows });
+  const source = await readFile(new URL('../apps/backend/src/core/domain-messages/domain-message-runtime.ts', import.meta.url), 'utf8');
+  const block = source.slice(source.indexOf('const protocolPolicies:'), source.indexOf('type DomainMessageHandlerInput'));
+  const policies = [...block.matchAll(/protocol:\s*"([^"]+)"[\s\S]*?sourceModule:\s*"([^"]+)"[\s\S]*?sourceDomain:\s*"([^"]+)"[\s\S]*?targetModule:\s*"[^"]+"[\s\S]*?targetDomain:\s*"([^"]+)"/g)];
+  assert.equal(policies.length, 22); assert.equal(policies.filter(p => purchasingProtocols.has(p[1]!)).length, 2);
+  const policy = async (name: string) => (await db.query('SELECT * FROM core.finance_outbox_policy($1)', [name])).rows;
+  const before = await snapshot(), old = new Map<string, unknown>();
+  for (const p of policies) if (!purchasingProtocols.has(p[1]!)) old.set(p[1]!, await policy(p[1]!));
+  await db.query(purchasingMigration); await db.query(purchasingMigration); assert.deepEqual(await snapshot(), before);
+  for (const p of policies) { const actual = await policy(p[1]!); assert.deepEqual(actual, [{ sourceModule: p[2], sourceDomain: p[3], targetDomain: p[4], durable: !['bonni.finance.stueberl.history.requested/v1', 'bonni.finance.kontor.history.page/v1'].includes(p[1]!) }]); if (old.has(p[1]!)) assert.deepEqual(actual, old.get(p[1]!)); }
+  for (const name of ['synthetic.unknown/v1', 'bonni.finance.kontor.purchasing.requested/v2', 'bonni.finance.stueberl.purchasing.updated/v2']) assert.deepEqual(await policy(name), []);
+  for (const [i, p] of policies.filter(p => purchasingProtocols.has(p[1]!)).entries()) await message(db, { id: 'purchase-' + i, protocol: p[1], source: p[3], target: p[4], expiresAt: new Date(0) });
+  await message(db, { id: 'purchase-wrong-owner', protocol: 'bonni.finance.kontor.purchasing.requested/v1', source: 'hocket' });
+  const captured = (await db.query(`SELECT "recordId","sourceModule",target,status FROM core.finance_outbox_events WHERE "recordId" LIKE 'purchase-%' ORDER BY "recordId"`)).rows;
+  assert.deepEqual(captured, policies.filter(p => purchasingProtocols.has(p[1]!)).map((p, i) => ({ recordId: 'purchase-' + i, sourceModule: p[2], target: p[1], status: 'PENDING' })));
 });
 
 for (const timezone of ['UTC', 'Europe/Berlin', 'America/New_York']) {
@@ -373,6 +399,10 @@ test('real PrismaPush after the applied Ops migration preserves all six UTC defa
   await db.query(`INSERT INTO core.finance_outbox_events("eventId","sourceModule",channel,target,"contractVersion","idempotencyKey",
     "contentHash","recordId",domain) VALUES('push-native-parent','app.stueberlapp','FINANCE_SYNC','bonni.finance.kontor.receivable.requested/v2',
     'bonni.domain-messages/v1','key:push-native-parent',$1,'push-native-parent','core')`, ['a'.repeat(64)]);
+  // PostgreSQL TIMESTAMP(3) rounds sub-milliseconds, whereas Date truncates
+  // them. Let that single millisecond elapse before the unchanged due check;
+  // the existing five-millisecond UTC/default bounds still apply below.
+  await new Promise<void>(resolve => setTimeout(resolve, 1));
   const pending = (await db.query<{ recordId: string }>(`SELECT "recordId" FROM core.finance_outbox_events WHERE status='PENDING'
     AND "nextAttemptAt" <= $1::timestamp AND "recordId" IN ('push-fresh','push-native-parent')`, [utcTimestamp(new Date())])).rows;
   assert.equal(pending.length, 2, 'both trigger and native default paths are immediately due after the second push');

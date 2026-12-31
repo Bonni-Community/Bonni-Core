@@ -64,6 +64,11 @@ jobs:
       - name: Workspace- und Testtypen prüfen
         run: npm run typecheck:workspaces 2>&1 | tee ci-output/logs/typecheck.log
 
+      - name: Tatsächliche native Linux-Isolation und geschützte Runtime-Probe prüfen
+        run: |
+          aa-exec -p bonni-core-addons-v1 -- npm run test:addons:isolation 2>&1 | tee ci-output/logs/addon-linux-isolation.log
+          aa-exec -p bonni-core-addons-v1 -- node tools/test-with-integrity.ts addon-probe 2>&1 | tee ci-output/logs/addon-runtime-probe.log
+
       - name: Vereinsadapter am isolierten PostgreSQL und Hostmodell prüfen
         run: |
           node --import tsx --test tests/verein-dev43-domain-adapter.test.mjs 2>&1 | tee ci-output/logs/verein-domain-adapter.log
@@ -81,11 +86,6 @@ jobs:
         # It never uses a production database or production signing key.
         run: aa-exec -p bonni-core-addons-v1 -- npm run test:integration 2>&1 | tee ci-output/logs/postgresql-integration.log
 
-      - name: Tatsächliche native Linux-Isolation und geschützte Runtime-Probe prüfen
-        run: |
-          aa-exec -p bonni-core-addons-v1 -- npm run test:addons:isolation
-          aa-exec -p bonni-core-addons-v1 -- node tools/test-with-integrity.ts addon-probe
-
       - name: Quellinventar und Typabdeckung prüfen
         run: |
           npm run inventory 2>&1 | tee ci-output/logs/inventory.log
@@ -102,6 +102,11 @@ jobs:
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
+
+      - name: Begrenzte AppArmor-Ablehnungen des Prüfhosts erfassen
+        if: failure()
+        continue-on-error: true
+        run: bash .github/scripts/report-addon-isolation-host.sh ci-output/logs/addon-host-denials.log
 
       - name: Tatsächliche Prüfprotokolle sichern
         if: always()
