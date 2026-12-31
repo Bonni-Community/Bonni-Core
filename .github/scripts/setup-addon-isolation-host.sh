@@ -5,7 +5,7 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 cd -- "$root"
 sudo apt-get update
-sudo apt-get install -y --no-install-recommends gcc meson ninja-build libcap-dev pkg-config util-linux apparmor-utils
+sudo apt-get install -y --no-install-recommends gcc libc6-dev meson ninja-build libcap-dev pkg-config util-linux apparmor-utils
 node deploy/core-x/addon-isolation/generate.mjs --check
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT

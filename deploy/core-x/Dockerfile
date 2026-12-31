@@ -19,13 +19,14 @@ RUN set -eu; \
     printf '%s\n' "$POSTGRES_MAJOR" > /bonni-pg-client/MAJOR
 
 FROM ${NODE_IMAGE} AS bubblewrap-build
-RUN apt-get update && apt-get install -y --no-install-recommends gcc meson ninja-build libcap-dev pkg-config \
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev meson ninja-build libcap-dev pkg-config \
     && rm -rf /var/lib/apt/lists/*
 COPY vendor/bubblewrap /source
 RUN cd /source && echo '3f66d9e3f85396f6d7d7fbd2859f277e4fd3a9303341bfe2ff325251bda65fd4  bubblewrap-0.12.0.git.tar.gz' | sha256sum -c - \
     && tar -xzf bubblewrap-0.12.0.git.tar.gz \
-    && meson setup /build/bwrap bubblewrap-0.12.0 --prefix=/usr -Dman=disabled -Dtests=false \
+    && { meson setup /build/bwrap bubblewrap-0.12.0 --prefix=/usr -Dman=disabled -Dtests=false \
       -Dselinux=disabled -Dbash_completion=disabled -Dzsh_completion=disabled \
+      || { bubblewrap_meson_status=$?; cat /build/bwrap/meson-logs/meson-log.txt >&2; exit "$bubblewrap_meson_status"; }; } \
     && meson compile -C /build/bwrap \
     && /build/bwrap/bwrap --version | grep -Fx 'bubblewrap 0.12.0'
 

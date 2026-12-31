@@ -1,4 +1,4 @@
-# Bonni Core v0.1.23 · installierbarer Container über GitHub Actions
+# Bonni Core v0.1.24 · installierbarer Container über GitHub Actions
 
 Der bisher veröffentlichte Quellcode allein ist kein installierbares Produkt. Der neue Workflow `.github/workflows/core-x-container.yml` erstellt deshalb eine vollständige Linux-AMD64-Runtime mit Node.js 24 und trennt deren Bau von der Freigabe mit dem bereits vorhandenen Release-Schlüssel. Der private Schlüssel wird nicht nach GitHub übertragen. Der fest eingebundene Prüfschlüssel bleibt unverändert.
 
@@ -10,8 +10,8 @@ Erst nach erfolgreicher Vorprüfung löst der Containerbau die offiziellen Node-
 
 Der Workflow exportiert zwei getrennte Actions-Artefakte, jeweils an Commit und Laufversuch gebunden:
 
-- `bonni-core-signing-0.1.23-<Commit>-r<Versuch>` enthält `runtime.tar.gz`, `CORE-INTEGRITY.pending.json`, `PREPARED.json`, Prüfsummen und Signierhinweise.
-- `bonni-core-unsigned-image-0.1.23-<Commit>-r<Versuch>` enthält das genaue ursprüngliche Docker-Image, dasselbe `PREPARED.json` und Prüfsummen. Es wird später unverändert weiterverwendet.
+- `bonni-core-signing-0.1.24-<Commit>-r<Versuch>` enthält `runtime.tar.gz`, `CORE-INTEGRITY.pending.json`, `PREPARED.json`, Prüfsummen und Signierhinweise.
+- `bonni-core-unsigned-image-0.1.24-<Commit>-r<Versuch>` enthält das genaue ursprüngliche Docker-Image, dasselbe `PREPARED.json` und Prüfsummen. Es wird später unverändert weiterverwendet.
 
 Der exportierte Runtimebestand wird erneut gegen die vorbereitete Inventarliste geprüft. `PREPARED.json` bindet Herkunftsrepository, Workflow, Commit, Lauf und Versuch, Plattform, Architektur, Node-Hauptversion, öffentlichen Signierfingerabdruck, Basisimage-Digests, Docker-Image-ID sowie die SHA-256-Werte beider Archive. Die Artefakte laufen nach 30 Tagen ab. Danach muss ein neuer konkreter Runtimebau vorbereitet und freigegeben werden.
 
@@ -50,8 +50,8 @@ Die tatsächliche Abnahme startet eine wegwerfbare Compose-Installation mit Post
 
 ## 4. Installationspaket veröffentlichen
 
-Nur nach allen Prüfungen steht `64-Bit-Bonni-Core-v0.1.23-AMD64.zip` zur Veröffentlichung bereit. Es enthält Compose-Konfiguration, Einrichtungswerkzeug, Anleitung, unveränderliche Imageverweise und Image-IDs, Prüfsummen, die öffentliche Integritätsreferenz und die drei Offline-Imagearchive. Das zusätzliche `Bonni-Core-v0.1.23-AMD64-Installation.json` bindet das ZIP an Baucommit, öffentlichen Freigabecommit, GitHub-Lauf, vorhandenen Signierfingerabdruck und die tatsächlichen Container- und Offline-Prüfungen.
+Nur nach allen Prüfungen steht `64-Bit-Bonni-Core-v0.1.24-AMD64.zip` zur Veröffentlichung bereit. Es enthält Compose-Konfiguration, Einrichtungswerkzeug, Anleitung, unveränderliche Imageverweise und Image-IDs, Prüfsummen, die öffentliche Integritätsreferenz und die drei Offline-Imagearchive. Das zusätzliche `Bonni-Core-v0.1.24-AMD64-Installation.json` bindet das ZIP an Baucommit, öffentlichen Freigabecommit, GitHub-Lauf, vorhandenen Signierfingerabdruck und die tatsächlichen Container- und Offline-Prüfungen.
 
-Das neue Core-Image erhält einen eigenen Bau-Tag in der bestehenden GHCR-Ablage. Die Installationsdateien verwenden dessen unveränderlichen Digest. Der vorhandene `v0.1.23`-Quellcode-Tag wird nicht verschoben; seine bisherigen Quellcode-Assets bleiben erhalten. Die Releasebeschreibung benennt den neuen tatsächlichen Baucommit ausdrücklich. Erst der abschließende Veröffentlichungsjob ergänzt die geprüften Installationsdateien und gibt den bisherigen Quellcode-Vorabrelease als installierbare Version frei. Bereits veröffentlichte installierbare Dateien werden bei abweichenden Bytes nicht überschrieben.
+Das neue Core-Image erhält einen eigenen Bau-Tag in der bestehenden GHCR-Ablage. Die Installationsdateien verwenden dessen unveränderlichen Digest. Bestehende veröffentlichte Releases einschließlich `v0.1.23` und ihre Dateien bleiben unverändert. Die Releasebeschreibung für `v0.1.24` benennt den tatsächlichen Baucommit ausdrücklich. Erst der abschließende Veröffentlichungsjob ergänzt im neuen Versionsentwurf die geprüften Installationsdateien und veröffentlicht diese Version als installierbares Release. Bereits veröffentlichte installierbare Dateien werden bei abweichenden Bytes nicht überschrieben.
 
 Dieser Ablauf verändert keine vorhandene Bonni-Installation oder Datenbank. Die Einrichtung beziehungsweise eine bestehende Datenbankmigration ist eine eigene Aufgabe. Hinweise zu Neuinstallation, Offlinebetrieb und Sicherung stehen in `deploy/core-x/README-DE.md`.

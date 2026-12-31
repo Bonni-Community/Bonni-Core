@@ -29,3 +29,13 @@ Ein bestandenes Einzelpaket oder ein alter Prüfbericht ist keine vollständige 
 5. Der tatsächliche Linux-/Docker-/Namespace-Test und die vollständige native Sicherung/Rücksetzung müssen auf dem isolierten Vereinsklon erfolgen. Lokale PostgreSQL-Tests ohne pg_dump/pg_restore ersetzen diesen Nachweis nicht.
 
 Vorhandene Vereinsdaten und Zugänge müssen übernommen werden. Eine frische Einrichtung ist nicht freigegeben. Test bleibt unverändert. Dieser Quellstand enthält keine produktiven Serverdaten, privaten Schlüssel oder Produktionssignaturen.
+
+## Eigenständiges Installationspaket – Fortsetzung am 31.12.2026
+
+Der Benutzer hat jetzt die Bereitstellung des richtigen Core-Installations-ZIPs auf GitHub beauftragt. Ziel ist das regulär signierte Linux-AMD64-Offlinepaket `64-Bit-Bonni-Core-v0.1.24-AMD64.zip` über `core-x-container.yml`; private Apps und Add-ons bleiben getrennte Pakete.
+
+Die GitHub-Hauptprüfung des bisherigen Kandidaten `8041f2260438ea5c4c3966cd3595a9a19e858f1d` bestand Bau, Typen, Schnittstellen und PostgreSQL (Actions-Lauf 52926119765, Job 163857529998). Die zwei weiteren CI-Abbrüche betrafen die Bau-/Prüfumgebung: Dem schlanken Bubblewrap-Bau fehlte die ausdrücklich benötigte C-Laufzeitentwicklungsbibliothek; der separate Contracts-Workflow bereitete die bestehende Linux-Sandbox nicht vor. Die Korrektur ergänzt `libc6-dev` und verwendet im Contracts-Workflow dieselbe kanonische Sandboxvorbereitung und dasselbe AppArmor-Profil wie die erfolgreiche Hauptprüfung. Ein Meson-Fehler gibt zusätzlich seinen ursprünglichen Unterlog aus und behält seinen Fehlerstatus.
+
+Diese x-spezifischen Bau-/CI-Korrekturen verändern weder Produktverträge noch Trustdateien oder den historischen main-Abgleich. Der neue gemeinsame Commit benötigt eigene erfolgreiche GitHub-Prüfungen. Der endgültige Runtimebau, die vorhandene lokale Release-Signatur sowie die echte Container- und Offline-Installerabnahme bleiben Pflicht.
+
+Die fehlende separate Hub-Masterfreigabe und die noch offenen Vereinsdaten-/Restore-/Promotionnachweise betreffen die Installation der zusätzlichen Module beziehungsweise die Übernahme der bestehenden Vereinsinstallation. Sie werden durch das eigenständige Core-Installer-Release nicht als erledigt ausgegeben. Ein neues Core-ZIP führt keine Vereinsmigration durch.

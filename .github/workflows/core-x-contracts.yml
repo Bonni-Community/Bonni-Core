@@ -22,14 +22,16 @@ jobs:
           node-version: 24.24.0
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Gepinnte native Add-on-Isolation mit ABI4-Enforce vorbereiten
+        run: bash .github/scripts/setup-addon-isolation-host.sh
       - run: npm run build
       - run: npm run typecheck:workspaces
       - run: node tools/inventory-native-migration.ts
       - run: git diff --exit-code -- packages/sdk/openapi.json
       - run: npm run test:finance:migration
       - run: npm run test:finance:upgrade
-      - run: npm test
-      - run: npm run test:integration
+      - run: aa-exec -p bonni-core-addons-v1 -- npm test
+      - run: aa-exec -p bonni-core-addons-v1 -- npm run test:integration
       - run: mkdir -p ci-output/sdk && npm pack -w @bonni/core-contracts -w @bonni/sdk --pack-destination ci-output/sdk
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
         with:
