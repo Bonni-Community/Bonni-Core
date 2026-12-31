@@ -1044,16 +1044,26 @@ function localCoreReleaseText(value, { kontorUnchanged, packageVersion, technica
   return text;
 }
 
+export function localUpdateAreas(localUpdate) {
+  const components = Array.isArray(localUpdate?.components) ? localUpdate.components : [];
+  const areas = [];
+  if (components.some(component => component?.path !== "SYSTEM/app/kontorapp")) areas.push("Bonni Core");
+  if (components.some(component => component?.path === "SYSTEM/app/kontorapp")) areas.push("KontorApp");
+  return areas;
+}
+
 export function localUpdateReleaseNotes(localUpdate) {
   const notes = localUpdate?.releaseNotes || localUpdate?.changeSummary || null;
   const technicalPackageVersion = String(localUpdate?.to?.coreVersion || "").trim();
   const packageVersion = technicalPackageVersion
     ? formatBonniCoreVersion(technicalPackageVersion)
     : "";
+  const areas = localUpdateAreas(localUpdate);
   const kontorUnchanged = Boolean(
     localUpdate?.from?.kontorAppVersion
     && localUpdate?.to?.kontorAppVersion
-    && localUpdate.from.kontorAppVersion === localUpdate.to.kontorAppVersion,
+    && localUpdate.from.kontorAppVersion === localUpdate.to.kontorAppVersion
+    && !areas.includes("KontorApp"),
   );
   const releaseTextOptions = { kontorUnchanged, packageVersion, technicalPackageVersion };
   const suppliedChanges = normalizeReleaseChanges(notes?.changes || notes?.highlights)
@@ -1077,13 +1087,12 @@ export function localUpdateReleaseNotes(localUpdate) {
   const fileCount = Number(counts.files ?? counts.fileCount ?? 0) || 0;
   const inventoryCount = Number(counts.inventory ?? counts.inventoryCount ?? 0) || 0;
   const deleteCount = Number(counts.delete ?? counts.deletions ?? counts.deleteCount ?? 0) || 0;
-  const components = Array.isArray(localUpdate?.components) ? localUpdate.components : [];
-  const changes = components.length ? [{
+  const changes = areas.map(area => ({
     type: "Bereich",
-    title: "Bonni Core",
-    detail: "Die geprüften Programmdateien von Bonni Core werden als ein gemeinsames System aktualisiert.",
-    key: "bonni-core",
-  }] : [];
+    title: area,
+    detail: `Die geprüften Programmdateien von ${area} werden aktualisiert.`,
+    key: area === "KontorApp" ? "kontorapp" : "bonni-core",
+  }));
   changes.unshift({
     type: "Dateien",
     title: `${fileCount} ${fileCount === 1 ? "Datei wird" : "Dateien werden"} aktualisiert`,
