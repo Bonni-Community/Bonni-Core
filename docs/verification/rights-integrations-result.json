@@ -1,5 +1,6 @@
 {
   "checks": [
+    "native-identities-canonical-manager-and-nested-administrator-boundaries",
     "smb-real-pg-encrypted-storage-and-http-owner-isolation",
     "smb-real-pg-json-revision-cas-rejects-concurrent-and-stale-writes",
     "smb-real-pg-erasure-rollback-commit-and-other-owner-retention",
@@ -60,6 +61,8 @@
     "historical-stueberl-dev2-client-rejects-stable-release-version-without-claiming-app-readiness",
     "real-prisma-callback-runs-once-and-replicates-related-records-atomically",
     "real-prisma-rollback-keeps-both-databases-unchanged",
+    "branding-convergence-journals-authoritative-audits-without-secondary-writes",
+    "branding-replica-stale-revision-and-json-mismatch-remain-safe-503-errors",
     "private-domain-cannot-read-core-replication-journal",
     "primary-outage-does-not-run-callback-on-backup-or-silently-fall-back"
   ],

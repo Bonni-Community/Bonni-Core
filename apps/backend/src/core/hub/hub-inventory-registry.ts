@@ -1,15 +1,16 @@
+import { HUB_INVENTORY_VERSION, HUB_INVENTORY_OPERATIONS, type HubInventoryProvider } from '@bonni/core-contracts';
 import {customerInventoryContext,guardCustomerReservation,rememberCustomerPreparation,guardCustomerFinish} from '../customer-access/module-customer-access.js';
 import {hubInvocationIdentity} from "../network-requests/verified-network-invocation.js";
 import {getVerifiedRequestIdentity} from '../../platform/auth/request-identity/request-identity-context.js';
 import {getCoreInstanceId} from '../instance-identity/core-instance-id.js';
-const VERSION='hub.inventory/v1';
-const operations=['mode','configure','snapshot','prepare','finish','adopt','adoptClaims','confirmReady','history','manage','subscribe'] as const;
+const VERSION=HUB_INVENTORY_VERSION;
+const operations=['mode','configure',...HUB_INVENTORY_OPERATIONS,'confirmReady','subscribe'] as const;
 const reads=new Set(['snapshot','history']);
 const reservationPermission = 'hub.stock.reserve';
 const worksKey = 'app.worksapp';
 const worksCalendarScope = 'materials';
 const mayReserve = (key:string,op:string) => key===worksKey && (op==='prepare' || op==='finish');
-type Provider={contractVersion:string;invoke(op:string,input:unknown,context:any):Promise<unknown>};
+type Provider=HubInventoryProvider;
 function fail(code:string,statusCode=503):never{throw Object.assign(new Error(code),{code,statusCode});}
 export function validateHubInventoryManifest(m:any){const errors:string[]=[],deps=Array.isArray(m.dependsOn)?m.dependsOn:[],d=m.metadata?.hubInventory,rights=Array.isArray(m.permissions?.requires)?m.permissions.requires:[];
  if(d?.operations?.includes('manage')&&!deps.includes('core.hub-inventory-management'))errors.push('Physische Lagerbuchungen benötigen core.hub-inventory-management.');

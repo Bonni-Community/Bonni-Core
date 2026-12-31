@@ -1,0 +1,22 @@
+[
+  {
+    "entry": "production",
+    "phase": "spawned",
+    "elapsedMs": 11
+  },
+  {
+    "entry": "production",
+    "phase": "accepted-ready",
+    "elapsedMs": 5444
+  },
+  {
+    "entry": "candidate",
+    "phase": "spawned",
+    "elapsedMs": 9
+  },
+  {
+    "entry": "candidate",
+    "phase": "accepted-ready",
+    "elapsedMs": 5613
+  }
+]

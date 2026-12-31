@@ -1,3 +1,4 @@
+import { visibleArchiveSources } from "../../system/routes/explorer/document-archive/document-archive.repository.js";
 import { getPrismaClient } from "../database/database.js";
 import { getVerifiedRequestIdentity } from "../../platform/auth/request-identity/request-identity-context.js";
 import {
@@ -5,11 +6,13 @@ import {
   getArchiveWorkspace,
   listLogicalArchiveFolder,
 } from "../../system/routes/explorer/archive-account.service.js";
-import { listArchiveFiles } from "../../system/routes/explorer/archive-file.service.js";
+import { listArchiveFiles,uploadArchiveFile,downloadArchiveFile } from "../../system/routes/explorer/archive-file.service.js";
+import {createHash} from 'node:crypto';
 
 export const MODULE_ARCHIVE_CONTRACT_VERSION = "bonni.archive/v1" as const;
 
-type PrismaLike = {
+type PrismaLike = Parameters<typeof visibleArchiveSources>[0] & {
+  systemSetting?: {findUnique:(input:any)=>Promise<any>};
   archiveFile: {
     findFirst: (input: any) => Promise<any>;
     findMany: (input: any) => Promise<any[]>;
@@ -136,6 +139,7 @@ function normalizeFolderInput(value: unknown) {
 }
 
 const SAFE_FILE_SELECT = Object.freeze({
+  createdByAccountId: true,
   id: true,
   displayName: true,
   originalName: true,
@@ -199,6 +203,7 @@ function safeFile(file: any) {
 export function createModuleArchiveRuntime(
   moduleKeyValue: string,
   prismaValue: PrismaLike = getPrismaClient(),
+  fileOperations={upload:uploadArchiveFile,download:downloadArchiveFile},
 ) {
   const moduleKey = normalizeModuleKey(moduleKeyValue);
   const prisma = prismaValue;
@@ -206,6 +211,14 @@ export function createModuleArchiveRuntime(
   return Object.freeze({
     contractVersion: MODULE_ARCHIVE_CONTRACT_VERSION,
     moduleKey,
+    ...(moduleKey === "app.kontorapp" ? {
+      async listSharedDocuments(input: {target:"kontor"|"stueberl";after?:string}) {
+        return (await import("../../system/routes/explorer/document-archive/business.service.js")).listSharedDocuments(moduleKey, input);
+      },
+      async readSharedDocument(input: {target:"kontor"|"stueberl";documentId:string}) {
+        return (await import("../../system/routes/explorer/document-archive/business.service.js")).readSharedDocument(moduleKey, input);
+      },
+    } : {}),
     async authorizeFile(
       fileIdValue: unknown,
       options: ModuleArchiveAuthorizeOptions = {},
@@ -236,7 +249,7 @@ export function createModuleArchiveRuntime(
         ),
         select: SAFE_FILE_SELECT,
       });
-      if (!file) fail("CORE_ARCHIVE_FILE_NOT_FOUND", 404);
+      if (!file || !(await visibleArchiveSources(prisma,currentAccountId(),[file])).length) fail("CORE_ARCHIVE_FILE_NOT_FOUND", 404);
       if (!acceptedMimeType(file.mimeType, acceptedMimeTypes)) {
         fail("CORE_ARCHIVE_MIME_TYPE_NOT_ACCEPTED", 415);
       }
@@ -262,7 +275,8 @@ export function createModuleArchiveRuntime(
         },
         select: SAFE_FILE_SELECT,
       });
-      const byId = new Map(files.map((file) => [file.id, file]));
+      const visible = await visibleArchiveSources(prisma,currentAccountId(),files);
+      const byId = new Map(visible.map((file) => [file.id, file]));
       return Object.freeze(
         fileIds.flatMap((fileId) => {
           const file = byId.get(fileId);
@@ -287,6 +301,44 @@ export function createModuleArchiveRuntime(
         currentAccountId(),
         normalizeFolderInput(inputValue),
       );
+    },
+    /** Existing encrypted archive and its current folder/download grants own
+     * bytes. No local paths, private URL or client checksum are accepted. */
+    async readFileBytes(fileIdValue:unknown){
+      const fileId=normalizeFileId(fileIdValue),accountId=currentAccountId();
+      const file=await prisma.archiveFile.findFirst({where:authorizedFileWhere(fileId,currentPersonId(),false,false),select:SAFE_FILE_SELECT});
+      if(!file)fail('CORE_ARCHIVE_FILE_NOT_FOUND',404);
+      return (await fileOperations.download(accountId,fileId)).bytes;
+    },
+    async storeFile(value:unknown){
+      if(!value||typeof value!=='object'||Array.isArray(value))fail('CORE_ARCHIVE_UPLOAD_INVALID',400);
+      const input=value as {operationId:string;folderId:string;fileName:string;mimeType:string;bytes:Uint8Array};
+      if(Object.keys(input).some(k=>!['operationId','folderId','fileName','mimeType','bytes'].includes(k))
+        ||typeof input.operationId!=='string'||! /^[A-Za-z0-9][A-Za-z0-9_.:-]{7,179}$/.test(input.operationId)
+        ||!(input.bytes instanceof Uint8Array)||!input.bytes.byteLength||input.bytes.byteLength>10*1024*1024)fail('CORE_ARCHIVE_UPLOAD_INVALID',400);
+      const accountId=currentAccountId(),folderId=normalizeFolderId(input.folderId),bytes=Buffer.from(input.bytes);
+      const digest=createHash('sha256').update(bytes).digest('hex');
+      const fingerprint=createHash('sha256').update(JSON.stringify([folderId,input.fileName,input.mimeType,digest])).digest('hex');
+      const receiptKey='module-archive-upload:v1:'+createHash('sha256').update(JSON.stringify([moduleKey,accountId,input.operationId])).digest('hex');
+      if(!prisma.systemSetting)fail('CORE_ARCHIVE_UPLOAD_PERSISTENCE_UNAVAILABLE',503);
+      const prior=await prisma.systemSetting.findUnique({where:{key:receiptKey}});
+      const reuse=async(row:any)=>{
+        if(row.value?.fingerprint!==fingerprint||typeof row.value.fileId!=='string')fail('CORE_ARCHIVE_UPLOAD_CONFLICT',409);
+        const file=await prisma.archiveFile.findFirst({where:authorizedFileWhere(row.value.fileId,currentPersonId(),false,false),select:SAFE_FILE_SELECT});
+        if(!file)fail('CORE_ARCHIVE_FILE_NOT_FOUND',404);return safeFile(file);
+      };
+      if(prior)return reuse(prior);
+      try{
+        const result=await fileOperations.upload(accountId,folderId,{bytes,originalName:input.fileName,mimeType:input.mimeType},{registerCreated:async(tx,file)=>{
+          await tx.systemSetting.create({data:{key:receiptKey,value:{fileId:file.id,fingerprint}}});
+        }});
+        return safeFile(result.file);
+      }catch(error){
+        // A concurrent identical Core upload can win the single transaction.
+        // The archive uploader removes its uncommitted encrypted object.
+        const committed=await prisma.systemSetting.findUnique({where:{key:receiptKey}});
+        if(committed)return reuse(committed);throw error;
+      }
     },
   });
 }

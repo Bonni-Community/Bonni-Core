@@ -7,14 +7,24 @@ if [[ "$mode" != install && "$mode" != update && "$mode" != offline ]]; then
   printf 'Aufruf: bash install.sh [install|update|offline]\n' >&2
   exit 2
 fi
-command -v docker >/dev/null
+source addon-isolation/local-daemon.sh
 docker compose version >/dev/null
-[[ -f release.env ]] || { printf 'Das geprüfte release.env fehlt. Bitte das vollständige Release-Paket verwenden.\n' >&2; exit 1; }
-[[ -f SHA256SUMS ]] || { printf 'Die Prüfsummenliste des Release-Pakets fehlt.\n' >&2; exit 1; }
+[[ -f release.env && -f SHA256SUMS ]] || { echo 'Vollständiges geprüftes Release-Paket erforderlich.' >&2; exit 1; }
 sha256sum --check SHA256SUMS
-
 [[ -f .env ]] || cp settings.env.example .env
 chmod 0600 .env
+abi=${BONNI_ADDON_ISOLATION_ABI:-$(sed -n 's/^BONNI_ADDON_ISOLATION_ABI=//p' .env)}
+[[ "$abi" == 3 || "$abi" == 4 ]] || { echo 'AppArmor-ABI3 oder4 ausdrücklich in BONNI_ADDON_ISOLATION_ABI wählen.' >&2; exit 1; }
+identity=$(sed -n 's/^BONNI_CORE_IMAGE_ID=//p' release.env)
+[[ "$identity" =~ ^sha256:[a-f0-9]{64}$ ]] || exit 1
+# The signed bundled Core permits a real host proof before any registry call.
+if ! docker image inspect "$identity" >/dev/null 2>&1; then
+  [[ -f images/core.tar.gz ]] || { echo 'Signiertes lokales Core-Image oder gebündeltes Core-Archiv erforderlich.' >&2; exit 1; }
+  gzip -dc images/core.tar.gz | docker load
+fi
+[[ $(docker image inspect --format '{{.Id}}' "$identity") == "$identity" ]]
+env -u DOCKER_CONTEXT DOCKER_HOST="$BONNI_DOCKER_ENDPOINT" bash addon-isolation/host-policy.sh check "$identity" "$abi" > .addon-host-policy.json
+chmod 0600 .addon-host-policy.json
 mkdir -p .secrets
 chmod 0700 .secrets
 if [[ "$mode" == update ]]; then
@@ -50,38 +60,34 @@ fi
 # container UID to read only the secrets explicitly mounted into that service.
 chmod 0644 .secrets/database-password .secrets/master-key .secrets/admin-password
 
-compose=(docker compose --env-file .env --env-file release.env)
+printf 'BONNI_CORE_IMAGE=%s\nBONNI_PULL_POLICY=never\n' "$identity" > .resolved-images.env
+chmod 0600 .resolved-images.env
 if [[ "$mode" == offline ]]; then
-  : > .resolved-images.env
-  chmod 0600 .resolved-images.env
-  for component in core database proxy; do
+  for component in database proxy; do
     archive="images/$component.tar.gz"
     [[ -f "$archive" ]] || { printf 'Offline-Image fehlt: %s\n' "$archive" >&2; exit 1; }
     gzip -dc -- "$archive" | docker load
     case "$component" in
-      core) key=BONNI_CORE_IMAGE_ID; target=BONNI_CORE_IMAGE ;;
       database) key=BONNI_DATABASE_IMAGE_ID; target=BONNI_DATABASE_IMAGE ;;
       proxy) key=BONNI_PROXY_IMAGE_ID; target=BONNI_PROXY_IMAGE ;;
     esac
-    identity=$(sed -n "s/^$key=//p" release.env)
-    [[ "$identity" =~ ^sha256:[a-f0-9]{64}$ ]] || { printf 'Ungültige Offline-Image-Identität.\n' >&2; exit 1; }
-    actual=$(docker image inspect --format '{{.Id}}' "$identity")
-    [[ "$actual" == "$identity" ]] || { printf 'Offline-Image stimmt nicht mit dem Release überein.\n' >&2; exit 1; }
-    tag="bonni-offline-$component:0.1.23"
-    docker tag "$identity" "$tag"
-    printf '%s=%s\n' "$target" "$tag" >> .resolved-images.env
+    component_id=$(sed -n "s/^$key=//p" release.env)
+    [[ "$component_id" =~ ^sha256:[a-f0-9]{64}$ ]] || exit 1
+    [[ $(docker image inspect --format '{{.Id}}' "$component_id") == "$component_id" ]] || exit 1
+    printf '%s=%s\n' "$target" "$component_id" >> .resolved-images.env
   done
-  printf 'BONNI_PULL_POLICY=never\n' >> .resolved-images.env
-  compose+=(--env-file .resolved-images.env)
-else
-  "${compose[@]}" pull database bootstrap core proxy
 fi
-
-# Verify the pinned Core signature before starting or changing the database.
+compose=(docker compose --env-file .env --env-file release.env --env-file .resolved-images.env \
+  -f compose.yaml -f "addon-isolation/compose-abi$abi.yaml")
+if [[ "$mode" != offline ]]; then "${compose[@]}" pull --policy always database proxy; fi
+"${compose[@]}" config --format json > .addon-compose.json
+env -u DOCKER_CONTEXT DOCKER_HOST="$BONNI_DOCKER_ENDPOINT" bash addon-isolation/host-policy.sh check "$identity" "$abi" .addon-compose.json > .addon-host-policy.json
+rm -f -- .addon-compose.json
+# Only after the protected probe/cleanup can secrets and DB enter the runtime.
 "${compose[@]}" run --rm --no-deps bootstrap verify
 "${compose[@]}" up -d --wait database
 "${compose[@]}" run --rm bootstrap
 "${compose[@]}" up -d --wait core proxy
-printf 'Bonni Core v0.1.23 ist gestartet. Benutzer: admin.\n'
-printf 'Adresse und laufende Dienste: docker compose --env-file .env --env-file release.env ps\n'
+printf 'Bonni Core v0.1.24 ist gestartet. Benutzer: admin.\n'
+printf 'Für Compose-Befehle die Datei .resolved-images.env und das gewählte ABI-Overlay mitverwenden.\n'
 printf 'Die Ordner .secrets und die Docker-Volumes bei Sicherung und Updates erhalten.\n'

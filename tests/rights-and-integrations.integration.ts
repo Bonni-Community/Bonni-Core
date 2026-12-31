@@ -57,6 +57,16 @@ try {
   const managerToken = await login(manager.loginName);
   const memberToken = await login(member.loginName);
   const readerToken = await login(reader.loginName);
+  // The legacy nested control-API alias requires SYSTEM_ADMIN before the
+  // ordinary user-manager gate; migrating it must never widen that authority.
+  await status('/api/system/user/identities', 200, managerToken);
+  await status('/api/system/user/identities', 403, memberToken);
+  await status('/api/system/system/user/identities', 401);
+  await status('/api/system/system/user/identities', 403, managerToken);
+  await status('/api/system/system/user/identities', 200, adminToken);
+  await status('/api/system/system/user/identities', 403, managerToken, 'POST', { displayName: 'Rejected before input validation', roles: ['ADMIN'] });
+  await status('/api/system/users/identities', 404, adminToken);
+  checks.push('native-identities-canonical-manager-and-nested-administrator-boundaries');
   // Real PostgreSQL storage, JSON-revision CAS and erasure; NAS execution alone is a fixture.
   {
     const { createSmbConnectionService } = await import('../apps/backend/dist/system/routes/explorer/smb/smb-service.js');
@@ -1405,7 +1415,7 @@ try {
   const releaseInfo = await (await request('/api/core')).json();
   assert.deepEqual({ product: releaseInfo.product, branch: releaseInfo.branch, version: releaseInfo.version,
     framework: releaseInfo.framework, httpAdapter: releaseInfo.httpAdapter },
-  { product: 'Bonni Core', branch: 'x', version: '0.1.23', framework: 'NestJS', httpAdapter: 'Fastify' });
+  { product: 'Bonni Core', branch: 'x', version: '0.1.24', framework: 'NestJS', httpAdapter: 'Fastify' });
   const handshake = await new CoreXClient(origin).inspect();
   assert.equal(handshake.reachable, true, JSON.stringify(handshake));
   assert.equal(handshake.protocolCompatible, false, JSON.stringify(handshake));
@@ -1433,6 +1443,32 @@ try {
   assert.equal(await prisma.person.count({ where: { id: 'synthetic-rolled-back-person' } }), 0);
   checks.push('real-prisma-callback-runs-once-and-replicates-related-records-atomically');
   checks.push('real-prisma-rollback-keeps-both-databases-unchanged');
+  {
+    const { replicateCommittedBrandingRow } = await import('../apps/backend/dist/core/branding/branding-replication.js');
+    const key = 'synthetic.branding.journal';
+    const first = await prisma.systemSetting.create({ data: { key, value: { revision: 1, displayName: 'Synthetic journal branding' } } });
+    const auditWhere = { event: 'SYSTEM_BRANDING_REPLICATED', targetId: key };
+    const replicationFailed = (error: unknown) => {
+      const failure = error as { code?: string; statusCode?: number };
+      return failure.code === 'BRANDING_REPLICATION_FAILED' && failure.statusCode === 503;
+    };
+    await replicateCommittedBrandingRow(first);
+    assert.equal(await prisma.auditLog.count({ where: auditWhere }), 1);
+    const next = await prisma.systemSetting.update({ where: { key }, data: { value: { revision: 2, displayName: 'Synthetic next revision' } } });
+    await assert.rejects(replicateCommittedBrandingRow(first), replicationFailed);
+    await assert.rejects(replicateCommittedBrandingRow({ ...next, value: { revision: 2, displayName: 'Uncommitted mismatch' } }), replicationFailed);
+    assert.equal(await prisma.auditLog.count({ where: auditWhere }), 1, 'Failed replica verification must not record a success audit');
+    await replicateCommittedBrandingRow(next);
+    assert.equal(await prisma.auditLog.count({ where: auditWhere }), 2);
+    assert.deepEqual(await redundant.systemSetting.findUnique({ where: { key } }), next);
+    assert.deepEqual(await redundant.auditLog.findMany({ where: auditWhere, orderBy: { id: 'asc' } }),
+      await prisma.auditLog.findMany({ where: auditWhere, orderBy: { id: 'asc' } }), 'The journal must preserve authoritative audit IDs');
+    const secondaryPending = await redundant.$queryRawUnsafe<Array<{ count: number }>>('SELECT count(*)::int AS count FROM core_mirror.batch');
+    assert.equal(secondaryPending[0]?.count, 0, 'Branding convergence must never create an independent secondary journal writer');
+    assert.equal((await database.flushDatabaseMirror('core')).error, null, 'Branding verification must leave ordinary Core replication operational');
+    checks.push('branding-convergence-journals-authoritative-audits-without-secondary-writes');
+    checks.push('branding-replica-stale-revision-and-json-mismatch-remain-safe-503-errors');
+  }
   const privacy = database.getDatabaseTargetPrismaClient('normal', 'privacy');
   await assert.rejects(privacy.$queryRawUnsafe('SELECT count(*) FROM core_mirror.change'));
   checks.push('private-domain-cannot-read-core-replication-journal');

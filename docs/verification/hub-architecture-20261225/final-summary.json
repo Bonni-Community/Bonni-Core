@@ -1,0 +1,114 @@
+{
+  "schema": "bonni.hub-core-final-verification/v1",
+  "date": "2026-12-25",
+  "scope": "Hub adaptation to the existing current Bonni Core architecture; local source and regression acceptance",
+  "versions": {
+    "core": "0.1.23",
+    "hub": "0.0.1",
+    "sdk": "0.1.23",
+    "hubContracts": "0.1.0"
+  },
+  "localImplementationComplete": true,
+  "releaseReady": false,
+  "productionInstalled": false,
+  "published": false,
+  "productionDataAccessed": false,
+  "coreUnit": {
+    "tests": 809,
+    "pass": 808,
+    "fail": 0,
+    "skipped": 1
+  },
+  "coreFrontend": {
+    "tests": 337,
+    "pass": 337,
+    "fail": 0,
+    "skipped": 0
+  },
+  "coreMirrorJournal": {
+    "tests": 15,
+    "pass": 15,
+    "fail": 0,
+    "skipped": 0
+  },
+  "coreBackendRegression": {
+    "tests": 72,
+    "pass": 72,
+    "fail": 0,
+    "skipped": 0
+  },
+  "hubUnit": {
+    "tests": 96,
+    "pass": 96,
+    "fail": 0,
+    "skipped": 0
+  },
+  "coreIntegrationPassed": true,
+  "coreIntegration": {
+    "httpBrowserSteps": 284,
+    "rightsChecks": 65,
+    "emergencyChecks": 14,
+    "addonIsolationChecks": 44,
+    "existingBusinessTablesChecked": 92
+  },
+  "coreProtectedProbePassed": true,
+  "coreProtectedProbeChecks": 17,
+  "coreSignedStartupChecksPerPhase": 6,
+  "hubPostgresInterop": {
+    "legacyBaselinePassed": true,
+    "newScenariosPassed": 9,
+    "cleanupConfirmed": true
+  },
+  "contractOperations": {
+    "products": 16,
+    "tree": 2,
+    "inventory": 7
+  },
+  "openApiComponents": 50,
+  "hubHttpPathsAdded": 0,
+  "corePreservedGroups": {
+    "frontend": {
+      "originalFiles": 418,
+      "preserved": true
+    },
+    "prisma": {
+      "originalFiles": 31,
+      "preserved": true
+    },
+    "activeNamedSchemas": {
+      "originalFiles": 37,
+      "preserved": true
+    },
+    "databaseMigrations": {
+      "originalFiles": 17,
+      "preserved": true
+    },
+    "legacyTypeScriptReference": {
+      "originalFiles": 1727,
+      "preserved": true
+    },
+    "historicalVerificationMetadata": {
+      "originalFiles": 2,
+      "preserved": true
+    }
+  },
+  "hubPreservedFiles": 38,
+  "dependencyReproductionPassed": true,
+  "npmInstallScriptPolicyWarning": true,
+  "typeAudit": {
+    "typescriptSourceCoverageComplete": true,
+    "fullyTyped": false,
+    "totalExplicitAny": 563,
+    "baseTotalExplicitAny": 564,
+    "configuredErrors": 0
+  },
+  "historicalGates": {
+    "verify:baseline": "blocked: missing 4e6b5fc33834d8944d944cd0505bd5d03583040f",
+    "sync:check": "blocked: missing bb2affd65fa8d95c5e6c928b9ce1f8c11c4005af"
+  },
+  "openAcceptance": [
+    "AF_UNIX private callback listener in this environment",
+    "full consumer-app and signed Hub installation acceptance",
+    "real Docker/AppArmor and Windows/target-server acceptance"
+  ]
+}

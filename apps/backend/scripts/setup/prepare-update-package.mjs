@@ -441,13 +441,18 @@ async function claimUpdateZip({ candidate, claimsRoot, now, onPhase }) {
   }
 }
 
+function manifestContents(manifest) {
+  return manifest.schema === "bonni.update/v2" ? manifest.signed : manifest;
+}
+
 function manifestSummary(verified, manifestHash) {
+  const { updateId, createdAt, payloads } = manifestContents(verified.manifest);
   return {
     schema: verified.manifest.schema,
-    updateId: verified.manifest.updateId,
-    createdAt: verified.manifest.createdAt,
+    updateId,
+    createdAt,
     manifestSha256: manifestHash,
-    payloads: verified.manifest.payloads.map((payload) => ({
+    payloads: payloads.map((payload) => ({
       component: payload.component,
       ...(payload.platform === undefined ? {} : { platform: payload.platform }),
       version: payload.version,
@@ -518,7 +523,7 @@ async function verifyPreparedReceipt({ receipt, runInstallRoot, verifyManifest }
     fail("UPDATE_PACKAGE_INTAKE_PACKAGE_ROOT_CHANGED", expectedPackageRoot);
   }
   if (
-    verified.manifest.updateId !== receipt.manifest.updateId
+    manifestContents(verified.manifest).updateId !== receipt.manifest.updateId
     || staging.manifestIdentity.sha256 !== receipt.manifest.manifestSha256
   ) fail("UPDATE_PACKAGE_INTAKE_PREPARED_PACKAGE_CHANGED", stagingRoot);
   return verified;

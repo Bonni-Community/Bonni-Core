@@ -1,0 +1,117 @@
+.archive-photo-choice {
+  grid-column: 1 / -1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  color: #d3cbbe;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.archive-photo-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.archive-photo-choice button,
+.archive-photo-preview button {
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid #ffffff36;
+  border-radius: 8px;
+  background: #26241f;
+  font: inherit;
+  color: #eee7dc;
+  cursor: pointer;
+}
+.archive-photo-options button {
+  display: flex;
+  gap: 2px 8px;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.archive-photo-options button span:first-child { font-weight: 650; }
+.archive-photo-pages [aria-pressed="true"],
+.archive-photo-options [aria-pressed="true"] { border-color: #efb15f; background: #432d13; color: #ffe2af; }
+
+.archive-photo-result { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.archive-photo-result > span { flex: 1 1 140px; min-width: 0; }
+.archive-photo-result button { padding: 4px 6px; min-height: 34px; background: none; border-color: transparent; color: #ffcb82; font-weight: 600; }
+.archive-photo-choice button:not(:disabled):hover,
+.archive-photo-preview button:not(:disabled):hover { border-color: #ffd69a; }
+.archive-photo-choice button:disabled,
+.archive-photo-preview button:disabled { opacity: .58; cursor: default; }
+.archive-photo-choice button:focus-visible,
+.archive-photo-preview :focus-visible { outline: 2px solid #ffd69a; outline-offset: 2px; }
+
+.archive-photo-preview {
+  box-sizing: border-box;
+  width: min(94vw, 880px);
+  height: 92dvh;
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: clamp(10px, 3vw, 20px);
+  color: #eee7dc;
+  color-scheme: dark;
+  background: #191816;
+  border: 1px solid #796038;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  overscroll-behavior: contain;
+}
+.archive-photo-preview[open] { display: grid; grid-template-rows: auto auto minmax(100px, 1fr) auto; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.archive-photo-preview::backdrop { background: #000a; }
+.archive-photo-preview header { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.archive-photo-preview h2 { color: #ffe0af; font-size: 16px; margin: 0 auto 0 0; }
+.archive-photo-preview p { margin: 0; color: #d3cbbe; font-size: 13px; line-height: 1.45; }
+.archive-photo-pages {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-self: center;
+  width: min(100%, 340px);
+  gap: 6px;
+}
+.archive-photo-pages [aria-pressed="true"] { font-weight: 650; }
+.archive-photo-page {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #0c0c0b;
+}
+.archive-photo-page > * { margin: auto; }
+.archive-photo-page canvas { flex: none; width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; }
+.archive-photo-page.is-zoomed canvas { max-width: none; max-height: none; }
+@media (max-width: 370px) {
+  .archive-photo-preview h2 { font-size: 14px; }
+  .archive-photo-preview button { font-size: 13px; padding-inline: 8px; }
+}
+@media (max-height: 420px) and (min-width: 580px) {
+  .archive-photo-preview[open] {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto minmax(100px, 1fr) auto;
+    padding: 8px;
+    gap: 6px;
+  }
+  .archive-photo-pages { width: 240px; }
+  .archive-photo-pages button { padding-inline: 5px; font-size: 13px; }
+  .archive-photo-preview .archive-photo-page, .archive-photo-preview p { grid-column: 1 / -1; }
+}
+@media (pointer: coarse) {
+  .archive-photo-choice button, .archive-photo-preview button { min-height: 44px; }
+}
+
+@media (max-width: 680px) {
+  .archive-photo-options button { flex-direction: column; }
+  .member-file-storage-upload__item:has(> .archive-photo-choice) > button {
+    grid-column: -2 / -1;
+    grid-row: 1;
+  }
+}

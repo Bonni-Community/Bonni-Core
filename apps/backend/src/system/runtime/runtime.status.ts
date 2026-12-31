@@ -1,3 +1,4 @@
+import { getManagedEmergencyReadiness } from '../../../scripts/runtime/core-x-emergency-lib.mjs';
 import { getSystemRuntimeConfig } from "./runtime.config.js";
 import { getDatabaseOperationStatus, getServerPrismaClient } from "../../core/database/database.js";
 import { getRuntimeJsonFallbackStatus } from "./runtime-json-fallback.service.js";
@@ -65,11 +66,13 @@ export function getRuntimeLiveStatus() {
 
 export async function getRuntimeReadyStatus() {
   const live = getRuntimeLiveStatus();
-  const [database, runtimeJsonFallback] = await Promise.all([
+  const [databaseProbe, runtimeJsonFallback, emergency] = await Promise.all([
     checkDatabaseReady(),
     getRuntimeJsonFallbackStatus(),
+    getManagedEmergencyReadiness(),
   ]);
-  const notlaufReady = runtimeJsonFallback.active && runtimeJsonFallback.json.ok;
+  const database = emergency && !emergency.ready ? {ok:false,message:emergency.code || 'EMERGENCY_DATABASE_UNAVAILABLE'} : databaseProbe;
+  const notlaufReady = !emergency?.securityDenied && runtimeJsonFallback.active && runtimeJsonFallback.json.ok;
   const ok = database.ok || notlaufReady;
 
   return {

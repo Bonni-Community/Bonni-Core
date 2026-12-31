@@ -4,6 +4,7 @@ import {createRequire} from 'node:module';
 import {readFile,sha256,fail,plainDirectory} from './app-package.mjs';
 
 export async function readAppDatabase(appRoot,appId) {
+  if(appId==='HUB')return (await import('./hub-addon-database.mjs')).readHubAddonDatabase(appRoot);
   const data=JSON.parse(await readFile(path.join(appRoot,'APP-DATABASE.json')));
   if(data.schema!=='bonni.app-database/v1'||data.appId!==appId||(appId==='STUEBERLAPP'?data.domain!=='stueberl':appId==='KONTORAPP'?data.domain!=='kontor':appId==='RESSORTAPP'?data.domain!=='ressort':true)
     ||data.prismaVersion!=='6.19.3'||data.client!=='database/client/index.js')fail('APP_DATABASE_PACKAGE_INVALID');
@@ -28,7 +29,7 @@ export async function prepareAppSchema({client,data}) {
   const schema='"'+data.domain+'"',markerTable=schema+'._bonni_app_schema';
   await client.query('BEGIN');
   try {
-    await client.query("SET LOCAL lock_timeout = '10s'");
+    await client.query("SET LOCAL lock_timeout = '1s'");
     await client.query("SET LOCAL statement_timeout = '120s'");
     await client.query('SELECT pg_advisory_xact_lock($1)',[1729616701]);
     const marker=await client.query('SELECT to_regclass($1) AS name',[markerTable]);
@@ -70,7 +71,7 @@ export async function prepareKontorSchema({client,data,tables}) {
   const domain='kontor',marker='"kontor"._bonni_app_schema';
   await client.query('BEGIN');
   try {
-    await client.query("SET LOCAL lock_timeout = '10s'");
+    await client.query("SET LOCAL lock_timeout = '1s'");
     await client.query("SET LOCAL statement_timeout = '120s'");
     await client.query('SELECT pg_advisory_xact_lock($1)',[1729616701]);
     const recorded=await client.query('SELECT to_regclass($1) AS name',[marker]);

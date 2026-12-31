@@ -1,0 +1,18 @@
+{
+  "archive": "Bonni-Core-Update-Werkzeug-Managed-Quellstand-20261226.zip",
+  "archiveSha256": "2d56a6a1de8497ba249aea5fd0a82a500bde790d090148d3f6e6fd24b85de176",
+  "files": [
+    {
+      "path": "apps/backend/src/core/module-services/module-services-runtime.ts",
+      "archiveSha256": "c3c175d2121cae86ea6b13864227a7d43217285c1f071654b0920695cc8cfd7c",
+      "beforeFixSha256": "c3c175d2121cae86ea6b13864227a7d43217285c1f071654b0920695cc8cfd7c",
+      "unchangedFromArchive": true
+    },
+    {
+      "path": "apps/backend/src/platform/module-manager/registry/installed-module.repository.ts",
+      "archiveSha256": "42871286541bfacb3694b88488488522021e429c456dc597d0c356d73a2bccb6",
+      "beforeFixSha256": "42871286541bfacb3694b88488488522021e429c456dc597d0c356d73a2bccb6",
+      "unchangedFromArchive": true
+    }
+  ]
+}

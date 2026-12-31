@@ -1,3 +1,9 @@
+import { assertRestoreBootAllowedSync } from "../../../../scripts/backup/restore-launch-gate.mjs";
+import { isCaptureNativeBridge, createCaptureBridgeRegistration } from '../../../core/module-services/capture-native-bridge-policy.js';
+import { createStagedCaptureNativeAuthority } from '../../../core/module-services/capture-native-bridge.js';
+import { createModulePdfJobs } from '../../../core/background-jobs/module-pdf-jobs.js';
+import { barRealtime } from '../../../core/realtime/bar-realtime.js';
+import { createStagedBarRealtimeRuntime } from '../../../core/realtime/bar-realtime-provider.js';
 import {createStagedCustomerAccessRuntime} from '../../../core/customer-access/module-customer-access.js';
 import { identityService, createModuleIdentityRuntime } from "../../security/identities/index.js";
 import {inventoryProfileGrants,syncInventoryProfileGrants} from "../../../core/hub/inventory-profile-grants.js";
@@ -9,13 +15,13 @@ import { hubTreeRegistry } from "../../../core/hub/hub-tree-registry.js";
 import { hubProductsRegistry } from "../../../core/hub/hub-products-registry.js";
 import { runtimeModuleIdentity } from "./module-runtime-identity.js";
 import {ensureAppDatabaseRuntime} from "../distribution/app-database-runtime.js";
+import {prepareFirstPartyExecutionImage} from '../security/first-party-execution-image.js';
 import {createHash,randomUUID} from "node:crypto";
 import { logger as coreLogger } from "../../../core/logger/logger.js";
 import { logError as logRuntimeError } from "../../../core/logger/errorLogger.js";
 import { recordModuleDiagnostic } from "../../../core/logger/diagnostic-context.js";
 import {readFile} from "node:fs/promises";
 import { Router, type HttpSurface, type NextFunction, type Request, type Response } from '@bonni/core-http';
-import { existsSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -63,6 +69,15 @@ import {
   moduleDatabaseDomain,
 } from "./module-database-runtime.js";
 import { createModuleLoadGenerations } from "./module-load-generation.js";
+import { resolveContainedRuntimeModuleEntry } from '../module-entry-containment.js';
+import { authorizeModuleExecution, authorizeModuleInstallation } from '../security/module-execution-policy.js';
+import { assertExternalAddonDeclaration, stageIsolatedAddonRuntime } from '../external-runtime/module-runtime.js';
+import { publishModuleFrontendState } from '../external-runtime/frontend-state.js';
+import { disposeExternalAddonModule } from '../external-runtime/runtime-registry.js';
+import { createStagedNativeModuleRuntime } from './native-module-runtime.js';
+import { currentUserMiddleware } from '../../auth/middleware/current-user.middleware.js';
+import { requireAuth } from '../../security/identity/middleware/requireAuth.js';
+import { bindRuntimeBundle, hasDisposedBundle, isRuntimeBundleRestartRequired } from './x-runtime-bundle.js';
 
 export type RegisteredRuntimeModule = {
   key: string;
@@ -80,8 +95,37 @@ const loadingModules = new Map<string, Promise<RegisteredRuntimeModule>>();
 const deactivationBarriers = new Map<string, Promise<void>>();
 const loadGenerations = createModuleLoadGenerations();
 const managedRuntimeKeys = new Set<string>();
+// Retained across deactivation: isolated code has never entered Node's Core cache.
+const isolatedRuntimeKeys = new Set<string>();
+const frontendRevocations = new Map<string, () => void>();
 const attachedRuntimeApps = new WeakSet<HttpSurface>();
+let nativeHostSurface: HttpSurface | undefined;
 const LOAD_CANCELLED = "MODULE_RUNTIME_LOAD_CANCELLED";
+let moduleRuntimeStopping = false;
+let runtimeDrain: Promise<void> | undefined;
+// In-process packages may retain closures/ESM state after a failed cleanup.
+// This fence can only be cleared by a fresh Core process.
+const firstPartyCleanupFailures = new Set<string>();
+
+function firstPartyCleanup(key: string, cleanup: RuntimeModuleCleanup): RuntimeModuleCleanup {
+  return normalizeRuntimeModuleCleanup(() => {
+    try {
+      return Promise.resolve(cleanup()).catch(error => { firstPartyCleanupFailures.add(key); throw error; });
+    } catch (error) {
+      firstPartyCleanupFailures.add(key);
+      throw error;
+    }
+  })!;
+}
+
+function runtimeDrainUnconfirmed() {
+  return Object.assign(new Error("MODULE_RUNTIME_DRAIN_UNCONFIRMED"), { code: "MODULE_RUNTIME_DRAIN_UNCONFIRMED" });
+}
+
+function cleanupFencedModule(module: InstalledModuleSummary): RegisteredRuntimeModule {
+  return { key: module.key, kind: module.kind, name: module.name, version: module.version,
+    status: "error", error: isRuntimeBundleRestartRequired(module.key) ? 'MODULE_RUNTIME_RESTART_REQUIRED' : "MODULE_RUNTIME_DRAIN_UNCONFIRMED" };
+}
 
 function moduleConfiguration(module: InstalledModuleSummary) {
   return [
@@ -100,10 +144,6 @@ function recordRuntimeModule(result: RegisteredRuntimeModule) {
   return result;
 }
 
-function uniqueStrings(values: Array<string | null | undefined>) {
-  return [...new Set(values.map((value) => value?.trim()).filter((value): value is string => Boolean(value)))];
-}
-
 export type ResolvedRuntimeModuleEntry = {
   backendEntry: string;
   installPath: string;
@@ -119,26 +159,7 @@ export function resolveRuntimeModuleEntry(
   // In Prisma können nach einer Verschiebung noch alte installPath- oder
   // backendEntry-Werte stehen. Deshalb werden nur tatsächlich vorhandene
   // Kombinationen akzeptiert und die aktuellen Manifestwerte zuerst geprüft.
-  const installPaths = uniqueStrings([
-    manifest?.sourcePath,
-    module.sourcePath,
-    module.installPath,
-  ]);
-  const backendEntries = uniqueStrings([
-    manifest?.backend?.entry,
-    module.backendEntry,
-  ]);
-
-  for (const installPath of installPaths) {
-    for (const backendEntry of backendEntries) {
-      const entryPath = path.resolve(root, installPath, backendEntry);
-      if (existsSync(entryPath)) {
-        return { backendEntry, installPath, entryPath };
-      }
-    }
-  }
-
-  return null;
+  return resolveContainedRuntimeModuleEntry(module, manifest, root);
 }
 
 async function activeRuntimeModuleKeys() {
@@ -195,6 +216,7 @@ async function recoverMissingModuleRoute(
 
 function attachRuntime(app: HttpSurface) {
   if (attachedRuntimeApps.has(app)) return;
+  if (app.locals.nativeIngress && Array.isArray(app.locals.nativeModules)) nativeHostSurface = app;
   // If an enabled module failed during boot, retry it on its first business
   // request. Previously the dynamic router simply fell through to the global
   // 404 handler, hiding the real startup error behind dozens of misleading
@@ -220,6 +242,16 @@ async function loadModule(
   module: InstalledModuleSummary,
   isCurrent: () => boolean,
 ): Promise<RegisteredRuntimeModule> {
+  // A retry must not retain an earlier live-file grant while authorization,
+  // preparation and registration can still fail.
+  frontendRevocations.get(module.key)?.(); frontendRevocations.delete(module.key);
+  let loadFrontendRevocation: (() => void) | undefined;
+  const revokeLoadFrontend = () => {
+    const revoke = loadFrontendRevocation; loadFrontendRevocation = undefined;
+    revoke?.();
+    if (revoke && frontendRevocations.get(module.key) === revoke) frontendRevocations.delete(module.key);
+  };
+  assertRestoreBootAllowedSync();
   const loadAttemptId = randomUUID();
   const startedAt = performance.now();
   let phase = "discover-manifest";
@@ -235,10 +267,11 @@ async function loadModule(
     logRuntimeError(error, { module: "module-manager", moduleId: module.key, phase, loadAttemptId });
     throw error;
   }
+  if (!isCurrent()) return cancelledModuleLoad(module);
   const backendEntry = manifest?.backend?.entry || module.backendEntry || null;
   const installPath = manifest?.sourcePath || module.sourcePath || module.installPath || null;
 
-  if (!module.enabled || !backendEntry || !installPath) {
+  if (!module.enabled || !installPath || (!backendEntry && !manifest?.frontend)) {
     observe("skipped");
     return {
       key: module.key,
@@ -251,8 +284,23 @@ async function loadModule(
   }
 
   let registrationCleanup: RuntimeModuleCleanup | undefined;
+  let bundle: Awaited<ReturnType<typeof bindRuntimeBundle>>;
+  let bundleImportStarted = false;
   let published = false;
+  let firstPartyExecution = false;
   try {
+    if (!backendEntry) {
+      if (!manifest) throw new Error('MODULE_MANIFEST_REQUIRED');
+      phase = 'authorize-frontend-package'; observe();
+      const approval = await authorizeModuleInstallation(manifest, resolveBonniProjectRoot());
+      if (approval.execution !== 'first-party') throw new Error('EXTERNAL_ADDON_BACKEND_REQUIRED');
+      if (!isCurrent()) return cancelledModuleLoad(module);
+      loadFrontendRevocation = publishModuleFrontendState({ key: module.key, version: manifest.version,
+        sourcePath: manifest.sourcePath || installPath, execution: 'first-party' });
+      frontendRevocations.set(module.key, loadFrontendRevocation);
+      observe('skipped');
+      return { key: module.key, kind: module.kind, name: manifest.name, version: manifest.version, status: 'skipped' };
+    }
     if (module.key === 'app.stueberlapp' && manifest?.metadata?.coreLine !== 'x') {
       throw Object.assign(new Error('CORE_X_STUEBERLAPP_X_REQUIRED'), { code: 'CORE_X_STUEBERLAPP_X_REQUIRED' });
     }
@@ -266,10 +314,35 @@ async function loadModule(
 
     const loadedModule = runtimeModuleIdentity(module, manifest, resolvedEntry);
     loadedVersion = loadedModule.version;
+    phase = 'authorize-package'; observe();
+    const execution = await authorizeModuleExecution(loadedModule, manifest, resolvedEntry, resolveBonniProjectRoot());
+    firstPartyExecution = execution.execution === 'first-party';
+    if (!isCurrent()) return cancelledModuleLoad(module);
+    if (execution.execution === 'external-isolated') {
+      if (!manifest) throw new Error('MODULE_MANIFEST_REQUIRED');
+      assertExternalAddonDeclaration(manifest);
+      phase = 'start-isolated-host'; observe();
+      const isolated = await stageIsolatedAddonRuntime({ manifest, packageRoot: execution.packageRoot,
+        entry: resolvedEntry.backendEntry, files: execution.files, treeSha256: execution.treeSha256 });
+      // The isolated host owns a retryable drain barrier. Do not memoize a
+      // failed OS cleanup forever as an in-process package disposer would.
+      registrationCleanup = isolated.dispose;
+      if (!isCurrent()) return cancelledModuleLoad(module);
+      published = await dynamicRuntime.publish(module.key, isolated.router, registrationCleanup, isCurrent, isolated.activate);
+      if (!published) return cancelledModuleLoad(module);
+      isolatedRuntimeKeys.add(module.key);
+      phase = 'ready'; observe('loaded');
+      coreLogger.info('Isoliertes Fachmodul geladen', { module: 'module-manager', moduleId: module.key,
+        selectedVersion: loadedVersion, loadAttemptId, phase, durationMs: Math.round(performance.now() - startedAt) });
+      return { key: module.key, kind: module.kind, name: loadedModule.name, version: loadedVersion,
+        status: 'loaded', route: resolvedEntry.backendEntry };
+    }
+    isolatedRuntimeKeys.delete(module.key);
     phase = "check-hub-policy"; observe();
     const hubCandidate = { ...loadedModule, manifestJson: manifest || loadedModule.manifestJson };
     if (usesHubProducts(hubCandidate)) {
       const [installedModules, manifests] = await Promise.all([listInstalledModulesStrict(), listModuleManifests()]);
+      if (!isCurrent()) return cancelledModuleLoad(module);
       const hubPolicy = hubInstallationPolicy(installedModules, hubCandidate, manifests);
       if(hubPolicy.required&&!manifest?.metadata?.hubInventory)throw Object.assign(new Error('HUB_SHARED_INVENTORY_APP_UPDATE_REQUIRED'),{code:'HUB_SHARED_INVENTORY_APP_UPDATE_REQUIRED'});
       if (hubPolicy.required && !hubPolicy.enabled) {
@@ -279,12 +352,34 @@ async function loadModule(
         });
       }
     }
-    const codeHash=createHash("sha256").update(await readFile(resolvedEntry.entryPath)).digest("hex");
+    const executionImage = await prepareFirstPartyExecutionImage(execution);
+    if (!isCurrent()) return cancelledModuleLoad(module);
+    const code = await readFile(executionImage.resolveFile(resolvedEntry.backendEntry));
+    if (!isCurrent()) return cancelledModuleLoad(module);
+    const codeHash = createHash("sha256").update(code).digest("hex");
+    const nativeCapture = isCaptureNativeBridge(module.key, manifest);
     phase = "prepare-database";
     observe("loading", { entrySha256: codeHash, backendEntry: resolvedEntry.backendEntry });
-    await ensureAppDatabaseRuntime(path.resolve(resolveBonniProjectRoot(),resolvedEntry.installPath),module.key,manifest);
+    if (!nativeCapture) await ensureAppDatabaseRuntime(executionImage,module.key,manifest);
+    if (!isCurrent()) return cancelledModuleLoad(module);
+    // Database preparation can await owner-side work. Recheck mutable module
+    // paths afterwards; a replacement must not redirect the eventual import.
+    const importEntry = resolveRuntimeModuleEntry(module, manifest);
+    if (!importEntry || importEntry.entryPath !== resolvedEntry.entryPath
+      || importEntry.installPath !== resolvedEntry.installPath || importEntry.backendEntry !== resolvedEntry.backendEntry) {
+      throw Object.assign(new Error('MODULE_RUNTIME_ENTRY_CHANGED'), { code: 'MODULE_RUNTIME_ENTRY_CHANGED' });
+    }
+    const repeatedApproval = await authorizeModuleExecution(loadedModule, manifest, importEntry, resolveBonniProjectRoot());
+    if (repeatedApproval.execution !== 'first-party' || repeatedApproval.treeSha256 !== execution.treeSha256) {
+      throw Object.assign(new Error('MODULE_RUNTIME_PACKAGE_CHANGED'), { code: 'MODULE_RUNTIME_PACKAGE_CHANGED' });
+    }
+    if (!isCurrent()) return cancelledModuleLoad(module);
     phase = "import-entry"; observe();
-    const entry = await import(pathToFileURL(resolvedEntry.entryPath).href+"?bonni="+codeHash);
+    if (module.key === 'app.stueberlapp' || module.key === 'addon.gourmet')
+      bundle = await bindRuntimeBundle(module.key, manifest, resolvedEntry, codeHash, executionImage, repeatedApproval);
+    if (!isCurrent()) return cancelledModuleLoad(module);
+    bundleImportStarted = Boolean(bundle);
+    const entry = await import(bundle?.url ?? (pathToFileURL(executionImage.resolveFile(resolvedEntry.backendEntry)).href+"?bonni="+codeHash));
     const register = entry.registerModule || entry.default;
 
     if (typeof register !== "function") {
@@ -295,43 +390,62 @@ async function loadModule(
     phase = "create-core-services"; observe();
     const corePrisma = getPrismaClient();
     if(manifest)await syncInventoryProfileGrants(corePrisma,manifest);
+    if (!isCurrent()) return cancelledModuleLoad(module);
     const declaredDependencies = new Set(
       (manifest?.dependsOn || []).map((dependency) => String(dependency).trim()),
     );
-    const moduleServicesRuntime = declaredDependencies.has('core.module-services') && manifest ? moduleServicesRegistry.stage(module.key,manifest) : null;
-    const hubRuntime = manifest ? hubProductsRegistry.stage(module.key, manifest) : null;
-    const hubTreeRuntime = manifest ? hubTreeRegistry.stage(module.key, manifest) : null;
-    const hubInventoryRuntime = manifest ? hubInventoryRegistry.stage(module.key, manifest) : null;
-    const networkRequestRuntime = createStagedModuleNetworkRequestRuntime(
-      module.key,
-      createModuleNetworkPolicyAuthorizer(corePrisma),
-    );
-    const twoFactorProviderRuntime = createStagedModuleTwoFactorProviderRuntime(module.key);
-    // This port resolves the owning application data domain immediately.
-    // A provider plugin such as 2FA owns no application domain, therefore the
-    // runtime must exist only when the manifest explicitly requests it.
-    const domainMessageRuntime = declaredDependencies.has("core.domain-messages")
-      ? createStagedModuleDomainMessageRuntime(module.key, corePrisma)
-      : null;
+    const stagedRuntimes: Array<{ dispose(): unknown }> = [];
+    const stageRuntime = <T extends { dispose(): unknown }>(runtime: T): T => { stagedRuntimes.push(runtime); return runtime; };
+    let pdfJobs: ReturnType<typeof createModulePdfJobs> | null = null;
     let customerAccessRuntime: ReturnType<typeof createStagedCustomerAccessRuntime> | undefined;
     let identityCapabilityActive = false;
     let coreCapabilitiesDisposed = false;
+    let nativeCaptureRuntime: Awaited<ReturnType<typeof createStagedCaptureNativeAuthority>> | null = null;
     const assertIdentityCapabilityActive = () => {
       if (!identityCapabilityActive || coreCapabilitiesDisposed) {
         throw Object.assign(new Error("IDENTITY_MODULE_INACTIVE"), { code: "IDENTITY_MODULE_INACTIVE", statusCode: 503 });
       }
     };
     const disposeCoreCapabilities = () => {
+      if (module.key === 'app.stueberlapp') barRealtime.setEnabled(false);
       identityCapabilityActive = false;
       coreCapabilitiesDisposed = true;
-      let firstError: unknown;
-      for (const runtime of [customerAccessRuntime, hubRuntime, hubTreeRuntime, hubInventoryRuntime, moduleServicesRuntime, domainMessageRuntime, networkRequestRuntime, twoFactorProviderRuntime]) {
-        try { runtime?.dispose(); }
-        catch (error) { firstError ??= error; }
+      const cleanupErrors: unknown[] = [];
+      try { nativeCaptureRuntime?.dispose(); } catch (error) { cleanupErrors.push(error); }
+      const shutdown: Promise<unknown>[] = [];
+      for (const runtime of [pdfJobs, customerAccessRuntime, ...stagedRuntimes]) {
+        try { shutdown.push(Promise.resolve(runtime?.dispose()).catch(error => { cleanupErrors.push(error); })); }
+        catch (error) { cleanupErrors.push(error); }
       }
-      if (firstError) throw firstError;
+      return Promise.all(shutdown).then(() => { if (cleanupErrors.length) throw cleanupErrors[0]; });
     };
-    registrationCleanup = normalizeRuntimeModuleCleanup(disposeCoreCapabilities);
+    registrationCleanup = firstPartyCleanup(module.key, async () => { revokeLoadFrontend(); try { await disposeCoreCapabilities(); } finally { await nativeCaptureRuntime?.close(); } });
+    const moduleServicesRuntime = declaredDependencies.has('core.module-services') && manifest ? stageRuntime(moduleServicesRegistry.stage(module.key,manifest)) : null;
+    const hubRuntime = manifest ? stageRuntime(hubProductsRegistry.stage(module.key, manifest)) : null;
+    const hubTreeRuntime = manifest ? stageRuntime(hubTreeRegistry.stage(module.key, manifest)) : null;
+    const hubInventoryRuntime = manifest ? stageRuntime(hubInventoryRegistry.stage(module.key, manifest)) : null;
+    const networkRequestRuntime = stageRuntime(createStagedModuleNetworkRequestRuntime(
+      module.key,
+      createModuleNetworkPolicyAuthorizer(corePrisma),
+    ));
+    const twoFactorProviderRuntime = stageRuntime(createStagedModuleTwoFactorProviderRuntime(module.key));
+    // This port resolves the owning application data domain immediately.
+    // A provider plugin such as 2FA owns no application domain, therefore the
+    // runtime must exist only when the manifest explicitly requests it.
+    const domainMessageRuntime = declaredDependencies.has("core.domain-messages")
+      ? stageRuntime(createStagedModuleDomainMessageRuntime(module.key, corePrisma))
+      : null;
+    const realtimeRuntime = declaredDependencies.has('core.realtime')
+      ? stageRuntime(createStagedBarRealtimeRuntime(module.key)) : null;
+    if (module.key === 'app.kontorapp') pdfJobs = createModulePdfJobs(module.key, corePrisma, undefined, undefined, {
+      moduleServices: moduleServicesRuntime?.runtime,
+      manifest,
+    });
+    if (nativeCapture) {
+      if (!moduleServicesRuntime) throw new Error("CAPTURE_CORE_PORTS_REQUIRED");
+      nativeCaptureRuntime = await createStagedCaptureNativeAuthority(moduleServicesRuntime.runtime);
+      if (!isCurrent()) return cancelledModuleLoad(module);
+    }
     const dataDomain = moduleDatabaseDomain(module.key, manifest);
     const modulePrisma = dataDomain ? getDataDomainPrismaClient(dataDomain) : null;
     const database = createModuleDatabaseRuntime(module.key, modulePrisma, manifest, dataDomain ? () => getDataDomainJsonNulls(dataDomain) : undefined, { write: async<T>(delegate:any,operation:string,args:any[],work:()=>Promise<T>):Promise<T>=>{if(manifest&&usesHubProducts(manifest)&&!manifest.metadata?.hubInventory){const [installed,all]=await Promise.all([listInstalledModulesStrict(),listModuleManifests()]);if(hubInstallationPolicy(installed,undefined,all).required)throw Object.assign(new Error('HUB_SHARED_INVENTORY_APP_UPDATE_REQUIRED'),{code:'HUB_SHARED_INVENTORY_APP_UPDATE_REQUIRED',statusCode:409});}return guardModuleWrite(delegate,operation,args,work);}, transaction: withErasureWriteLock });
@@ -339,7 +453,25 @@ async function loadModule(
       withWriteLock:withErasureWriteLock,
       async assertPersonAvailable(identityId){await assertAccountNotErasing(identityId);const person=await corePrisma.person.findUnique({where:{id:identityId},select:{id:true}});if(!person)throw Object.assign(new Error('CUSTOMER_IDENTITY_UNAVAILABLE'),{code:'CUSTOMER_IDENTITY_UNAVAILABLE',statusCode:403});},
     }) : undefined;
+    const moduleRouter = Router();
+    // This branch is reached only after authenticated First-Party execution
+    // approval and immutable image preparation. External runtimes return above.
+    const nativeModulesRuntime = nativeHostSurface && !nativeCapture && /^(app|addon|plugin)\.[a-z0-9][a-z0-9-]*$/.test(module.key)
+      ? (() => {
+        const nativeAdmission = Router();nativeAdmission.use(currentUserMiddleware, requireAuth);
+        return stageRuntime(createStagedNativeModuleRuntime(nativeHostSurface, module.key, moduleRouter, nativeAdmission));
+      })() : null;
+    const nativeModulesPort = nativeModulesRuntime ? bundle ? Object.freeze({
+      contractVersion: nativeModulesRuntime.runtime.contractVersion,
+      register(input: Parameters<typeof nativeModulesRuntime.runtime.register>[0]) {
+        bundle?.nativeRegistered();
+        return nativeModulesRuntime.runtime.register(input);
+      },
+    }) : nativeModulesRuntime.runtime : null;
     const rawServices = {
+      ...(nativeModulesPort ? { nativeModules: nativeModulesPort } : {}),
+      ...(realtimeRuntime ? { realtime: realtimeRuntime.runtime } : {}),
+      ...(pdfJobs ? { backgroundPdfJobs: pdfJobs.runtime } : {}),
       ...(customerAccessRuntime?{customerAccess:customerAccessRuntime.runtime}:{}),
       ...(declaredDependencies.has("core.contacts") ? { contacts: createModuleContactsRuntime() } : {}),
       ...(moduleServicesRuntime ? {moduleServices:moduleServicesRuntime.runtime} : {}),
@@ -460,7 +592,12 @@ async function loadModule(
       [key, guarded.includes(key) && value && typeof value === "object" ? guardErasurePort(value) : value])) as typeof rawServices);
 
 
-    const moduleRouter = Router();
+    if (module.key === 'app.stueberlapp') moduleRouter.use((req, res, next) => {
+      if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.path.startsWith('/api/apps/stueberlapp/')) {
+        res.once('finish', () => { if (res.statusCode >= 200 && res.statusCode < 300) barRealtime.invalidate(); });
+      }
+      next();
+    });
     const logModule = (level: string, message: string, metadata?: unknown) => {
       coreLogger.log(level, message, {
         module: module.key,
@@ -481,7 +618,7 @@ async function loadModule(
       },
     });
     phase = "register-module"; observe();
-    const registrationResult = await register({
+    const registrationResult = await register(nativeCaptureRuntime ? createCaptureBridgeRegistration(moduleServicesRuntime!.runtime,nativeCaptureRuntime.runtime) : {
       app: moduleRouter as unknown as HttpSurface,
       module: loadedModule,
       services,
@@ -489,32 +626,45 @@ async function loadModule(
       logger,
     });
     const moduleCleanup = normalizeRuntimeModuleCleanup(registrationResult);
-    registrationCleanup = normalizeRuntimeModuleCleanup(async () => {
+    registrationCleanup = firstPartyCleanup(module.key, async () => {
+      revokeLoadFrontend();
       // Revoke every Core capability and abort in-flight work before awaiting
       // add-on cleanup. A slow disposer must not keep the module remotely
       // reachable or leave message subscriptions/retry timers alive.
-      let cleanupError: unknown;
-      try { disposeCoreCapabilities(); }
-      catch (error) { cleanupError = error; }
+      const cleanupErrors: unknown[] = [];
+      try { await disposeCoreCapabilities(); }
+      catch (error) { cleanupErrors.push(error); }
+      try { await nativeCaptureRuntime?.close(); } catch (error) { cleanupErrors.push(error); }
       try {
         await moduleCleanup?.();
       } catch (error) {
-        cleanupError ??= error;
+        cleanupErrors.push(error);
       }
-      if (cleanupError) throw cleanupError;
+      if (bundle) {
+        if (cleanupErrors.length) bundle.close('restart');
+        else if (published) bundle.close(moduleCleanup && deactivationBarriers.has(module.key) ? 'disposed' : 'restart');
+        else bundle.close(bundleImportStarted ? 'restart' : undefined);
+      }
+      if (cleanupErrors.length) throw cleanupErrors[0];
     });
 
+    if (!isCurrent()) return cancelledModuleLoad(module);
     if (manifest) await syncInventoryProfileGrants(corePrisma, manifest);
+    if (!isCurrent()) return cancelledModuleLoad(module);
     // Each app checks only its own domain in a serializable transaction.
     // No product merge, stock movement or user impersonation during activation.
     if (isCurrent() && manifest?.metadata?.hubInventory && usesHubProducts(manifest)
         && typeof entry.initializeEmptyHubInventory === "function"
         && process.env.SYSTEM_UPDATE_PROBE_MODE?.trim().toLowerCase() !== "true") {
       const { getSharedInventoryMode, confirmInventorySource } = await import("../../../core/hub/shared-inventory-mode.js");
+      if (!isCurrent()) return cancelledModuleLoad(module);
       const mode = await getSharedInventoryMode();
-      if (mode.required && mode.enabled && mode.pendingApps.includes(module.key)
-          && (await entry.initializeEmptyHubInventory(database.client)) === true && isCurrent()) {
-        await confirmInventorySource(module.key, "CORE_EMPTY_INVENTORY");
+      if (!isCurrent()) return cancelledModuleLoad(module);
+      if (mode.required && mode.enabled && mode.pendingApps.includes(module.key)) {
+        const initialized = await entry.initializeEmptyHubInventory(database.client);
+        if (!isCurrent()) return cancelledModuleLoad(module);
+        if (initialized === true) await confirmInventorySource(module.key, "CORE_EMPTY_INVENTORY");
+        if (!isCurrent()) return cancelledModuleLoad(module);
       }
     }
     phase = "publish-routes"; observe();
@@ -526,17 +676,26 @@ async function loadModule(
       () => {
         if (coreCapabilitiesDisposed) throw Object.assign(new Error("IDENTITY_MODULE_INACTIVE"), { code: "IDENTITY_MODULE_INACTIVE", statusCode: 503 });
         identityCapabilityActive = true;
+        nativeModulesRuntime?.activate();
+        if (module.key === 'app.stueberlapp') barRealtime.setEnabled(true);
+        pdfJobs?.activate();
         customerAccessRuntime?.activate();
         hubRuntime?.activate();
     hubTreeRuntime?.activate();
         hubInventoryRuntime?.activate();
+        nativeCaptureRuntime?.activate();
         moduleServicesRuntime?.activate();
         domainMessageRuntime?.activate();
+        realtimeRuntime?.activate();
         networkRequestRuntime.activate();
         twoFactorProviderRuntime.activate();
+        loadFrontendRevocation = publishModuleFrontendState({ key: module.key, version: loadedVersion,
+          sourcePath: resolvedEntry.installPath, execution: 'first-party' });
+        frontendRevocations.set(module.key, loadFrontendRevocation);
       },
     );
-    if (!published) return cancelledModuleLoad(module);
+    if (!published) { revokeLoadFrontend(); return cancelledModuleLoad(module); }
+    bundle?.published();
 
     phase = "ready";
     observe("loaded");
@@ -552,8 +711,13 @@ async function loadModule(
     };
     return result;
   } catch (error) {
-    if (!published && registrationCleanup) {
-      await Promise.resolve(registrationCleanup()).catch(() => undefined);
+    revokeLoadFrontend();
+    // Registration may create a Nest context and then fail before returning
+    // its disposer. Only an authenticated in-process package can fence this
+    // key when it reports that its own cleanup could not be confirmed.
+    if (firstPartyExecution && error !== null && typeof error === 'object'
+      && 'code' in error && error.code === 'MODULE_RUNTIME_CLEANUP_UNCONFIRMED') {
+      firstPartyCleanupFailures.add(module.key);
     }
     const result: RegisteredRuntimeModule = {
       key: module.key,
@@ -568,6 +732,13 @@ async function loadModule(
     logRuntimeError(error, { module: "module-manager", moduleId: module.key, phase, loadAttemptId,
       selectedVersion: loadedVersion, registryVersion: module.version, durationMs: Math.round(performance.now() - startedAt) });
     return result;
+  } finally {
+    // Also cover every cancellation return after an unpublished start.
+    // The generation lease is not settled until these resources have drained.
+    if (!published && registrationCleanup) {
+      try { await registrationCleanup(); } catch { /* retained by the cleanup fence / isolated registry */ }
+    }
+    if (!published) bundle?.close(bundleImportStarted ? 'restart' : undefined);
   }
 }
 
@@ -576,9 +747,13 @@ async function ensureModuleLoaded(
   retryFailed = false,
   observedGeneration = loadGenerations.current(module.key),
 ) {
+  if (moduleRuntimeStopping) return cancelledModuleLoad(module);
+  if (isRuntimeBundleRestartRequired(module.key)) return cleanupFencedModule(module);
+  if (firstPartyCleanupFailures.has(module.key)) return cleanupFencedModule(module);
   const deactivation = deactivationBarriers.get(module.key);
   if (deactivation) await deactivation;
-  if (loadGenerations.current(module.key) !== observedGeneration) return cancelledModuleLoad(module);
+  if (firstPartyCleanupFailures.has(module.key)) return cleanupFencedModule(module);
+  if (moduleRuntimeStopping || loadGenerations.current(module.key) !== observedGeneration) return cancelledModuleLoad(module);
 
   const loading = loadingModules.get(module.key);
   if (loading) return loading;
@@ -596,7 +771,8 @@ async function ensureModuleLoaded(
       return recordRuntimeModule(previous.result);
     }
   }
-  if (previous?.configuration !== configuration && previous?.result.status === "loaded") {
+  if (previous?.configuration !== configuration && previous?.result.status === "loaded" && !isolatedRuntimeKeys.has(module.key)
+    && !(hasDisposedBundle(module.key) && !dynamicRuntime.hasRoute(module.key))) {
     // Node caches the complete imported dependency graph. Re-importing only
     // the entry file would silently mix old and new package code, therefore a
     // version/path change is closed until the process starts with a clean
@@ -611,21 +787,26 @@ async function ensureModuleLoaded(
       error: "MODULE_RUNTIME_RESTART_REQUIRED",
     };
     moduleAttempts.set(module.key, { configuration, result: restartRequired });
-    await dynamicRuntime.deactivate(module.key).catch(() => undefined);
+    await dynamicRuntime.deactivate(module.key);
     managedRuntimeKeys.delete(module.key);
     return recordRuntimeModule(restartRequired);
   }
 
   const lease = loadGenerations.begin(module.key);
-  const promise = loadModule(module, lease.isCurrent)
+  const promise = loadModule(module, () => !moduleRuntimeStopping && lease.isCurrent())
     .then(async (result) => {
+      if (moduleRuntimeStopping || !lease.isCurrent()) {
+        managedRuntimeKeys.delete(module.key);
+        await dynamicRuntime.deactivate(module.key);
+        return cancelledModuleLoad(module);
+      }
       if (result.error === LOAD_CANCELLED) return result;
       moduleAttempts.set(module.key, { configuration, result });
       if (result.status === "loaded") {
         managedRuntimeKeys.add(module.key);
       } else {
         managedRuntimeKeys.delete(module.key);
-        await dynamicRuntime.deactivate(module.key).catch(() => undefined);
+        await dynamicRuntime.deactivate(module.key);
       }
       return recordRuntimeModule(result);
     })
@@ -641,6 +822,7 @@ export async function refreshRuntimeModule(
   keyOrModule: string | InstalledModuleSummary,
 ): Promise<RegisteredRuntimeModule> {
   const key = typeof keyOrModule === "string" ? keyOrModule : keyOrModule.key;
+  if (moduleRuntimeStopping) throw Object.assign(new Error("MODULE_RUNTIME_STOPPING"), { code: "MODULE_RUNTIME_STOPPING" });
   const module = typeof keyOrModule === "string"
     ? (await listInstalledModulesStrict()).find((entry) => entry.key === key) || null
     : keyOrModule;
@@ -659,6 +841,7 @@ export async function refreshRuntimeModule(
 }
 
 export async function deactivateRuntimeModule(key: string) {
+  frontendRevocations.get(key)?.(); frontendRevocations.delete(key);
   const previous = deactivationBarriers.get(key);
   // The first invalidation happens synchronously, before this function can
   // yield. A register() already in progress therefore observes a stale lease
@@ -666,26 +849,29 @@ export async function deactivateRuntimeModule(key: string) {
   const immediatelyInvalidated = previous ? null : loadGenerations.invalidate(key);
   const operation = (async () => {
     let olderLoadsSettled = immediatelyInvalidated;
+    let cleanupFailed = false;
+    let cleanupError: unknown;
     if (previous) {
-      await previous.catch(() => undefined);
+      try { await previous; } catch { cleanupFailed = true; }
       olderLoadsSettled = loadGenerations.invalidate(key);
     }
-    let cleanupError: unknown;
-    try {
-      await dynamicRuntime.deactivate(key);
-    } catch (error) {
-      cleanupError = error;
-    }
+    const drain = async () => {
+      const results = await Promise.allSettled([dynamicRuntime.deactivate(key), disposeExternalAddonModule(key)]);
+      const failed = results.find(result => result.status === 'rejected');
+      if (failed?.status === 'rejected') { cleanupFailed = true; cleanupError ??= failed.reason; }
+    };
+    await drain();
     await olderLoadsSettled;
-    try {
-      await dynamicRuntime.deactivate(key);
-    } catch (error) {
-      cleanupError ||= error;
+    await drain();
+    managedRuntimeKeys.delete(key);
+    if (cleanupFailed || firstPartyCleanupFailures.has(key)) {
+      recordModuleDiagnostic(key, { status: "error", phase: "deactivate", errorCode: "MODULE_RUNTIME_DRAIN_UNCONFIRMED" });
+      if (isRuntimeBundleRestartRequired(key) && cleanupError instanceof Error)
+        throw Object.assign(new Error(cleanupError.message, { cause: cleanupError }), { code: 'MODULE_RUNTIME_DRAIN_UNCONFIRMED' });
+      throw runtimeDrainUnconfirmed();
     }
     lastLoadedModules = lastLoadedModules.filter((entry) => entry.key !== key);
     recordModuleDiagnostic(key, { status: "unloaded", phase: "deactivate" });
-    managedRuntimeKeys.delete(key);
-    if (cleanupError) throw cleanupError;
   })();
   deactivationBarriers.set(key, operation);
   try {
@@ -696,6 +882,7 @@ export async function deactivateRuntimeModule(key: string) {
 }
 
 export async function registerModules(app: HttpSurface) {
+  if (moduleRuntimeStopping) throw Object.assign(new Error("MODULE_RUNTIME_STOPPING"), { code: "MODULE_RUNTIME_STOPPING" });
   registerUsersNetworkDataAdapter();
   attachRuntime(app);
   // A failed registry read must stop module startup with its real error. The
@@ -723,6 +910,29 @@ export async function registerModules(app: HttpSurface) {
   }
 
   return lastLoadedModules;
+}
+
+/** Synchronously revoke admission/frontend grants, then prove all admitted work is drained. */
+export function stopRuntimeModuleLoads(): Promise<void> {
+  if (runtimeDrain) return runtimeDrain;
+  moduleRuntimeStopping = true;
+  for (const revoke of frontendRevocations.values()) revoke();
+  frontendRevocations.clear();
+  const keys = new Set([...managedRuntimeKeys, ...isolatedRuntimeKeys, ...loadingModules.keys(),
+    ...deactivationBarriers.keys(), ...moduleAttempts.keys(), ...firstPartyCleanupFailures]);
+  managedRuntimeKeys.clear();
+  const admittedLoads = [...loadingModules.values()];
+  const invalidated = loadGenerations.invalidateAll();
+  runtimeDrain = (async () => {
+    const results = await Promise.allSettled([
+      invalidated,
+      ...admittedLoads,
+      ...[...keys].map(deactivateRuntimeModule),
+    ]);
+    if (results.some(result => result.status === 'rejected') || firstPartyCleanupFailures.size
+      || loadingModules.size || deactivationBarriers.size) throw runtimeDrainUnconfirmed();
+  })();
+  return runtimeDrain;
 }
 
 export async function listRegisteredModules() {

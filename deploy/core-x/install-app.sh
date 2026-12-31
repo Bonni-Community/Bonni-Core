@@ -2,7 +2,7 @@
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 [[ $# == 1 ]] || { printf 'Aufruf: bash install-app.sh /Pfad/App-vVERSION.zip\n' >&2; exit 2; }
-command -v docker >/dev/null
+source addon-isolation/local-daemon.sh
 docker compose version >/dev/null
 for required in .env release.env .secrets/database-password .secrets/master-key; do
   [[ -s "$required" ]] || { printf 'Zuerst die vollständige Bonni-Core-Installation einrichten.\n' >&2; exit 1; }
@@ -21,6 +21,14 @@ cp -- "$source_file" "$staged"
 chmod 0644 "$staged"
 compose=(docker compose --env-file .env --env-file release.env)
 if [[ -f .resolved-images.env ]]; then compose+=(--env-file .resolved-images.env); fi
+abi=${BONNI_ADDON_ISOLATION_ABI:-$(sed -n 's/^BONNI_ADDON_ISOLATION_ABI=//p' .env)}
+[[ "$abi" == 3 || "$abi" == 4 ]] || exit 1
+compose+=(-f compose.yaml -f "addon-isolation/compose-abi$abi.yaml")
+identity=$(sed -n 's/^BONNI_CORE_IMAGE=//p' .resolved-images.env)
+[[ "$identity" =~ ^sha256:[a-f0-9]{64}$ ]] || exit 1
+"${compose[@]}" config --format json > .module-input/compose.json
+env -u DOCKER_CONTEXT DOCKER_HOST="$BONNI_DOCKER_ENDPOINT" bash addon-isolation/host-policy.sh check "$identity" "$abi" .module-input/compose.json > .addon-host-policy.json
+rm -f -- .module-input/compose.json
 stopped=false
 cleanup() {
   local status=$?

@@ -130,6 +130,10 @@ const coreRecordFormat = winston.format((info: any) => {
     info.method ??= request.method;
     info.path ??= request.path;
     info.moduleId ??= request.moduleId;
+    info.operationId ??= request.operationId;
+    if (request.eventId) info.eventId = request.eventId;
+    if (request.attemptId) info.attemptId = request.attemptId;
+    if (Object.hasOwn(request, 'originRequestId')) info.originRequestId = request.originRequestId;
   }
   if (isErrorLevel(info)) {
     info.errorId = randomUUID();
@@ -289,7 +293,6 @@ export { requestLogger } from "./requestLogger.js";
 export { logError, logCriticalError } from "./errorLogger.js";
 export { createLogger } from "./factory/createLogger.js";
 export { LOG_LABELS } from "./core/loggerLabels.js";
-export { clientLogRouter } from "./clientLog.routes.js";
 export {
   CORE_ERROR_FILE_NAME,
   CORE_LOG_FILE_NAME,

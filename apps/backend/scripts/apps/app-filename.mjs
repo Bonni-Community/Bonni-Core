@@ -1,4 +1,4 @@
-import {fail,versionParts} from './app-package.mjs';
+import {fail,versionParts,isXModuleVersion} from './app-package.mjs';
 
 // One signed archive per app/version, shared by installation and updates.
 // Public filenames use ASCII; identity and integrity come from the signed manifest.
@@ -9,13 +9,14 @@ const names=new Map([
 const reserved=new Set(['SYSTEM','WINDOWS','LINUX','CONTAINER','BONNI-CORE']);
 function technicalVersion(value) {
   if(typeof value!=='string')fail('APP_VERSION_INVALID');
+  if(isXModuleVersion(value)){versionParts(value);return value;}
   const version=value.toLowerCase().replace(/(\d)([a-z])(?=-dev\.|$)/,'$1+$2');
   versionParts(version);
   return version;
 }
 export function appArchiveFilename(appId,version) {
   if(typeof appId!=='string'||!/^[A-Z][A-Z0-9._-]{1,63}$/.test(appId)||reserved.has(appId))fail('APP_FILENAME_INVALID');
-  const visible=technicalVersion(version).replace('+','').replace('-dev.','-DEV.');
+  const visible=isXModuleVersion(version)?technicalVersion(version):technicalVersion(version).replace('+','').replace('-dev.','-DEV.');
   return (names.get(appId)||appId)+'-v'+visible+'.zip';
 }
 export function isAppArchiveFilename(name) {
@@ -29,8 +30,8 @@ export function isAppArchiveFilename(name) {
 
 export function addonArchiveFilename(addonId,version) {
   if(typeof addonId!=='string'||!/^[A-Z][A-Z0-9._-]{1,63}$/.test(addonId)||reserved.has(addonId))fail('APP_FILENAME_INVALID');
-  const visible=technicalVersion(version).replace('+','').replace('-dev.','-DEV.');
-  const label=addonId==='DOCKER'?'Docker':addonId;
+  const visible=isXModuleVersion(version)?technicalVersion(version):technicalVersion(version).replace('+','').replace('-dev.','-DEV.');
+  const label=addonId==='DOCKER'?'Docker':addonId==='GOURMET'?'Gourmet':addonId;
   return 'Bonni-'+label+'-Addon-v'+visible+'.zip';
 }
 export function isAddonArchiveFilename(name) {

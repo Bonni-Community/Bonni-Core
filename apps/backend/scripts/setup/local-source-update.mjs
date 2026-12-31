@@ -179,6 +179,14 @@ function compareStrictSemVer(left, right) {
     if (a.main[index] < b.main[index]) return -1;
     if (a.main[index] > b.main[index]) return 1;
   }
+  // Keep the standalone bootstrap in sync with Bonni's x development builds.
+  const aDev = /^x-DEV\.?([0-9]+)$/iu.exec(a.pre.join("."));
+  const bDev = /^x-DEV\.?([0-9]+)$/iu.exec(b.pre.join("."));
+  if (aDev && bDev) {
+    const leftDev = BigInt(aDev[1]);
+    const rightDev = BigInt(bDev[1]);
+    return leftDev < rightDev ? -1 : leftDev > rightDev ? 1 : 0;
+  }
   if (!a.pre.length && !b.pre.length) return 0;
   if (!a.pre.length) return 1;
   if (!b.pre.length) return -1;
@@ -1933,6 +1941,21 @@ async function existingRegularFile(target, relativePath) {
     fail("SOURCE_UPDATE_TARGET_NOT_REGULAR_FILE", relativePath);
   }
   return state;
+}
+
+// App metadata is informational in a Core-only receipt. A missing or unreadable
+// app is represented by the same v1 sentinel as in the local inbox.
+async function observedKontorVersion(productRoot) {
+  const relativePath = "SYSTEM/app/kontorapp/package.json";
+  try {
+    const target = await assertSafeExistingTarget(productRoot, relativePath);
+    const state = await existingRegularFile(target, relativePath);
+    if (!state || state.size > 1024 * 1024) return "0.0.0";
+    const app = await readJson(target, "SOURCE_UPDATE_KONTOR_PACKAGE_INVALID");
+    return isValidAppVersion(app?.version) ? app.version : "0.0.0";
+  } catch {
+    return "0.0.0";
+  }
 }
 
 function normalizeActiveState(active) {
@@ -3960,10 +3983,9 @@ export async function finalizeLocalSourceUpdate({
   const rollbackTransaction = lifecycleIntent?.kind === "rollback";
   const completedVersions = {
     coreVersion: verified.manifest.to.coreVersion,
-    kontorAppVersion: manifestManagesKontor(verified.manifest)
+    kontorAppVersion: updatesKontor
       ? verified.manifest.to.kontorAppVersion
-      : previousActiveState?.versions?.kontorAppVersion
-        ?? verified.manifest.to.kontorAppVersion,
+      : await observedKontorVersion(resolvedProductRoot),
   };
   const active = {
     schemaVersion: SOURCE_UPDATE_SCHEMA,

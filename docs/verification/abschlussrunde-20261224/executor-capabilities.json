@@ -1,0 +1,15 @@
+{
+  "unixSocketListen": {
+    "available": false,
+    "errno": 1,
+    "reason": "Operation not permitted"
+  },
+  "loopbackTcpListen": {
+    "available": true
+  },
+  "bubblewrapUnshare": {
+    "available": false,
+    "exitCode": 1,
+    "output": "bwrap: loopback: Failed to create NETLINK_ROUTE socket: Operation not permitted"
+  }
+}

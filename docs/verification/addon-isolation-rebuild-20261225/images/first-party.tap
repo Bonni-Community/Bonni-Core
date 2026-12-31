@@ -1,0 +1,17 @@
+✔ real ESM/CJS graph keeps verified dependencies, sidecars and trusted Core ancestors after source replacement (108.285058ms)
+✔ a genuine Prisma native engine above the external snapshot cap loads from the private CJS client (234.722515ms)
+✔ source changes between authorization and image copy fail before unsigned package evaluation (68.104823ms)
+✔ plain JSON authorization and image claims never mint a First-Party execution image (0.543709ms)
+✔ image copies retain source spelling while resolving only authenticated package files (62.59905ms)
+✔ real database-runtime client registration uses image generations even when model hashes stay identical (556.112081ms)
+✔ a target mkdir failure opens no source descriptor (62.57903ms)
+✔ unconfirmed image cleanup retains its process budget and rejects a retry without creating another image (48.905012ms)
+✔ sealed images retain lazy ESM/CJS readers until final drain and reject cached admission afterwards (52.569037ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2298.963678

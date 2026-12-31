@@ -2,11 +2,14 @@
 import { env } from "../config/env.js";
 import { assertCoreRuntimeBindings } from "../../system/integrity/core-integrity-runtime-bindings.js";
 import "dotenv/config";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import { Prisma, PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import pg, { type Pool as PgPool } from "pg";
 import { assertMirrorJournal, drainMirrorJournal, MirrorError, type MirrorResult } from './mirror-journal.js';
+import { isEmergencyAdministration } from '../../platform/auth/emergency-admin/emergency-auth-context.js';
+import { assertEmergencyDatabaseWriteAllowed, emergencyDatabaseDenied, guardEmergencyDatabaseClient,
+  isEmergencyDatabaseReadOperation } from './emergency-database-access.js';
 
 import { getActiveDatabaseRole, type DatabaseRole } from "./database-context.js";
 import { getDataDomainConnectionString } from "./data-domain-routing.js";
@@ -67,8 +70,25 @@ export function getDataDomainJsonNulls(domain: DataDomain): DatabaseJsonNulls {
   return appClients.get(domain)?.jsonNulls || coreJsonNulls;
 }
 function modelsFor(domain:DataDomain) {return appClients.get(domain)?.models || MODEL_PROPERTIES;}
+export function assertRessortDatabaseModels(models: readonly { name: string; dbName?: string | null; schema?: string | null }[]) {
+  const model = models?.[0];
+  if (!Array.isArray(models) || models.length !== 1 || model?.name !== "RessortRecord"
+      || (model.dbName != null && model.dbName !== model.name)
+      || (model.schema != null && model.schema !== "ressort")) {
+    throw new Error("APP_DATABASE_DELEGATES_INVALID");
+  }
+}
+export function assertHubDatabaseModels(models: readonly {name: string; dbName?: string | null; schema?: string | null}[]) {
+  const expected = ['InventoryRecord', 'Mutation', 'Product', 'ProductComponent', 'StockItem', 'TreeRecord'];
+  if (!Array.isArray(models) || models.length !== expected.length
+      || models.map(model => model?.name).sort().some((name, index) => name !== expected[index])
+      || models.some(model => model.dbName != null && model.dbName !== model.name
+        || model.schema != null && model.schema !== 'hub')) throw new Error('APP_DATABASE_DELEGATES_INVALID');
+}
 export async function registerAppDatabaseClient(domain:DataDomain, constructor:any, models:any[], namespace?: { DbNull: unknown; JsonNull: unknown }) {
-  if(!['stueberl','hocket','kontor','meet','pos','works'].includes(domain))throw new Error('APP_DATABASE_DOMAIN_DENIED');
+  if(!['stueberl','hocket','kontor','meet','pos','works','hub','gourmet','ressort'].includes(domain))throw new Error('APP_DATABASE_DOMAIN_DENIED');
+  if (constructor && domain === 'hub') assertHubDatabaseModels(models);
+  if (constructor && domain === 'ressort') assertRessortDatabaseModels(models);
   if (constructor && (!namespace?.DbNull || !namespace?.JsonNull)) throw new Error('APP_DATABASE_JSON_NULLS_REQUIRED');
   for(const [key,entry] of [...clients])if(key.endsWith(':'+domain)) {
     clients.delete(key);await Promise.allSettled([entry.client.$disconnect(),entry.pool.end()]);
@@ -99,6 +119,7 @@ export function getDatabaseMirrorStatus() {
 export async function waitForDatabaseMirrors() { await Promise.allSettled([...mirrorJobs.values()]); }
 
 export function flushDatabaseMirror(domain: DataDomain): Promise<MirrorResult> {
+  assertEmergencyDatabaseWriteAllowed();
   const running = mirrorJobs.get(domain);
   if (running) return running.then(status => status.error ? status : flushDatabaseMirror(domain));
   // Maintenance and shutdown must never compete with a database restore.
@@ -116,6 +137,7 @@ export function flushDatabaseMirror(domain: DataDomain): Promise<MirrorResult> {
 }
 
 function scheduleMirror(domain: DataDomain) {
+  if (isEmergencyAdministration()) return;
   if (mirrorStopping) return;
   if (!mirrorStates.has(domain)) mirrorStates.set(domain, { applied: 0, pending: -1, error: null });
   if (!mirrorTimer) {
@@ -128,6 +150,10 @@ function scheduleMirror(domain: DataDomain) {
 }
 
 async function routedTransaction(domain: DataDomain, work: unknown, options?: unknown) {
+  if (isEmergencyAdministration()) {
+    const client = getDatabaseTargetPrismaClient(getDatabaseReadOrder()[0], domain);
+    return Reflect.apply(client.$transaction, client, [work, options]);
+  }
   if (typeof work !== 'function') throw new MirrorError('DATABASE_ROUTED_TRANSACTION_CALLBACK_REQUIRED');
   const targets = getDatabaseWriteOrder(); const primary = targets[0];
   if (targets.length > 1) {
@@ -246,7 +272,8 @@ export function getDatabaseTargetPrismaClient(
     target,
     getDatabaseTargetConnectionString(target),
   );
-  return clientEntry(`server:${target}:${domain}`, connectionString, domain).client;
+  return guardEmergencyDatabaseClient(clientEntry(`server:${target}:${domain}`, connectionString, domain).client,
+    new Set(modelsFor(domain).keys()));
 }
 
 function getLocalPrismaClientEntry(domain: DataDomain = "core") {
@@ -383,6 +410,7 @@ function prepareMirroredWriteArgs(domain: DataDomain, modelProperty: string, ope
 }
 
 function reportDatabaseRecovered() {
+  if (isEmergencyAdministration()) return;
   void markJsonEmergencyDatabaseRecovered().catch((error) => {
     console.warn("[bonni-core] JSON-Notlaufstatus konnte nicht aktualisiert werden", {
       code: (error as { code?: unknown } | null)?.code || "JSON_EMERGENCY_STATUS_UPDATE_FAILED",
@@ -423,6 +451,7 @@ async function queueEmergencyWrite(
   args: unknown[],
   databaseError: unknown,
 ) {
+  assertEmergencyDatabaseWriteAllowed();
   // Security capabilities, credential proofs and transactions are never safe
   // to acknowledge now and replay later. Their CAS/revision context is valid
   // only in the live database transaction which produced the request.
@@ -467,6 +496,7 @@ async function executeRead(
   operation: string,
   args: unknown[],
 ) {
+  if (isEmergencyAdministration() && !isEmergencyDatabaseReadOperation(operation)) throw emergencyDatabaseDenied();
   const targets = getDatabaseReadOrder();
   if (targets.length > 1) scheduleMirror(domain);
   let lastError: unknown;
@@ -494,6 +524,7 @@ async function executeWrite(
   operation: string,
   originalArgs: unknown[],
 ) {
+  assertEmergencyDatabaseWriteAllowed();
   const targets = getDatabaseWriteOrder();
   const routing = getDatabaseRoutingStatus();
   const args = targets.length > 1 || routing.jsonEmergency.enabled
@@ -530,9 +561,20 @@ function delegateProxy(domain: DataDomain, modelProperty: string) {
   const proxy = new Proxy({}, {
     get(_target, operation) {
       if (typeof operation !== "string") return undefined;
-      return (...args: unknown[]) => WRITE_OPERATIONS.has(operation)
-        ? executeWrite(domain, modelProperty, operation, args)
-        : executeRead(domain, modelProperty, operation, args);
+      return (...args: unknown[]) => {
+        if (isEmergencyAdministration()) {
+          if (!isEmergencyDatabaseReadOperation(operation)) throw emergencyDatabaseDenied();
+          // Keep the genuine lazy PrismaPromise/known-read provenance for
+          // read-only array transactions. No mirror/recovery side effects.
+          const delegate = targetDelegate(getDatabaseReadOrder()[0], domain, modelProperty);
+          const method = Reflect.get(delegate, operation, delegate);
+          if (typeof method !== 'function') throw emergencyDatabaseDenied();
+          return Reflect.apply(method, delegate, args);
+        }
+        return WRITE_OPERATIONS.has(operation)
+          ? executeWrite(domain, modelProperty, operation, args)
+          : executeRead(domain, modelProperty, operation, args);
+      };
     },
   });
   delegateProxies.set(cacheKey, proxy);
@@ -540,6 +582,10 @@ function delegateProxy(domain: DataDomain, modelProperty: string) {
 }
 
 async function executeClientRead(domain: DataDomain, property: string, args: unknown[]) {
+  if (isEmergencyAdministration()) {
+    const client = getDatabaseTargetPrismaClient(getDatabaseReadOrder()[0], domain);
+    return Reflect.apply(Reflect.get(client, property, client), client, args);
+  }
   const targets = getDatabaseReadOrder();
   if (targets.length > 1) {
     scheduleMirror(domain);
@@ -565,6 +611,7 @@ async function executeClientRead(domain: DataDomain, property: string, args: unk
 }
 
 async function executeClientWrite(domain: DataDomain, property: string, args: unknown[]) {
+  assertEmergencyDatabaseWriteAllowed();
   const targets = getDatabaseWriteOrder();
   const primary = targets[0];
   const primaryClient = getDatabaseTargetPrismaClient(primary, domain) as unknown as Record<string, unknown>;
@@ -665,6 +712,7 @@ async function replayJsonEmergencyWritesUnlocked(target: DatabaseTarget) {
 }
 
 export async function replayJsonEmergencyWrites(target: DatabaseTarget) {
+  assertEmergencyDatabaseWriteAllowed();
   if (jsonEmergencyReplayRunning) {
     throw Object.assign(new Error("JSON_EMERGENCY_REPLAY_ALREADY_RUNNING"), {
       statusCode: 409,
@@ -709,11 +757,29 @@ export function getPrismaClient(
   role: DatabaseRole = getActiveDatabaseRole(),
   domain: DataDomain = "core",
 ) {
-  return role === "local" ? getLocalPrismaClientEntry(domain).client : routedServerClient(domain);
+  return role === "local" ? guardEmergencyDatabaseClient(getLocalPrismaClientEntry(domain).client, new Set(modelsFor(domain).keys())) : routedServerClient(domain);
 }
 
 export function getDataDomainPrismaClient(domain: DataDomain) {
   return getPrismaClient(getActiveDatabaseRole(), domain);
+}
+
+/** Technical identity through the owning-domain pool; no App rows or new grants. */
+export async function getDataDomainRuntimeIdentity(domain: DataDomain) {
+  const routing = getDatabaseRoutingStatus(), role = getActiveDatabaseRole();
+  if (routing.maintenance) throw new Error('REALTIME_DATABASE_MAINTENANCE');
+  const target = role === 'local' ? 'local' as const : getDatabaseReadOrder()[0];
+  const connectionString = getDataDomainConnectionString(domain, target,
+    target === 'local' ? localConnectionString() : getDatabaseTargetConnectionString(target));
+  const url = new URL(connectionString);
+  const endpointSha256 = createHash('sha256').update(JSON.stringify({ host: url.hostname.toLowerCase(),
+    port: Number(url.port || 5432), database: decodeURIComponent(url.pathname.slice(1)), role: decodeURIComponent(url.username) })).digest('hex');
+  const pool = target === 'local' ? getLocalPrismaClientEntry(domain).pool : mirrorPool(target, domain);
+  const row = (await pool.query('SELECT current_database() AS name, oid::text FROM pg_database WHERE datname=current_database()')).rows[0];
+  const current = getDatabaseRoutingStatus();
+  if (!row || current.maintenance || current.revision !== routing.revision) throw new Error('REALTIME_DATABASE_BINDING_CHANGED');
+  return { databaseName: String(row.name), databaseOid: String(row.oid), target, endpointSha256,
+    routingRevision: routing.revision, role };
 }
 
 export function getServerPrismaClient(domain: DataDomain = "core") {
@@ -721,7 +787,7 @@ export function getServerPrismaClient(domain: DataDomain = "core") {
 }
 
 export function getLocalPrismaClient(domain: DataDomain = "core") {
-  return getLocalPrismaClientEntry(domain).client;
+  return guardEmergencyDatabaseClient(getLocalPrismaClientEntry(domain).client, new Set(modelsFor(domain).keys()));
 }
 
 export async function disconnectDatabaseTarget(target: DatabaseTarget) {

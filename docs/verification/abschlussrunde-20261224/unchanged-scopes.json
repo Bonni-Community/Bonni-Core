@@ -1,0 +1,31 @@
+[
+  {
+    "product": "Bonni Core",
+    "baseline": "b413f25",
+    "scopes": [
+      "migration/typescript",
+      "apps/backend/prisma",
+      "package-lock.json"
+    ],
+    "unchanged": true
+  },
+  {
+    "product": "KontorApp",
+    "baseline": "ecdbc1b",
+    "scopes": [
+      "frontend",
+      "contracts",
+      "backend/prisma",
+      "backend/package-lock.json"
+    ],
+    "unchanged": true
+  },
+  {
+    "product": "Capture",
+    "baseline": "578b53c",
+    "scopes": [
+      "entire tracked tree"
+    ],
+    "unchanged": true
+  }
+]

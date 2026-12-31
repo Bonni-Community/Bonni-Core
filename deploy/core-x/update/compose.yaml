@@ -1,0 +1,1997 @@
+{
+  "name": "bonni-core-x-managed",
+  "x-bonni-profile": "core-x-managed/v1",
+  "x-bonni-readiness": "implemented-admission-blocked",
+  "services": {
+    "database": {
+      "image": "${BONNI_DATABASE_IMAGE:?Pinned same-major PostgreSQL image required}",
+      "pull_policy": "never",
+      "restart": "no",
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "environment": {
+        "POSTGRES_DB": "bonni_core",
+        "POSTGRES_USER": "bonni_bootstrap",
+        "POSTGRES_PASSWORD_FILE": "/run/secrets/database_password"
+      },
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1",
+        "org.bonni.update.admission": "source-gated"
+      },
+      "profiles": [
+        "infrastructure"
+      ],
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "database",
+          "target": "/var/lib/postgresql/data",
+          "read_only": false
+        }
+      ],
+      "networks": [
+        "production_database"
+      ],
+      "secrets": [
+        "database_password"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "pg_isready -U bonni_bootstrap -d postgres"
+        ],
+        "interval": "3s",
+        "timeout": "3s",
+        "retries": 40
+      }
+    },
+    "db-candidate": {
+      "image": "${BONNI_DATABASE_IMAGE:?Pinned same-major PostgreSQL image required}",
+      "pull_policy": "never",
+      "restart": "no",
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "environment": {
+        "POSTGRES_DB": "postgres",
+        "POSTGRES_USER": "bonni_bootstrap",
+        "POSTGRES_PASSWORD_FILE": "/run/secrets/candidate_database_password"
+      },
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1",
+        "org.bonni.update.admission": "source-gated"
+      },
+      "profiles": [
+        "update"
+      ],
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "candidate_postgres_data",
+          "target": "/var/lib/postgresql/data",
+          "read_only": false
+        }
+      ],
+      "networks": [
+        "candidate"
+      ],
+      "secrets": [
+        "candidate_database_password"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "pg_isready -U bonni_bootstrap -d postgres"
+        ],
+        "interval": "3s",
+        "timeout": "3s",
+        "retries": 40
+      }
+    },
+    "managed-init": {
+      "image": "${BONNI_CORE_IMAGE:?Signed Core image required}",
+      "entrypoint": [
+        "node",
+        "/opt/bonni/core/deploy/core-x/update/initialize.mjs"
+      ],
+      "command": [],
+      "pull_policy": "never",
+      "restart": "no",
+      "user": "0:0",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,size=256m"
+      ],
+      "environment": {
+        "BONNI_UPDATE_DEPLOYMENT_PROFILE": "core-x-managed/v1",
+        "BONNI_POSTGRES_MAJOR": "${BONNI_POSTGRES_MAJOR:?Explicit PG16 or PG18 required}",
+        "COMPOSE_PROJECT_NAME": "bonni-core-x-managed",
+        "BONNI_RESTORE_HELPER_IMAGE": "${BONNI_RESTORE_HELPER_IMAGE:?Pinned signed helper required}",
+        "BONNI_CORE_IMAGE": "${BONNI_CORE_IMAGE:?Signed Core image required}",
+        "SYSTEM_VERSION": "${SYSTEM_VERSION:-0.1.24}"
+      },
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1",
+        "org.bonni.update.admission": "source-gated"
+      },
+      "profiles": [
+        "maintenance"
+      ],
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "bonni",
+          "target": "/var/lib/bonni",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "modules",
+          "target": "/opt/bonni/core/modules",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "update_runner_outbox",
+          "target": "/run/bonni-update/ipc",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "update_runner_inbox",
+          "target": "/run/bonni-update/ipc/requests",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "update_request_secret",
+          "target": "/run/secrets/bonni-update",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "active_release",
+          "target": "/var/lib/bonni-active-release",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "restore_request_inbox",
+          "target": "/var/lib/bonni-restore/requests",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "restore_launch_gate",
+          "target": "/run/bonni-restore",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "update_runner_private",
+          "target": "/var/lib/bonni-update-runner",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "restore_private",
+          "target": "/var/lib/bonni-restore/private",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "restore_jobs",
+          "target": "/var/lib/bonni-restore/jobs",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "update_rollback_snapshots",
+          "target": "/var/lib/bonni-rollback-snapshots",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "update_rollback_results",
+          "target": "/var/lib/bonni-rollback-results",
+          "read_only": false
+        }
+      ],
+      "network_mode": "none",
+      "cap_add": [
+        "DAC_OVERRIDE",
+        "CHOWN",
+        "FOWNER"
+      ]
+    },
+    "database-bootstrap": {
+      "image": "${BONNI_CORE_IMAGE:?Signed Core image required}",
+      "entrypoint": [
+        "node",
+        "/opt/bonni/core/apps/backend/scripts/deployment/core-x-container/managed-update-entrypoint.mjs"
+      ],
+      "command": [
+        "bootstrap"
+      ],
+      "pull_policy": "never",
+      "restart": "no",
+      "user": "1000:1000",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true",
+        "apparmor=bonni-core-addons-v1",
+        "seccomp={\"defaultAction\":\"SCMP_ACT_ERRNO\",\"defaultErrnoRet\":1,\"architectures\":[\"SCMP_ARCH_X86_64\"],\"syscalls\":[{\"names\":[\"accept\",\"accept4\",\"access\",\"adjtimex\",\"alarm\",\"bind\",\"brk\",\"cachestat\",\"capget\",\"capset\",\"chdir\",\"chmod\",\"chown\",\"chown32\",\"clock_adjtime\",\"clock_adjtime64\",\"clock_getres\",\"clock_getres_time64\",\"clock_gettime\",\"clock_gettime64\",\"clock_nanosleep\",\"clock_nanosleep_time64\",\"close\",\"close_range\",\"connect\",\"copy_file_range\",\"creat\",\"dup\",\"dup2\",\"dup3\",\"epoll_create\",\"epoll_create1\",\"epoll_ctl\",\"epoll_ctl_old\",\"epoll_pwait\",\"epoll_pwait2\",\"epoll_wait\",\"epoll_wait_old\",\"eventfd\",\"eventfd2\",\"execve\",\"execveat\",\"exit\",\"exit_group\",\"faccessat\",\"faccessat2\",\"fadvise64\",\"fadvise64_64\",\"fallocate\",\"fanotify_mark\",\"fchdir\",\"fchmod\",\"fchmodat\",\"fchmodat2\",\"fchown\",\"fchown32\",\"fchownat\",\"fcntl\",\"fcntl64\",\"fdatasync\",\"fgetxattr\",\"flistxattr\",\"flock\",\"fork\",\"fremovexattr\",\"fsetxattr\",\"fstat\",\"fstat64\",\"fstatat64\",\"fstatfs\",\"fstatfs64\",\"fsync\",\"ftruncate\",\"ftruncate64\",\"futex\",\"futex_requeue\",\"futex_time64\",\"futex_wait\",\"futex_waitv\",\"futex_wake\",\"futimesat\",\"getcpu\",\"getcwd\",\"getdents\",\"getdents64\",\"getegid\",\"getegid32\",\"geteuid\",\"geteuid32\",\"getgid\",\"getgid32\",\"getgroups\",\"getgroups32\",\"getitimer\",\"getpeername\",\"getpgid\",\"getpgrp\",\"getpid\",\"getppid\",\"getpriority\",\"getrandom\",\"getresgid\",\"getresgid32\",\"getresuid\",\"getresuid32\",\"getrlimit\",\"get_robust_list\",\"getrusage\",\"getsid\",\"getsockname\",\"getsockopt\",\"get_thread_area\",\"gettid\",\"gettimeofday\",\"getuid\",\"getuid32\",\"getxattr\",\"getxattrat\",\"inotify_add_watch\",\"inotify_init\",\"inotify_init1\",\"inotify_rm_watch\",\"io_cancel\",\"ioctl\",\"io_destroy\",\"io_getevents\",\"io_pgetevents\",\"io_pgetevents_time64\",\"ioprio_get\",\"ioprio_set\",\"io_setup\",\"io_submit\",\"ipc\",\"kill\",\"landlock_add_rule\",\"landlock_create_ruleset\",\"landlock_restrict_self\",\"lchown\",\"lchown32\",\"lgetxattr\",\"link\",\"linkat\",\"listen\",\"listmount\",\"listxattr\",\"listxattrat\",\"llistxattr\",\"_llseek\",\"lremovexattr\",\"lseek\",\"lsetxattr\",\"lstat\",\"lstat64\",\"madvise\",\"map_shadow_stack\",\"membarrier\",\"memfd_create\",\"memfd_secret\",\"mincore\",\"mkdir\",\"mkdirat\",\"mknod\",\"mknodat\",\"mlock\",\"mlock2\",\"mlockall\",\"mmap\",\"mmap2\",\"mprotect\",\"mq_getsetattr\",\"mq_notify\",\"mq_open\",\"mq_timedreceive\",\"mq_timedreceive_time64\",\"mq_timedsend\",\"mq_timedsend_time64\",\"mq_unlink\",\"mremap\",\"mseal\",\"msgctl\",\"msgget\",\"msgrcv\",\"msgsnd\",\"msync\",\"munlock\",\"munlockall\",\"munmap\",\"name_to_handle_at\",\"nanosleep\",\"newfstatat\",\"_newselect\",\"open\",\"openat\",\"openat2\",\"pause\",\"pidfd_open\",\"pidfd_send_signal\",\"pipe\",\"pipe2\",\"pkey_alloc\",\"pkey_free\",\"pkey_mprotect\",\"poll\",\"ppoll\",\"ppoll_time64\",\"prctl\",\"pread64\",\"preadv\",\"preadv2\",\"prlimit64\",\"process_mrelease\",\"pselect6\",\"pselect6_time64\",\"pwrite64\",\"pwritev\",\"pwritev2\",\"read\",\"readahead\",\"readlink\",\"readlinkat\",\"readv\",\"recv\",\"recvfrom\",\"recvmmsg\",\"recvmmsg_time64\",\"recvmsg\",\"remap_file_pages\",\"removexattr\",\"removexattrat\",\"rename\",\"renameat\",\"renameat2\",\"restart_syscall\",\"riscv_hwprobe\",\"rmdir\",\"rseq\",\"rt_sigaction\",\"rt_sigpending\",\"rt_sigprocmask\",\"rt_sigqueueinfo\",\"rt_sigreturn\",\"rt_sigsuspend\",\"rt_sigtimedwait\",\"rt_sigtimedwait_time64\",\"rt_tgsigqueueinfo\",\"sched_getaffinity\",\"sched_getattr\",\"sched_getparam\",\"sched_get_priority_max\",\"sched_get_priority_min\",\"sched_getscheduler\",\"sched_rr_get_interval\",\"sched_rr_get_interval_time64\",\"sched_setaffinity\",\"sched_setattr\",\"sched_setparam\",\"sched_setscheduler\",\"sched_yield\",\"seccomp\",\"select\",\"semctl\",\"semget\",\"semop\",\"semtimedop\",\"semtimedop_time64\",\"send\",\"sendfile\",\"sendfile64\",\"sendmmsg\",\"sendmsg\",\"sendto\",\"setfsgid\",\"setfsgid32\",\"setfsuid\",\"setfsuid32\",\"setgid\",\"setgid32\",\"setgroups\",\"setgroups32\",\"setitimer\",\"setpgid\",\"setpriority\",\"setregid\",\"setregid32\",\"setresgid\",\"setresgid32\",\"setresuid\",\"setresuid32\",\"setreuid\",\"setreuid32\",\"setrlimit\",\"set_robust_list\",\"setsid\",\"setsockopt\",\"set_thread_area\",\"set_tid_address\",\"setuid\",\"setuid32\",\"setxattr\",\"setxattrat\",\"shmat\",\"shmctl\",\"shmdt\",\"shmget\",\"shutdown\",\"sigaltstack\",\"signalfd\",\"signalfd4\",\"sigprocmask\",\"sigreturn\",\"socketcall\",\"socketpair\",\"splice\",\"stat\",\"stat64\",\"statfs\",\"statfs64\",\"statmount\",\"statx\",\"symlink\",\"symlinkat\",\"sync\",\"sync_file_range\",\"syncfs\",\"sysinfo\",\"tee\",\"tgkill\",\"time\",\"timer_create\",\"timer_delete\",\"timer_getoverrun\",\"timer_gettime\",\"timer_gettime64\",\"timer_settime\",\"timer_settime64\",\"timerfd_create\",\"timerfd_gettime\",\"timerfd_gettime64\",\"timerfd_settime\",\"timerfd_settime64\",\"times\",\"tkill\",\"truncate\",\"truncate64\",\"ugetrlimit\",\"umask\",\"uname\",\"unlink\",\"unlinkat\",\"uretprobe\",\"utime\",\"utimensat\",\"utimensat_time64\",\"utimes\",\"vfork\",\"vmsplice\",\"wait4\",\"waitid\",\"waitpid\",\"write\",\"writev\"],\"action\":\"SCMP_ACT_ALLOW\"},{\"names\":[\"process_vm_readv\",\"process_vm_writev\",\"ptrace\"],\"action\":\"SCMP_ACT_ALLOW\"},{\"names\":[\"socket\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":38,\"op\":\"SCMP_CMP_LT\"}]},{\"names\":[\"socket\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":39,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"socket\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":40,\"op\":\"SCMP_CMP_GT\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":0,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":8,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":131072,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":131080,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":4294967295,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"arch_prctl\"],\"action\":\"SCMP_ACT_ALLOW\"},{\"names\":[\"modify_ldt\"],\"action\":\"SCMP_ACT_ALLOW\"},{\"names\":[\"clone\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":2114060288,\"valueTwo\":0,\"op\":\"SCMP_CMP_MASKED_EQ\"}]},{\"names\":[\"clone3\"],\"action\":\"SCMP_ACT_ERRNO\",\"errnoRet\":38},{\"names\":[\"unshare\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":1342177280,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"unshare\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":268435456,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"clone\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":1040318481,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":6,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":10,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":14,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36864,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36898,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36899,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36902,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36903,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36906,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36907,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36910,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36911,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37922,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37923,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37926,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37927,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37930,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37931,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37934,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37935,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38946,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38947,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38950,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38951,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38954,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38955,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38958,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38959,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39970,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39971,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39974,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39975,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39978,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39979,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39982,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39983,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":53248,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":311296,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":573440,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134050,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134051,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134054,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134055,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134058,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134059,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134062,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134063,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135074,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135075,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135078,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135079,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135082,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135083,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135086,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135087,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136098,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136099,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136102,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136103,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136106,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136107,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136110,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136111,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137122,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137123,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137126,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137127,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137130,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137131,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137134,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137135,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":3236810752,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"umount2\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":1,\"value\":2,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"pivot_root\"],\"action\":\"SCMP_ACT_ALLOW\"}]}",
+        "systempaths=unconfined"
+      ],
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,size=512m",
+        "/run/bonni-module-images:rw,nosuid,nodev,exec,size=3g,uid=1000,gid=1000,mode=0700"
+      ],
+      "environment": {
+        "BONNI_UPDATE_DEPLOYMENT_PROFILE": "core-x-managed/v1",
+        "BONNI_POSTGRES_MAJOR": "${BONNI_POSTGRES_MAJOR:?Explicit PG16 or PG18 required}",
+        "COMPOSE_PROJECT_NAME": "bonni-core-x-managed",
+        "BONNI_RESTORE_HELPER_IMAGE": "${BONNI_RESTORE_HELPER_IMAGE:?Pinned signed helper required}",
+        "BONNI_DATABASE_HOST": "database",
+        "BONNI_DATABASE_NAME": "bonni_core",
+        "BONNI_DATABASE_USER": "bonni_bootstrap",
+        "BONNI_ADDON_DOCKER_PROFILE": "bonni-core-addons-v1",
+        "BONNI_SYSTEM_NAME": "${BONNI_SYSTEM_NAME:-Bonni}"
+      },
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1",
+        "org.bonni.update.admission": "source-gated"
+      },
+      "profiles": [
+        "maintenance"
+      ],
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "bonni",
+          "target": "/var/lib/bonni",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "modules",
+          "target": "/opt/bonni/core/modules",
+          "read_only": false
+        }
+      ],
+      "networks": [
+        "production_database"
+      ],
+      "secrets": [
+        "database_password",
+        "master_key",
+        "initial_admin_password"
+      ]
+    },
+    "app-install": {
+      "image": "${BONNI_CORE_IMAGE:?Signed Core image required}",
+      "entrypoint": [
+        "node",
+        "/opt/bonni/core/apps/backend/scripts/deployment/core-x-container/managed-update-entrypoint.mjs"
+      ],
+      "command": [
+        "install-app",
+        "${BONNI_APP_FILENAME:-invalid.zip}",
+        "${BONNI_APP_SHA256:-invalid}"
+      ],
+      "pull_policy": "never",
+      "restart": "no",
+      "user": "1000:1000",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true",
+        "apparmor=bonni-core-addons-v1",
+        "seccomp={\"defaultAction\":\"SCMP_ACT_ERRNO\",\"defaultErrnoRet\":1,\"architectures\":[\"SCMP_ARCH_X86_64\"],\"syscalls\":[{\"names\":[\"accept\",\"accept4\",\"access\",\"adjtimex\",\"alarm\",\"bind\",\"brk\",\"cachestat\",\"capget\",\"capset\",\"chdir\",\"chmod\",\"chown\",\"chown32\",\"clock_adjtime\",\"clock_adjtime64\",\"clock_getres\",\"clock_getres_time64\",\"clock_gettime\",\"clock_gettime64\",\"clock_nanosleep\",\"clock_nanosleep_time64\",\"close\",\"close_range\",\"connect\",\"copy_file_range\",\"creat\",\"dup\",\"dup2\",\"dup3\",\"epoll_create\",\"epoll_create1\",\"epoll_ctl\",\"epoll_ctl_old\",\"epoll_pwait\",\"epoll_pwait2\",\"epoll_wait\",\"epoll_wait_old\",\"eventfd\",\"eventfd2\",\"execve\",\"execveat\",\"exit\",\"exit_group\",\"faccessat\",\"faccessat2\",\"fadvise64\",\"fadvise64_64\",\"fallocate\",\"fanotify_mark\",\"fchdir\",\"fchmod\",\"fchmodat\",\"fchmodat2\",\"fchown\",\"fchown32\",\"fchownat\",\"fcntl\",\"fcntl64\",\"fdatasync\",\"fgetxattr\",\"flistxattr\",\"flock\",\"fork\",\"fremovexattr\",\"fsetxattr\",\"fstat\",\"fstat64\",\"fstatat64\",\"fstatfs\",\"fstatfs64\",\"fsync\",\"ftruncate\",\"ftruncate64\",\"futex\",\"futex_requeue\",\"futex_time64\",\"futex_wait\",\"futex_waitv\",\"futex_wake\",\"futimesat\",\"getcpu\",\"getcwd\",\"getdents\",\"getdents64\",\"getegid\",\"getegid32\",\"geteuid\",\"geteuid32\",\"getgid\",\"getgid32\",\"getgroups\",\"getgroups32\",\"getitimer\",\"getpeername\",\"getpgid\",\"getpgrp\",\"getpid\",\"getppid\",\"getpriority\",\"getrandom\",\"getresgid\",\"getresgid32\",\"getresuid\",\"getresuid32\",\"getrlimit\",\"get_robust_list\",\"getrusage\",\"getsid\",\"getsockname\",\"getsockopt\",\"get_thread_area\",\"gettid\",\"gettimeofday\",\"getuid\",\"getuid32\",\"getxattr\",\"getxattrat\",\"inotify_add_watch\",\"inotify_init\",\"inotify_init1\",\"inotify_rm_watch\",\"io_cancel\",\"ioctl\",\"io_destroy\",\"io_getevents\",\"io_pgetevents\",\"io_pgetevents_time64\",\"ioprio_get\",\"ioprio_set\",\"io_setup\",\"io_submit\",\"ipc\",\"kill\",\"landlock_add_rule\",\"landlock_create_ruleset\",\"landlock_restrict_self\",\"lchown\",\"lchown32\",\"lgetxattr\",\"link\",\"linkat\",\"listen\",\"listmount\",\"listxattr\",\"listxattrat\",\"llistxattr\",\"_llseek\",\"lremovexattr\",\"lseek\",\"lsetxattr\",\"lstat\",\"lstat64\",\"madvise\",\"map_shadow_stack\",\"membarrier\",\"memfd_create\",\"memfd_secret\",\"mincore\",\"mkdir\",\"mkdirat\",\"mknod\",\"mknodat\",\"mlock\",\"mlock2\",\"mlockall\",\"mmap\",\"mmap2\",\"mprotect\",\"mq_getsetattr\",\"mq_notify\",\"mq_open\",\"mq_timedreceive\",\"mq_timedreceive_time64\",\"mq_timedsend\",\"mq_timedsend_time64\",\"mq_unlink\",\"mremap\",\"mseal\",\"msgctl\",\"msgget\",\"msgrcv\",\"msgsnd\",\"msync\",\"munlock\",\"munlockall\",\"munmap\",\"name_to_handle_at\",\"nanosleep\",\"newfstatat\",\"_newselect\",\"open\",\"openat\",\"openat2\",\"pause\",\"pidfd_open\",\"pidfd_send_signal\",\"pipe\",\"pipe2\",\"pkey_alloc\",\"pkey_free\",\"pkey_mprotect\",\"poll\",\"ppoll\",\"ppoll_time64\",\"prctl\",\"pread64\",\"preadv\",\"preadv2\",\"prlimit64\",\"process_mrelease\",\"pselect6\",\"pselect6_time64\",\"pwrite64\",\"pwritev\",\"pwritev2\",\"read\",\"readahead\",\"readlink\",\"readlinkat\",\"readv\",\"recv\",\"recvfrom\",\"recvmmsg\",\"recvmmsg_time64\",\"recvmsg\",\"remap_file_pages\",\"removexattr\",\"removexattrat\",\"rename\",\"renameat\",\"renameat2\",\"restart_syscall\",\"riscv_hwprobe\",\"rmdir\",\"rseq\",\"rt_sigaction\",\"rt_sigpending\",\"rt_sigprocmask\",\"rt_sigqueueinfo\",\"rt_sigreturn\",\"rt_sigsuspend\",\"rt_sigtimedwait\",\"rt_sigtimedwait_time64\",\"rt_tgsigqueueinfo\",\"sched_getaffinity\",\"sched_getattr\",\"sched_getparam\",\"sched_get_priority_max\",\"sched_get_priority_min\",\"sched_getscheduler\",\"sched_rr_get_interval\",\"sched_rr_get_interval_time64\",\"sched_setaffinity\",\"sched_setattr\",\"sched_setparam\",\"sched_setscheduler\",\"sched_yield\",\"seccomp\",\"select\",\"semctl\",\"semget\",\"semop\",\"semtimedop\",\"semtimedop_time64\",\"send\",\"sendfile\",\"sendfile64\",\"sendmmsg\",\"sendmsg\",\"sendto\",\"setfsgid\",\"setfsgid32\",\"setfsuid\",\"setfsuid32\",\"setgid\",\"setgid32\",\"setgroups\",\"setgroups32\",\"setitimer\",\"setpgid\",\"setpriority\",\"setregid\",\"setregid32\",\"setresgid\",\"setresgid32\",\"setresuid\",\"setresuid32\",\"setreuid\",\"setreuid32\",\"setrlimit\",\"set_robust_list\",\"setsid\",\"setsockopt\",\"set_thread_area\",\"set_tid_address\",\"setuid\",\"setuid32\",\"setxattr\",\"setxattrat\",\"shmat\",\"shmctl\",\"shmdt\",\"shmget\",\"shutdown\",\"sigaltstack\",\"signalfd\",\"signalfd4\",\"sigprocmask\",\"sigreturn\",\"socketcall\",\"socketpair\",\"splice\",\"stat\",\"stat64\",\"statfs\",\"statfs64\",\"statmount\",\"statx\",\"symlink\",\"symlinkat\",\"sync\",\"sync_file_range\",\"syncfs\",\"sysinfo\",\"tee\",\"tgkill\",\"time\",\"timer_create\",\"timer_delete\",\"timer_getoverrun\",\"timer_gettime\",\"timer_gettime64\",\"timer_settime\",\"timer_settime64\",\"timerfd_create\",\"timerfd_gettime\",\"timerfd_gettime64\",\"timerfd_settime\",\"timerfd_settime64\",\"times\",\"tkill\",\"truncate\",\"truncate64\",\"ugetrlimit\",\"umask\",\"uname\",\"unlink\",\"unlinkat\",\"uretprobe\",\"utime\",\"utimensat\",\"utimensat_time64\",\"utimes\",\"vfork\",\"vmsplice\",\"wait4\",\"waitid\",\"waitpid\",\"write\",\"writev\"],\"action\":\"SCMP_ACT_ALLOW\"},{\"names\":[\"process_vm_readv\",\"process_vm_writev\",\"ptrace\"],\"action\":\"SCMP_ACT_ALLOW\"},{\"names\":[\"socket\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":38,\"op\":\"SCMP_CMP_LT\"}]},{\"names\":[\"socket\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":39,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"socket\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":40,\"op\":\"SCMP_CMP_GT\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":0,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":8,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":131072,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":131080,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":4294967295,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"arch_prctl\"],\"action\":\"SCMP_ACT_ALLOW\"},{\"names\":[\"modify_ldt\"],\"action\":\"SCMP_ACT_ALLOW\"},{\"names\":[\"clone\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":2114060288,\"valueTwo\":0,\"op\":\"SCMP_CMP_MASKED_EQ\"}]},{\"names\":[\"clone3\"],\"action\":\"SCMP_ACT_ERRNO\",\"errnoRet\":38},{\"names\":[\"unshare\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":1342177280,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"unshare\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":268435456,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"clone\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":1040318481,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":6,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":10,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":14,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36864,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36898,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36899,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36902,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36903,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36906,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36907,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36910,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36911,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37922,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37923,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37926,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37927,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37930,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37931,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37934,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37935,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38946,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38947,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38950,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38951,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38954,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38955,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38958,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38959,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39970,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39971,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39974,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39975,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39978,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39979,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39982,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39983,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":53248,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":311296,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":573440,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134050,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134051,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134054,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134055,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134058,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134059,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134062,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134063,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135074,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135075,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135078,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135079,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135082,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135083,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135086,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135087,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136098,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136099,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136102,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136103,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136106,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136107,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136110,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136111,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137122,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137123,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137126,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137127,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137130,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137131,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137134,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137135,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":3236810752,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"umount2\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":1,\"value\":2,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"pivot_root\"],\"action\":\"SCMP_ACT_ALLOW\"}]}",
+        "systempaths=unconfined"
+      ],
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,size=512m",
+        "/run/bonni-module-images:rw,nosuid,nodev,exec,size=3g,uid=1000,gid=1000,mode=0700"
+      ],
+      "environment": {
+        "BONNI_UPDATE_DEPLOYMENT_PROFILE": "core-x-managed/v1",
+        "BONNI_POSTGRES_MAJOR": "${BONNI_POSTGRES_MAJOR:?Explicit PG16 or PG18 required}",
+        "COMPOSE_PROJECT_NAME": "bonni-core-x-managed",
+        "BONNI_RESTORE_HELPER_IMAGE": "${BONNI_RESTORE_HELPER_IMAGE:?Pinned signed helper required}",
+        "BONNI_DATABASE_HOST": "database",
+        "BONNI_DATABASE_NAME": "bonni_core",
+        "BONNI_DATABASE_USER": "bonni_bootstrap",
+        "BONNI_ADDON_DOCKER_PROFILE": "bonni-core-addons-v1",
+        "BONNI_SYSTEM_NAME": "${BONNI_SYSTEM_NAME:-Bonni}"
+      },
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1",
+        "org.bonni.update.admission": "source-gated"
+      },
+      "profiles": [
+        "maintenance"
+      ],
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "bonni",
+          "target": "/var/lib/bonni",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "modules",
+          "target": "/opt/bonni/core/modules",
+          "read_only": false
+        },
+        {
+          "type": "bind",
+          "source": "/opt/bonni-managed-core-x/app-install/package.zip",
+          "target": "/run/bonni-install-package.zip",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        }
+      ],
+      "networks": [
+        "production_database"
+      ],
+      "secrets": [
+        "database_password",
+        "master_key"
+      ]
+    },
+    "database-migrator": {
+      "image": "${BONNI_RESTORE_HELPER_IMAGE:?Pinned signed migration image required}",
+      "entrypoint": [
+        "node",
+        "/opt/bonni/core/apps/backend/scripts/deployment/core-x-container/managed-update-entrypoint.mjs"
+      ],
+      "command": [
+        "restore-helper",
+        "production-migrate",
+        "${BONNI_PRODUCTION_MIGRATION_JOB_ID:-invalid}"
+      ],
+      "pull_policy": "never",
+      "restart": "no",
+      "user": "0:0",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,size=512m",
+        "/run/bonni-module-images:rw,nosuid,nodev,exec,size=3g,uid=1000,gid=1000,mode=0700"
+      ],
+      "environment": {
+        "BONNI_UPDATE_DEPLOYMENT_PROFILE": "core-x-managed/v1",
+        "BONNI_POSTGRES_MAJOR": "${BONNI_POSTGRES_MAJOR:?Explicit PG16 or PG18 required}",
+        "COMPOSE_PROJECT_NAME": "bonni-core-x-managed",
+        "BONNI_RESTORE_HELPER_IMAGE": "${BONNI_RESTORE_HELPER_IMAGE:?Pinned signed helper required}"
+      },
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1",
+        "org.bonni.update.admission": "source-gated"
+      },
+      "profiles": [
+        "update"
+      ],
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "bonni",
+          "target": "/target-bonni",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "modules",
+          "target": "/target-modules",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "restore_private",
+          "target": "/var/lib/bonni-restore/private",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "restore_jobs",
+          "target": "/var/lib/bonni-restore/jobs",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "restore_request_inbox",
+          "target": "/var/lib/bonni-restore/requests",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "restore_launch_gate",
+          "target": "/run/bonni-restore",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "update_rollback_snapshots",
+          "target": "/var/lib/bonni-rollback-snapshots",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "update_rollback_results",
+          "target": "/var/lib/bonni-rollback-results",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "active_release",
+          "target": "/var/lib/bonni-active-release",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "update_request_secret",
+          "target": "/run/secrets/bonni-update",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "/opt/bonni-managed-core-x/trusted-update-keys",
+          "target": "/run/secrets/bonni-update-trusted-keys",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        },
+        {
+          "type": "volume",
+          "source": "update_runner_outbox",
+          "target": "/run/bonni-update/ipc",
+          "read_only": true
+        }
+      ],
+      "networks": [
+        "production_database"
+      ],
+      "cap_add": [
+        "DAC_OVERRIDE",
+        "CHOWN",
+        "FOWNER"
+      ],
+      "secrets": [
+        "master_key",
+        "database_password"
+      ]
+    },
+    "candidate-bootstrap": {
+      "image": "${CANDIDATE_SYSTEM_IMAGE:-${BONNI_CORE_IMAGE:?Signed Core image required}}",
+      "entrypoint": [
+        "node",
+        "/opt/bonni/core/apps/backend/scripts/runtime/core-x-candidate-cohort.mjs"
+      ],
+      "command": [
+        "bootstrap"
+      ],
+      "pull_policy": "never",
+      "restart": "no",
+      "user": "0:0",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,size=256m"
+      ],
+      "environment": {
+        "BONNI_UPDATE_DEPLOYMENT_PROFILE": "core-x-managed/v1",
+        "BONNI_POSTGRES_MAJOR": "${BONNI_POSTGRES_MAJOR:?Explicit PG16 or PG18 required}",
+        "COMPOSE_PROJECT_NAME": "bonni-core-x-managed",
+        "SYSTEM_SLOT_NAME": "candidate",
+        "SYSTEM_RUNTIME_SLOT": "candidate",
+        "SYSTEM_SLOT_ROLE": "candidate",
+        "SYSTEM_UPDATE_PROBE_MODE": "true",
+        "BONNI_UPDATE_BACKUP_ID": "${BONNI_UPDATE_BACKUP_ID:-invalid}",
+        "BONNI_RESTORE_HELPER_IMAGE": "${BONNI_RESTORE_HELPER_IMAGE:?Pinned signed helper required}",
+        "SYSTEM_VERSION": "${CANDIDATE_SYSTEM_VERSION:-${SYSTEM_VERSION:-0.1.24}}"
+      },
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1",
+        "org.bonni.update.admission": "source-gated"
+      },
+      "profiles": [
+        "update"
+      ],
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "bonni",
+          "target": "/source-bonni",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "modules",
+          "target": "/source-modules",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "candidate_run_system",
+          "target": "/candidate-bonni",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "candidate_storage",
+          "target": "/candidate-bonni/product/storage",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "candidate_modules",
+          "target": "/candidate-modules",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "candidate_logs",
+          "target": "/candidate-bonni/logs",
+          "read_only": false
+        }
+      ],
+      "networks": [
+        "candidate"
+      ],
+      "cap_add": [
+        "DAC_READ_SEARCH",
+        "CHOWN",
+        "FOWNER"
+      ],
+      "secrets": [
+        "master_key",
+        "candidate_database_password"
+      ]
+    },
+    "candidate-migrator": {
+      "image": "${CANDIDATE_SYSTEM_IMAGE:-${BONNI_CORE_IMAGE:?Signed Core image required}}",
+      "entrypoint": [
+        "node",
+        "/opt/bonni/core/apps/backend/scripts/runtime/core-x-candidate-cohort.mjs"
+      ],
+      "command": [
+        "migrate"
+      ],
+      "pull_policy": "never",
+      "restart": "no",
+      "user": "0:0",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,size=256m"
+      ],
+      "environment": {
+        "BONNI_UPDATE_DEPLOYMENT_PROFILE": "core-x-managed/v1",
+        "BONNI_POSTGRES_MAJOR": "${BONNI_POSTGRES_MAJOR:?Explicit PG16 or PG18 required}",
+        "COMPOSE_PROJECT_NAME": "bonni-core-x-managed",
+        "SYSTEM_SLOT_NAME": "candidate",
+        "SYSTEM_RUNTIME_SLOT": "candidate",
+        "SYSTEM_SLOT_ROLE": "candidate",
+        "SYSTEM_UPDATE_PROBE_MODE": "true",
+        "BONNI_UPDATE_BACKUP_ID": "${BONNI_UPDATE_BACKUP_ID:-invalid}",
+        "BONNI_RESTORE_HELPER_IMAGE": "${BONNI_RESTORE_HELPER_IMAGE:?Pinned signed helper required}",
+        "SYSTEM_VERSION": "${CANDIDATE_SYSTEM_VERSION:-${SYSTEM_VERSION:-0.1.24}}"
+      },
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1",
+        "org.bonni.update.admission": "source-gated"
+      },
+      "profiles": [
+        "update"
+      ],
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "bonni",
+          "target": "/source-bonni",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "modules",
+          "target": "/source-modules",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "candidate_run_system",
+          "target": "/candidate-bonni",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "candidate_storage",
+          "target": "/candidate-bonni/product/storage",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "candidate_modules",
+          "target": "/candidate-modules",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "candidate_logs",
+          "target": "/candidate-bonni/logs",
+          "read_only": false
+        }
+      ],
+      "networks": [
+        "candidate"
+      ],
+      "cap_add": [
+        "DAC_READ_SEARCH",
+        "CHOWN",
+        "FOWNER"
+      ],
+      "secrets": [
+        "master_key",
+        "candidate_database_password"
+      ]
+    },
+    "restore-helper": {
+      "image": "${BONNI_RESTORE_HELPER_IMAGE:?Pinned signed helper required}",
+      "entrypoint": [
+        "node",
+        "/opt/bonni/core/apps/backend/scripts/deployment/core-x-container/managed-update-entrypoint.mjs"
+      ],
+      "command": [
+        "restore-helper",
+        "inspect"
+      ],
+      "pull_policy": "never",
+      "restart": "no",
+      "user": "0:0",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,size=256m"
+      ],
+      "environment": {
+        "BONNI_UPDATE_DEPLOYMENT_PROFILE": "core-x-managed/v1",
+        "BONNI_POSTGRES_MAJOR": "${BONNI_POSTGRES_MAJOR:?Explicit PG16 or PG18 required}",
+        "COMPOSE_PROJECT_NAME": "bonni-core-x-managed",
+        "BONNI_RESTORE_HELPER_IMAGE": "${BONNI_RESTORE_HELPER_IMAGE:?Pinned signed helper required}",
+        "BONNI_UPDATE_REQUEST_SECRET_FILE": "/run/secrets/bonni-update/request.key",
+        "BONNI_UPDATE_TRUSTED_KEYS_DIR": "/run/secrets/bonni-update-trusted-keys"
+      },
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1",
+        "org.bonni.update.admission": "source-gated"
+      },
+      "profiles": [
+        "restore"
+      ],
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "bonni",
+          "target": "/target-bonni",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "modules",
+          "target": "/target-modules",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "restore_private",
+          "target": "/var/lib/bonni-restore/private",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "restore_jobs",
+          "target": "/var/lib/bonni-restore/jobs",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "restore_request_inbox",
+          "target": "/var/lib/bonni-restore/requests",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "restore_launch_gate",
+          "target": "/run/bonni-restore",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "update_rollback_snapshots",
+          "target": "/var/lib/bonni-rollback-snapshots",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "update_rollback_results",
+          "target": "/var/lib/bonni-rollback-results",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "active_release",
+          "target": "/var/lib/bonni-active-release",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "update_request_secret",
+          "target": "/run/secrets/bonni-update",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "/opt/bonni-managed-core-x/trusted-update-keys",
+          "target": "/run/secrets/bonni-update-trusted-keys",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        },
+        {
+          "type": "volume",
+          "source": "update_runner_outbox",
+          "target": "/run/bonni-update/ipc",
+          "read_only": true
+        }
+      ],
+      "cap_add": [
+        "DAC_OVERRIDE",
+        "CHOWN",
+        "FOWNER"
+      ],
+      "networks": [
+        "production_database"
+      ],
+      "secrets": [
+        "master_key",
+        "database_password"
+      ]
+    },
+    "restore-profile-init": {
+      "image": "${BONNI_RESTORE_HELPER_IMAGE:?Pinned signed helper required}",
+      "entrypoint": [
+        "node",
+        "/opt/bonni/core/apps/backend/scripts/deployment/core-x-container/managed-update-entrypoint.mjs"
+      ],
+      "command": [
+        "provision-profile"
+      ],
+      "pull_policy": "never",
+      "restart": "no",
+      "user": "0:0",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,size=256m"
+      ],
+      "environment": {
+        "BONNI_UPDATE_DEPLOYMENT_PROFILE": "core-x-managed/v1",
+        "BONNI_POSTGRES_MAJOR": "${BONNI_POSTGRES_MAJOR:?Explicit PG16 or PG18 required}",
+        "COMPOSE_PROJECT_NAME": "bonni-core-x-managed",
+        "BONNI_RESTORE_HELPER_IMAGE": "${BONNI_RESTORE_HELPER_IMAGE:?Pinned signed helper required}",
+        "BONNI_UPDATE_REQUEST_SECRET_FILE": "/run/secrets/bonni-update/request.key",
+        "BONNI_UPDATE_TRUSTED_KEYS_DIR": "/run/secrets/bonni-update-trusted-keys"
+      },
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1",
+        "org.bonni.update.admission": "source-gated"
+      },
+      "profiles": [
+        "maintenance"
+      ],
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "bonni",
+          "target": "/target-bonni",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "modules",
+          "target": "/target-modules",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "restore_private",
+          "target": "/var/lib/bonni-restore/private",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "restore_jobs",
+          "target": "/var/lib/bonni-restore/jobs",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "restore_request_inbox",
+          "target": "/var/lib/bonni-restore/requests",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "restore_launch_gate",
+          "target": "/run/bonni-restore",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "update_rollback_snapshots",
+          "target": "/var/lib/bonni-rollback-snapshots",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "update_rollback_results",
+          "target": "/var/lib/bonni-rollback-results",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "active_release",
+          "target": "/var/lib/bonni-active-release",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "update_request_secret",
+          "target": "/run/secrets/bonni-update",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "/opt/bonni-managed-core-x/trusted-update-keys",
+          "target": "/run/secrets/bonni-update-trusted-keys",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        },
+        {
+          "type": "volume",
+          "source": "update_runner_outbox",
+          "target": "/run/bonni-update/ipc",
+          "read_only": true
+        }
+      ],
+      "cap_add": [
+        "DAC_OVERRIDE",
+        "CHOWN",
+        "FOWNER"
+      ],
+      "networks": [
+        "production_database"
+      ],
+      "secrets": [
+        "master_key",
+        "database_password"
+      ]
+    },
+    "update-snapshot-create": {
+      "image": "${BONNI_RESTORE_HELPER_IMAGE:?Pinned signed helper required}",
+      "entrypoint": [
+        "node",
+        "/opt/bonni/core/apps/backend/scripts/deployment/core-x-container/managed-update-entrypoint.mjs"
+      ],
+      "command": [
+        "restore-helper",
+        "cutover-create",
+        "${BONNI_UPDATE_JOB_ID:-invalid}"
+      ],
+      "pull_policy": "never",
+      "restart": "no",
+      "user": "0:0",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,size=256m"
+      ],
+      "environment": {
+        "BONNI_UPDATE_DEPLOYMENT_PROFILE": "core-x-managed/v1",
+        "BONNI_POSTGRES_MAJOR": "${BONNI_POSTGRES_MAJOR:?Explicit PG16 or PG18 required}",
+        "COMPOSE_PROJECT_NAME": "bonni-core-x-managed",
+        "BONNI_RESTORE_HELPER_IMAGE": "${BONNI_RESTORE_HELPER_IMAGE:?Pinned signed helper required}",
+        "BONNI_UPDATE_REQUEST_SECRET_FILE": "/run/secrets/bonni-update/request.key",
+        "BONNI_UPDATE_TRUSTED_KEYS_DIR": "/run/secrets/bonni-update-trusted-keys"
+      },
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1",
+        "org.bonni.update.admission": "source-gated"
+      },
+      "profiles": [
+        "update"
+      ],
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "bonni",
+          "target": "/target-bonni",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "modules",
+          "target": "/target-modules",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "restore_private",
+          "target": "/var/lib/bonni-restore/private",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "restore_jobs",
+          "target": "/var/lib/bonni-restore/jobs",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "restore_request_inbox",
+          "target": "/var/lib/bonni-restore/requests",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "restore_launch_gate",
+          "target": "/run/bonni-restore",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "update_rollback_snapshots",
+          "target": "/var/lib/bonni-rollback-snapshots",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "update_rollback_results",
+          "target": "/var/lib/bonni-rollback-results",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "active_release",
+          "target": "/var/lib/bonni-active-release",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "update_request_secret",
+          "target": "/run/secrets/bonni-update",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "/opt/bonni-managed-core-x/trusted-update-keys",
+          "target": "/run/secrets/bonni-update-trusted-keys",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        },
+        {
+          "type": "volume",
+          "source": "update_runner_outbox",
+          "target": "/run/bonni-update/ipc",
+          "read_only": true
+        }
+      ],
+      "cap_add": [
+        "DAC_OVERRIDE",
+        "CHOWN",
+        "FOWNER"
+      ],
+      "networks": [
+        "production_database"
+      ],
+      "secrets": [
+        "master_key",
+        "database_password"
+      ]
+    },
+    "update-snapshot-restore": {
+      "image": "${BONNI_RESTORE_HELPER_IMAGE:?Pinned signed helper required}",
+      "entrypoint": [
+        "node",
+        "/opt/bonni/core/apps/backend/scripts/deployment/core-x-container/managed-update-entrypoint.mjs"
+      ],
+      "command": [
+        "restore-helper",
+        "cutover-restore",
+        "${BONNI_UPDATE_JOB_ID:-invalid}"
+      ],
+      "pull_policy": "never",
+      "restart": "no",
+      "user": "0:0",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,size=256m"
+      ],
+      "environment": {
+        "BONNI_UPDATE_DEPLOYMENT_PROFILE": "core-x-managed/v1",
+        "BONNI_POSTGRES_MAJOR": "${BONNI_POSTGRES_MAJOR:?Explicit PG16 or PG18 required}",
+        "COMPOSE_PROJECT_NAME": "bonni-core-x-managed",
+        "BONNI_RESTORE_HELPER_IMAGE": "${BONNI_RESTORE_HELPER_IMAGE:?Pinned signed helper required}",
+        "BONNI_UPDATE_REQUEST_SECRET_FILE": "/run/secrets/bonni-update/request.key",
+        "BONNI_UPDATE_TRUSTED_KEYS_DIR": "/run/secrets/bonni-update-trusted-keys"
+      },
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1",
+        "org.bonni.update.admission": "source-gated"
+      },
+      "profiles": [
+        "update"
+      ],
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "bonni",
+          "target": "/target-bonni",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "modules",
+          "target": "/target-modules",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "restore_private",
+          "target": "/var/lib/bonni-restore/private",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "restore_jobs",
+          "target": "/var/lib/bonni-restore/jobs",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "restore_request_inbox",
+          "target": "/var/lib/bonni-restore/requests",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "restore_launch_gate",
+          "target": "/run/bonni-restore",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "update_rollback_snapshots",
+          "target": "/var/lib/bonni-rollback-snapshots",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "update_rollback_results",
+          "target": "/var/lib/bonni-rollback-results",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "active_release",
+          "target": "/var/lib/bonni-active-release",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "update_request_secret",
+          "target": "/run/secrets/bonni-update",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "/opt/bonni-managed-core-x/trusted-update-keys",
+          "target": "/run/secrets/bonni-update-trusted-keys",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        },
+        {
+          "type": "volume",
+          "source": "update_runner_outbox",
+          "target": "/run/bonni-update/ipc",
+          "read_only": true
+        }
+      ],
+      "cap_add": [
+        "DAC_OVERRIDE",
+        "CHOWN",
+        "FOWNER"
+      ],
+      "networks": [
+        "production_database"
+      ],
+      "secrets": [
+        "master_key",
+        "database_password"
+      ]
+    },
+    "update-snapshot-cleanup": {
+      "image": "${BONNI_CORE_IMAGE:?Signed Core image required}",
+      "entrypoint": [
+        "node",
+        "/opt/bonni/core/apps/backend/scripts/deployment/core-x-container/managed-update-entrypoint.mjs"
+      ],
+      "command": [
+        "snapshot-cleanup"
+      ],
+      "pull_policy": "never",
+      "restart": "no",
+      "user": "0:0",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,size=256m"
+      ],
+      "environment": {
+        "BONNI_UPDATE_DEPLOYMENT_PROFILE": "core-x-managed/v1",
+        "BONNI_POSTGRES_MAJOR": "${BONNI_POSTGRES_MAJOR:?Explicit PG16 or PG18 required}",
+        "COMPOSE_PROJECT_NAME": "bonni-core-x-managed",
+        "BONNI_RESTORE_HELPER_IMAGE": "${BONNI_RESTORE_HELPER_IMAGE:?Pinned signed helper required}",
+        "BONNI_UPDATE_SNAPSHOT_ID": "${BONNI_UPDATE_SNAPSHOT_ID:-invalid}"
+      },
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1",
+        "org.bonni.update.admission": "source-gated"
+      },
+      "profiles": [
+        "update"
+      ],
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "update_rollback_snapshots",
+          "target": "/var/lib/bonni-rollback-snapshots",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "update_rollback_results",
+          "target": "/var/lib/bonni-rollback-results",
+          "read_only": false
+        }
+      ],
+      "network_mode": "none"
+    },
+    "update-runner": {
+      "image": "${BONNI_UPDATE_RUNNER_IMAGE:?Pinned managed runner required}",
+      "entrypoint": [
+        "node",
+        "/opt/bonni/core/apps/backend/scripts/deployment/core-x-container/managed-update-entrypoint.mjs"
+      ],
+      "command": [
+        "runner"
+      ],
+      "pull_policy": "never",
+      "restart": "no",
+      "user": "0:0",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,size=256m"
+      ],
+      "environment": {
+        "BONNI_UPDATE_DEPLOYMENT_PROFILE": "core-x-managed/v1",
+        "BONNI_POSTGRES_MAJOR": "${BONNI_POSTGRES_MAJOR:?Explicit PG16 or PG18 required}",
+        "COMPOSE_PROJECT_NAME": "bonni-core-x-managed",
+        "BONNI_HOST_PROJECT_ROOT": "/opt/bonni-managed-core-x",
+        "BONNI_RUNTIME_ENV_FILE": "/opt/bonni-managed-core-x/release.env",
+        "BONNI_STORAGE_ROOT": "/var/lib/bonni/product/storage",
+        "BONNI_UPDATE_RUNNER_STATE_ROOT": "/run/bonni-update/ipc",
+        "BONNI_UPDATE_RUNNER_PRIVATE_STATE_ROOT": "/var/lib/bonni-update-runner",
+        "BONNI_UPDATE_REQUEST_SECRET_FILE": "/run/secrets/bonni-update/request.key",
+        "BONNI_UPDATE_TRUSTED_KEYS_DIR": "/run/secrets/bonni-update-trusted-keys",
+        "BONNI_ACTIVE_RELEASE_ENV_FILE": "/var/lib/bonni-active-release/active-release.env",
+        "BONNI_UPDATE_ROLLBACK_SNAPSHOT_ROOT": "/var/lib/bonni-rollback-snapshots",
+        "BONNI_UPDATE_ROLLBACK_RESULT_ROOT": "/var/lib/bonni-rollback-results",
+        "BONNI_RESTORE_HELPER_IMAGE": "${BONNI_RESTORE_HELPER_IMAGE:?Pinned signed helper required}",
+        "BONNI_ACTIVE_IMAGE_TAG": "bonni-core-x-managed-system:active",
+        "BONNI_ROLLBACK_IMAGE_TAG": "bonni-core-x-managed-system:rollback",
+        "BONNI_EMERGENCY_IMAGE_TAG": "bonni-core-x-managed-system:emergency",
+        "BONNI_UPDATE_BOOT_RECOVERY": "false",
+        "SYSTEM_EMERGENCY_HOLD_DAYS": "14",
+        "BONNI_UPDATE_TRANSACTION_FENCE_FILE": "/var/lib/bonni-active-release/update-transaction-fence.json",
+        "BONNI_NETWORK_TRANSPORT_GATE_FILE": "/run/bonni-update/ipc/network-transport-gate.json"
+      },
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1",
+        "org.bonni.update.admission": "source-gated"
+      },
+      "profiles": [
+        "runtime"
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "/var/run/docker.sock",
+          "target": "/var/run/docker.sock",
+          "read_only": false,
+          "bind": {
+            "create_host_path": false
+          }
+        },
+        {
+          "type": "bind",
+          "source": "/opt/bonni-managed-core-x",
+          "target": "/opt/bonni-managed-core-x",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        },
+        {
+          "type": "bind",
+          "source": "/opt/bonni-managed-core-x/trusted-update-keys",
+          "target": "/run/secrets/bonni-update-trusted-keys",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        },
+        {
+          "type": "volume",
+          "source": "bonni",
+          "target": "/var/lib/bonni",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "update_runner_outbox",
+          "target": "/run/bonni-update/ipc",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "update_runner_inbox",
+          "target": "/run/bonni-update/ipc/requests",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "update_runner_private",
+          "target": "/var/lib/bonni-update-runner",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "active_release",
+          "target": "/var/lib/bonni-active-release",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "restore_jobs",
+          "target": "/var/lib/bonni-restore/jobs",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "restore_request_inbox",
+          "target": "/var/lib/bonni-restore/requests",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "restore_launch_gate",
+          "target": "/run/bonni-restore",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "update_rollback_snapshots",
+          "target": "/var/lib/bonni-rollback-snapshots",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "update_rollback_results",
+          "target": "/var/lib/bonni-rollback-results",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "update_request_secret",
+          "target": "/run/secrets/bonni-update",
+          "read_only": true
+        }
+      ],
+      "networks": [
+        "control"
+      ],
+      "cap_add": [
+        "DAC_READ_SEARCH"
+      ]
+    },
+    "runtime-proxy": {
+      "image": "${BONNI_RUNTIME_PROXY_IMAGE:?Pinned runtime proxy required}",
+      "command": [],
+      "pull_policy": "never",
+      "restart": "no",
+      "user": "0:0",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "tmpfs": [
+        "/etc/nginx/conf.d:rw,nosuid,nodev,size=1m,mode=0755",
+        "/var/cache/nginx:rw,nosuid,nodev,size=16m,mode=0755",
+        "/var/run:rw,nosuid,nodev,size=1m,mode=0755",
+        "/tmp:rw,nosuid,nodev,size=16m,mode=0700"
+      ],
+      "environment": {
+        "ACTIVE_BACKEND": "backend-active-http",
+        "ACTIVE_BACKEND_PORT": "8080",
+        "EMERGENCY_BACKEND": "backend-emergency-http",
+        "EMERGENCY_BACKEND_PORT": "8080"
+      },
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1",
+        "org.bonni.update.admission": "source-gated"
+      },
+      "profiles": [
+        "runtime"
+      ],
+      "volumes": [],
+      "networks": [
+        "production_frontend"
+      ],
+      "cap_add": [
+        "CHOWN",
+        "SETUID",
+        "SETGID"
+      ],
+      "ports": [
+        {
+          "target": 8080,
+          "published": "${BONNI_HTTP_PORT:-8080}",
+          "host_ip": "127.0.0.1",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "backend-active-http": {
+      "image": "${BONNI_HTTP_PROXY_IMAGE:?Pinned loopback proxy required}",
+      "entrypoint": [
+        "nginx",
+        "-g",
+        "daemon off;"
+      ],
+      "command": [],
+      "pull_policy": "never",
+      "restart": "no",
+      "user": "101:101",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,size=64m"
+      ],
+      "environment": {
+        "BONNI_UPDATE_DEPLOYMENT_PROFILE": "core-x-managed/v1",
+        "BONNI_POSTGRES_MAJOR": "${BONNI_POSTGRES_MAJOR:?Explicit PG16 or PG18 required}",
+        "COMPOSE_PROJECT_NAME": "bonni-core-x-managed",
+        "BONNI_RESTORE_HELPER_IMAGE": "${BONNI_RESTORE_HELPER_IMAGE:?Pinned signed helper required}"
+      },
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1",
+        "org.bonni.update.admission": "source-gated"
+      },
+      "profiles": [
+        "runtime"
+      ],
+      "volumes": [],
+      "network_mode": "service:backend-active",
+      "depends_on": {
+        "backend-active": {
+          "condition": "service_started",
+          "restart": true
+        }
+      }
+    },
+    "backend-emergency-http": {
+      "image": "${BONNI_HTTP_PROXY_IMAGE:?Pinned loopback proxy required}",
+      "entrypoint": [
+        "nginx",
+        "-g",
+        "daemon off;"
+      ],
+      "command": [],
+      "pull_policy": "never",
+      "restart": "no",
+      "user": "101:101",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,size=64m"
+      ],
+      "environment": {
+        "BONNI_UPDATE_DEPLOYMENT_PROFILE": "core-x-managed/v1",
+        "BONNI_POSTGRES_MAJOR": "${BONNI_POSTGRES_MAJOR:?Explicit PG16 or PG18 required}",
+        "COMPOSE_PROJECT_NAME": "bonni-core-x-managed",
+        "BONNI_RESTORE_HELPER_IMAGE": "${BONNI_RESTORE_HELPER_IMAGE:?Pinned signed helper required}"
+      },
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1",
+        "org.bonni.update.admission": "source-gated"
+      },
+      "profiles": [
+        "runtime"
+      ],
+      "volumes": [],
+      "network_mode": "service:backend-emergency",
+      "depends_on": {
+        "backend-emergency": {
+          "condition": "service_started",
+          "restart": true
+        }
+      }
+    },
+    "backend-active": {
+      "image": "${SYSTEM_IMAGE:-bonni-core-x-managed-system:active}",
+      "entrypoint": [
+        "node",
+        "/opt/bonni/core/apps/backend/scripts/deployment/core-x-container/managed-update-entrypoint.mjs"
+      ],
+      "command": [
+        "start"
+      ],
+      "pull_policy": "never",
+      "restart": "no",
+      "user": "1000:1000",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true",
+        "apparmor=bonni-core-addons-v1",
+        "seccomp={\"defaultAction\":\"SCMP_ACT_ERRNO\",\"defaultErrnoRet\":1,\"architectures\":[\"SCMP_ARCH_X86_64\"],\"syscalls\":[{\"names\":[\"accept\",\"accept4\",\"access\",\"adjtimex\",\"alarm\",\"bind\",\"brk\",\"cachestat\",\"capget\",\"capset\",\"chdir\",\"chmod\",\"chown\",\"chown32\",\"clock_adjtime\",\"clock_adjtime64\",\"clock_getres\",\"clock_getres_time64\",\"clock_gettime\",\"clock_gettime64\",\"clock_nanosleep\",\"clock_nanosleep_time64\",\"close\",\"close_range\",\"connect\",\"copy_file_range\",\"creat\",\"dup\",\"dup2\",\"dup3\",\"epoll_create\",\"epoll_create1\",\"epoll_ctl\",\"epoll_ctl_old\",\"epoll_pwait\",\"epoll_pwait2\",\"epoll_wait\",\"epoll_wait_old\",\"eventfd\",\"eventfd2\",\"execve\",\"execveat\",\"exit\",\"exit_group\",\"faccessat\",\"faccessat2\",\"fadvise64\",\"fadvise64_64\",\"fallocate\",\"fanotify_mark\",\"fchdir\",\"fchmod\",\"fchmodat\",\"fchmodat2\",\"fchown\",\"fchown32\",\"fchownat\",\"fcntl\",\"fcntl64\",\"fdatasync\",\"fgetxattr\",\"flistxattr\",\"flock\",\"fork\",\"fremovexattr\",\"fsetxattr\",\"fstat\",\"fstat64\",\"fstatat64\",\"fstatfs\",\"fstatfs64\",\"fsync\",\"ftruncate\",\"ftruncate64\",\"futex\",\"futex_requeue\",\"futex_time64\",\"futex_wait\",\"futex_waitv\",\"futex_wake\",\"futimesat\",\"getcpu\",\"getcwd\",\"getdents\",\"getdents64\",\"getegid\",\"getegid32\",\"geteuid\",\"geteuid32\",\"getgid\",\"getgid32\",\"getgroups\",\"getgroups32\",\"getitimer\",\"getpeername\",\"getpgid\",\"getpgrp\",\"getpid\",\"getppid\",\"getpriority\",\"getrandom\",\"getresgid\",\"getresgid32\",\"getresuid\",\"getresuid32\",\"getrlimit\",\"get_robust_list\",\"getrusage\",\"getsid\",\"getsockname\",\"getsockopt\",\"get_thread_area\",\"gettid\",\"gettimeofday\",\"getuid\",\"getuid32\",\"getxattr\",\"getxattrat\",\"inotify_add_watch\",\"inotify_init\",\"inotify_init1\",\"inotify_rm_watch\",\"io_cancel\",\"ioctl\",\"io_destroy\",\"io_getevents\",\"io_pgetevents\",\"io_pgetevents_time64\",\"ioprio_get\",\"ioprio_set\",\"io_setup\",\"io_submit\",\"ipc\",\"kill\",\"landlock_add_rule\",\"landlock_create_ruleset\",\"landlock_restrict_self\",\"lchown\",\"lchown32\",\"lgetxattr\",\"link\",\"linkat\",\"listen\",\"listmount\",\"listxattr\",\"listxattrat\",\"llistxattr\",\"_llseek\",\"lremovexattr\",\"lseek\",\"lsetxattr\",\"lstat\",\"lstat64\",\"madvise\",\"map_shadow_stack\",\"membarrier\",\"memfd_create\",\"memfd_secret\",\"mincore\",\"mkdir\",\"mkdirat\",\"mknod\",\"mknodat\",\"mlock\",\"mlock2\",\"mlockall\",\"mmap\",\"mmap2\",\"mprotect\",\"mq_getsetattr\",\"mq_notify\",\"mq_open\",\"mq_timedreceive\",\"mq_timedreceive_time64\",\"mq_timedsend\",\"mq_timedsend_time64\",\"mq_unlink\",\"mremap\",\"mseal\",\"msgctl\",\"msgget\",\"msgrcv\",\"msgsnd\",\"msync\",\"munlock\",\"munlockall\",\"munmap\",\"name_to_handle_at\",\"nanosleep\",\"newfstatat\",\"_newselect\",\"open\",\"openat\",\"openat2\",\"pause\",\"pidfd_open\",\"pidfd_send_signal\",\"pipe\",\"pipe2\",\"pkey_alloc\",\"pkey_free\",\"pkey_mprotect\",\"poll\",\"ppoll\",\"ppoll_time64\",\"prctl\",\"pread64\",\"preadv\",\"preadv2\",\"prlimit64\",\"process_mrelease\",\"pselect6\",\"pselect6_time64\",\"pwrite64\",\"pwritev\",\"pwritev2\",\"read\",\"readahead\",\"readlink\",\"readlinkat\",\"readv\",\"recv\",\"recvfrom\",\"recvmmsg\",\"recvmmsg_time64\",\"recvmsg\",\"remap_file_pages\",\"removexattr\",\"removexattrat\",\"rename\",\"renameat\",\"renameat2\",\"restart_syscall\",\"riscv_hwprobe\",\"rmdir\",\"rseq\",\"rt_sigaction\",\"rt_sigpending\",\"rt_sigprocmask\",\"rt_sigqueueinfo\",\"rt_sigreturn\",\"rt_sigsuspend\",\"rt_sigtimedwait\",\"rt_sigtimedwait_time64\",\"rt_tgsigqueueinfo\",\"sched_getaffinity\",\"sched_getattr\",\"sched_getparam\",\"sched_get_priority_max\",\"sched_get_priority_min\",\"sched_getscheduler\",\"sched_rr_get_interval\",\"sched_rr_get_interval_time64\",\"sched_setaffinity\",\"sched_setattr\",\"sched_setparam\",\"sched_setscheduler\",\"sched_yield\",\"seccomp\",\"select\",\"semctl\",\"semget\",\"semop\",\"semtimedop\",\"semtimedop_time64\",\"send\",\"sendfile\",\"sendfile64\",\"sendmmsg\",\"sendmsg\",\"sendto\",\"setfsgid\",\"setfsgid32\",\"setfsuid\",\"setfsuid32\",\"setgid\",\"setgid32\",\"setgroups\",\"setgroups32\",\"setitimer\",\"setpgid\",\"setpriority\",\"setregid\",\"setregid32\",\"setresgid\",\"setresgid32\",\"setresuid\",\"setresuid32\",\"setreuid\",\"setreuid32\",\"setrlimit\",\"set_robust_list\",\"setsid\",\"setsockopt\",\"set_thread_area\",\"set_tid_address\",\"setuid\",\"setuid32\",\"setxattr\",\"setxattrat\",\"shmat\",\"shmctl\",\"shmdt\",\"shmget\",\"shutdown\",\"sigaltstack\",\"signalfd\",\"signalfd4\",\"sigprocmask\",\"sigreturn\",\"socketcall\",\"socketpair\",\"splice\",\"stat\",\"stat64\",\"statfs\",\"statfs64\",\"statmount\",\"statx\",\"symlink\",\"symlinkat\",\"sync\",\"sync_file_range\",\"syncfs\",\"sysinfo\",\"tee\",\"tgkill\",\"time\",\"timer_create\",\"timer_delete\",\"timer_getoverrun\",\"timer_gettime\",\"timer_gettime64\",\"timer_settime\",\"timer_settime64\",\"timerfd_create\",\"timerfd_gettime\",\"timerfd_gettime64\",\"timerfd_settime\",\"timerfd_settime64\",\"times\",\"tkill\",\"truncate\",\"truncate64\",\"ugetrlimit\",\"umask\",\"uname\",\"unlink\",\"unlinkat\",\"uretprobe\",\"utime\",\"utimensat\",\"utimensat_time64\",\"utimes\",\"vfork\",\"vmsplice\",\"wait4\",\"waitid\",\"waitpid\",\"write\",\"writev\"],\"action\":\"SCMP_ACT_ALLOW\"},{\"names\":[\"process_vm_readv\",\"process_vm_writev\",\"ptrace\"],\"action\":\"SCMP_ACT_ALLOW\"},{\"names\":[\"socket\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":38,\"op\":\"SCMP_CMP_LT\"}]},{\"names\":[\"socket\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":39,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"socket\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":40,\"op\":\"SCMP_CMP_GT\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":0,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":8,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":131072,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":131080,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":4294967295,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"arch_prctl\"],\"action\":\"SCMP_ACT_ALLOW\"},{\"names\":[\"modify_ldt\"],\"action\":\"SCMP_ACT_ALLOW\"},{\"names\":[\"clone\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":2114060288,\"valueTwo\":0,\"op\":\"SCMP_CMP_MASKED_EQ\"}]},{\"names\":[\"clone3\"],\"action\":\"SCMP_ACT_ERRNO\",\"errnoRet\":38},{\"names\":[\"unshare\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":1342177280,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"unshare\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":268435456,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"clone\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":1040318481,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":6,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":10,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":14,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36864,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36898,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36899,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36902,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36903,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36906,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36907,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36910,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36911,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37922,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37923,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37926,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37927,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37930,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37931,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37934,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37935,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38946,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38947,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38950,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38951,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38954,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38955,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38958,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38959,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39970,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39971,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39974,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39975,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39978,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39979,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39982,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39983,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":53248,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":311296,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":573440,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134050,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134051,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134054,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134055,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134058,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134059,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134062,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134063,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135074,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135075,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135078,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135079,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135082,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135083,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135086,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135087,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136098,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136099,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136102,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136103,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136106,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136107,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136110,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136111,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137122,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137123,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137126,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137127,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137130,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137131,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137134,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137135,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":3236810752,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"umount2\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":1,\"value\":2,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"pivot_root\"],\"action\":\"SCMP_ACT_ALLOW\"}]}",
+        "systempaths=unconfined"
+      ],
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,size=512m",
+        "/run/bonni-module-images:rw,nosuid,nodev,exec,size=3g,uid=1000,gid=1000,mode=0700"
+      ],
+      "environment": {
+        "BONNI_UPDATE_DEPLOYMENT_PROFILE": "core-x-managed/v1",
+        "BONNI_POSTGRES_MAJOR": "${BONNI_POSTGRES_MAJOR:?Explicit PG16 or PG18 required}",
+        "COMPOSE_PROJECT_NAME": "bonni-core-x-managed",
+        "SYSTEM_SLOT_ROLE": "active",
+        "SYSTEM_SLOT_NAME": "active",
+        "SYSTEM_RUNTIME_SLOT": "active",
+        "SYSTEM_UPDATE_PROBE_MODE": "false",
+        "BONNI_RESTORE_HELPER_IMAGE": "${BONNI_RESTORE_HELPER_IMAGE:?Pinned signed helper required}",
+        "BONNI_ADDON_DOCKER_PROFILE": "bonni-core-addons-v1",
+        "SYSTEM_VERSION": "${SYSTEM_VERSION:-0.1.24}",
+        "PUBLIC_BASE_URL": "${BONNI_PUBLIC_BASE_URL:-}",
+        "DATABASE_URL": "postgresql://bonni_no_fallback@database:5432/bonni_core?schema=core",
+        "BONNI_UPDATE_TRUSTED_KEYS_DIR": "/run/secrets/bonni-update-trusted-keys",
+        "BONNI_UPDATE_STATE_ROOT": "/var/lib/bonni/product/storage/system/update-center",
+        "BONNI_UPDATE_LOCAL_ROOT": "/var/lib/bonni/product/storage/system/update-center/offline",
+        "BONNI_UPDATE_MANIFEST_FILE": "/var/lib/bonni/product/storage/system/update-center/offline/manifest.json"
+      },
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1",
+        "org.bonni.update.admission": "source-gated"
+      },
+      "profiles": [
+        "runtime"
+      ],
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "bonni",
+          "target": "/var/lib/bonni",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "modules",
+          "target": "/opt/bonni/core/modules",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "update_runner_outbox",
+          "target": "/run/bonni-update/ipc",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "restore_launch_gate",
+          "target": "/run/bonni-restore",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "update_runner_inbox",
+          "target": "/run/bonni-update/ipc/requests",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "restore_request_inbox",
+          "target": "/run/bonni-restore/requests",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "update_request_secret",
+          "target": "/run/secrets/bonni-update",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "/opt/bonni-managed-core-x/trusted-update-keys",
+          "target": "/run/secrets/bonni-update-trusted-keys",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        }
+      ],
+      "networks": {
+        "production_frontend": {
+          "aliases": [
+            "backend-active-http"
+          ]
+        },
+        "production_database": {}
+      },
+      "secrets": [
+        "master_key"
+      ],
+      "init": true,
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "node",
+          "/opt/bonni/core/deploy/core-x/update/health.mjs"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 12,
+        "start_period": "90s"
+      }
+    },
+    "backend-emergency": {
+      "image": "bonni-core-x-managed-system:emergency",
+      "entrypoint": [
+        "node",
+        "/opt/bonni/core/apps/backend/scripts/deployment/core-x-container/managed-update-entrypoint.mjs"
+      ],
+      "command": [
+        "start"
+      ],
+      "pull_policy": "never",
+      "restart": "no",
+      "user": "1000:1000",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true",
+        "apparmor=bonni-core-addons-v1",
+        "seccomp={\"defaultAction\":\"SCMP_ACT_ERRNO\",\"defaultErrnoRet\":1,\"architectures\":[\"SCMP_ARCH_X86_64\"],\"syscalls\":[{\"names\":[\"accept\",\"accept4\",\"access\",\"adjtimex\",\"alarm\",\"bind\",\"brk\",\"cachestat\",\"capget\",\"capset\",\"chdir\",\"chmod\",\"chown\",\"chown32\",\"clock_adjtime\",\"clock_adjtime64\",\"clock_getres\",\"clock_getres_time64\",\"clock_gettime\",\"clock_gettime64\",\"clock_nanosleep\",\"clock_nanosleep_time64\",\"close\",\"close_range\",\"connect\",\"copy_file_range\",\"creat\",\"dup\",\"dup2\",\"dup3\",\"epoll_create\",\"epoll_create1\",\"epoll_ctl\",\"epoll_ctl_old\",\"epoll_pwait\",\"epoll_pwait2\",\"epoll_wait\",\"epoll_wait_old\",\"eventfd\",\"eventfd2\",\"execve\",\"execveat\",\"exit\",\"exit_group\",\"faccessat\",\"faccessat2\",\"fadvise64\",\"fadvise64_64\",\"fallocate\",\"fanotify_mark\",\"fchdir\",\"fchmod\",\"fchmodat\",\"fchmodat2\",\"fchown\",\"fchown32\",\"fchownat\",\"fcntl\",\"fcntl64\",\"fdatasync\",\"fgetxattr\",\"flistxattr\",\"flock\",\"fork\",\"fremovexattr\",\"fsetxattr\",\"fstat\",\"fstat64\",\"fstatat64\",\"fstatfs\",\"fstatfs64\",\"fsync\",\"ftruncate\",\"ftruncate64\",\"futex\",\"futex_requeue\",\"futex_time64\",\"futex_wait\",\"futex_waitv\",\"futex_wake\",\"futimesat\",\"getcpu\",\"getcwd\",\"getdents\",\"getdents64\",\"getegid\",\"getegid32\",\"geteuid\",\"geteuid32\",\"getgid\",\"getgid32\",\"getgroups\",\"getgroups32\",\"getitimer\",\"getpeername\",\"getpgid\",\"getpgrp\",\"getpid\",\"getppid\",\"getpriority\",\"getrandom\",\"getresgid\",\"getresgid32\",\"getresuid\",\"getresuid32\",\"getrlimit\",\"get_robust_list\",\"getrusage\",\"getsid\",\"getsockname\",\"getsockopt\",\"get_thread_area\",\"gettid\",\"gettimeofday\",\"getuid\",\"getuid32\",\"getxattr\",\"getxattrat\",\"inotify_add_watch\",\"inotify_init\",\"inotify_init1\",\"inotify_rm_watch\",\"io_cancel\",\"ioctl\",\"io_destroy\",\"io_getevents\",\"io_pgetevents\",\"io_pgetevents_time64\",\"ioprio_get\",\"ioprio_set\",\"io_setup\",\"io_submit\",\"ipc\",\"kill\",\"landlock_add_rule\",\"landlock_create_ruleset\",\"landlock_restrict_self\",\"lchown\",\"lchown32\",\"lgetxattr\",\"link\",\"linkat\",\"listen\",\"listmount\",\"listxattr\",\"listxattrat\",\"llistxattr\",\"_llseek\",\"lremovexattr\",\"lseek\",\"lsetxattr\",\"lstat\",\"lstat64\",\"madvise\",\"map_shadow_stack\",\"membarrier\",\"memfd_create\",\"memfd_secret\",\"mincore\",\"mkdir\",\"mkdirat\",\"mknod\",\"mknodat\",\"mlock\",\"mlock2\",\"mlockall\",\"mmap\",\"mmap2\",\"mprotect\",\"mq_getsetattr\",\"mq_notify\",\"mq_open\",\"mq_timedreceive\",\"mq_timedreceive_time64\",\"mq_timedsend\",\"mq_timedsend_time64\",\"mq_unlink\",\"mremap\",\"mseal\",\"msgctl\",\"msgget\",\"msgrcv\",\"msgsnd\",\"msync\",\"munlock\",\"munlockall\",\"munmap\",\"name_to_handle_at\",\"nanosleep\",\"newfstatat\",\"_newselect\",\"open\",\"openat\",\"openat2\",\"pause\",\"pidfd_open\",\"pidfd_send_signal\",\"pipe\",\"pipe2\",\"pkey_alloc\",\"pkey_free\",\"pkey_mprotect\",\"poll\",\"ppoll\",\"ppoll_time64\",\"prctl\",\"pread64\",\"preadv\",\"preadv2\",\"prlimit64\",\"process_mrelease\",\"pselect6\",\"pselect6_time64\",\"pwrite64\",\"pwritev\",\"pwritev2\",\"read\",\"readahead\",\"readlink\",\"readlinkat\",\"readv\",\"recv\",\"recvfrom\",\"recvmmsg\",\"recvmmsg_time64\",\"recvmsg\",\"remap_file_pages\",\"removexattr\",\"removexattrat\",\"rename\",\"renameat\",\"renameat2\",\"restart_syscall\",\"riscv_hwprobe\",\"rmdir\",\"rseq\",\"rt_sigaction\",\"rt_sigpending\",\"rt_sigprocmask\",\"rt_sigqueueinfo\",\"rt_sigreturn\",\"rt_sigsuspend\",\"rt_sigtimedwait\",\"rt_sigtimedwait_time64\",\"rt_tgsigqueueinfo\",\"sched_getaffinity\",\"sched_getattr\",\"sched_getparam\",\"sched_get_priority_max\",\"sched_get_priority_min\",\"sched_getscheduler\",\"sched_rr_get_interval\",\"sched_rr_get_interval_time64\",\"sched_setaffinity\",\"sched_setattr\",\"sched_setparam\",\"sched_setscheduler\",\"sched_yield\",\"seccomp\",\"select\",\"semctl\",\"semget\",\"semop\",\"semtimedop\",\"semtimedop_time64\",\"send\",\"sendfile\",\"sendfile64\",\"sendmmsg\",\"sendmsg\",\"sendto\",\"setfsgid\",\"setfsgid32\",\"setfsuid\",\"setfsuid32\",\"setgid\",\"setgid32\",\"setgroups\",\"setgroups32\",\"setitimer\",\"setpgid\",\"setpriority\",\"setregid\",\"setregid32\",\"setresgid\",\"setresgid32\",\"setresuid\",\"setresuid32\",\"setreuid\",\"setreuid32\",\"setrlimit\",\"set_robust_list\",\"setsid\",\"setsockopt\",\"set_thread_area\",\"set_tid_address\",\"setuid\",\"setuid32\",\"setxattr\",\"setxattrat\",\"shmat\",\"shmctl\",\"shmdt\",\"shmget\",\"shutdown\",\"sigaltstack\",\"signalfd\",\"signalfd4\",\"sigprocmask\",\"sigreturn\",\"socketcall\",\"socketpair\",\"splice\",\"stat\",\"stat64\",\"statfs\",\"statfs64\",\"statmount\",\"statx\",\"symlink\",\"symlinkat\",\"sync\",\"sync_file_range\",\"syncfs\",\"sysinfo\",\"tee\",\"tgkill\",\"time\",\"timer_create\",\"timer_delete\",\"timer_getoverrun\",\"timer_gettime\",\"timer_gettime64\",\"timer_settime\",\"timer_settime64\",\"timerfd_create\",\"timerfd_gettime\",\"timerfd_gettime64\",\"timerfd_settime\",\"timerfd_settime64\",\"times\",\"tkill\",\"truncate\",\"truncate64\",\"ugetrlimit\",\"umask\",\"uname\",\"unlink\",\"unlinkat\",\"uretprobe\",\"utime\",\"utimensat\",\"utimensat_time64\",\"utimes\",\"vfork\",\"vmsplice\",\"wait4\",\"waitid\",\"waitpid\",\"write\",\"writev\"],\"action\":\"SCMP_ACT_ALLOW\"},{\"names\":[\"process_vm_readv\",\"process_vm_writev\",\"ptrace\"],\"action\":\"SCMP_ACT_ALLOW\"},{\"names\":[\"socket\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":38,\"op\":\"SCMP_CMP_LT\"}]},{\"names\":[\"socket\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":39,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"socket\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":40,\"op\":\"SCMP_CMP_GT\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":0,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":8,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":131072,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":131080,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":4294967295,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"arch_prctl\"],\"action\":\"SCMP_ACT_ALLOW\"},{\"names\":[\"modify_ldt\"],\"action\":\"SCMP_ACT_ALLOW\"},{\"names\":[\"clone\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":2114060288,\"valueTwo\":0,\"op\":\"SCMP_CMP_MASKED_EQ\"}]},{\"names\":[\"clone3\"],\"action\":\"SCMP_ACT_ERRNO\",\"errnoRet\":38},{\"names\":[\"unshare\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":1342177280,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"unshare\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":268435456,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"clone\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":1040318481,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":6,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":10,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":14,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36864,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36898,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36899,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36902,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36903,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36906,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36907,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36910,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36911,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37922,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37923,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37926,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37927,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37930,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37931,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37934,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37935,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38946,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38947,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38950,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38951,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38954,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38955,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38958,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38959,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39970,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39971,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39974,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39975,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39978,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39979,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39982,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39983,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":53248,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":311296,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":573440,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134050,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134051,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134054,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134055,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134058,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134059,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134062,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134063,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135074,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135075,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135078,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135079,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135082,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135083,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135086,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135087,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136098,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136099,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136102,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136103,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136106,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136107,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136110,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136111,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137122,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137123,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137126,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137127,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137130,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137131,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137134,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137135,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":3236810752,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"umount2\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":1,\"value\":2,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"pivot_root\"],\"action\":\"SCMP_ACT_ALLOW\"}]}",
+        "systempaths=unconfined"
+      ],
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,size=512m",
+        "/run/bonni-module-images:rw,nosuid,nodev,exec,size=3g,uid=1000,gid=1000,mode=0700",
+        "/var/lib/bonni:rw,nosuid,nodev,size=256m,uid=1000,gid=1000,mode=0700"
+      ],
+      "environment": {
+        "BONNI_UPDATE_DEPLOYMENT_PROFILE": "core-x-managed/v1",
+        "BONNI_POSTGRES_MAJOR": "${BONNI_POSTGRES_MAJOR:?Explicit PG16 or PG18 required}",
+        "COMPOSE_PROJECT_NAME": "bonni-core-x-managed",
+        "SYSTEM_SLOT_ROLE": "emergency",
+        "SYSTEM_SLOT_NAME": "emergency",
+        "SYSTEM_RUNTIME_SLOT": "emergency",
+        "SYSTEM_UPDATE_PROBE_MODE": "false",
+        "SYSTEM_RUNTIME_SOURCE": "json",
+        "TIMECAPSULE_EMERGENCY_MODE": "true",
+        "BONNI_RESTORE_HELPER_IMAGE": "${BONNI_RESTORE_HELPER_IMAGE:?Pinned signed helper required}",
+        "BONNI_ADDON_DOCKER_PROFILE": "bonni-core-addons-v1",
+        "SYSTEM_VERSION": "${SYSTEM_VERSION:-0.1.24}",
+        "PUBLIC_BASE_URL": "${BONNI_PUBLIC_BASE_URL:-}",
+        "DATABASE_URL": "postgresql://bonni_no_fallback@database:5432/bonni_core?schema=core",
+        "BONNI_STORAGE_ROOT": "/source-bonni/product/storage",
+        "RUNCONTAINER_ROOT": "/source-bonni/runtime/system",
+        "BONNI_UPDATE_REQUEST_SECRET_FILE": ""
+      },
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1",
+        "org.bonni.update.admission": "source-gated"
+      },
+      "profiles": [
+        "runtime"
+      ],
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "bonni",
+          "target": "/source-bonni",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "modules",
+          "target": "/opt/bonni/core/modules",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "update_runner_outbox",
+          "target": "/run/bonni-update/ipc",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "restore_launch_gate",
+          "target": "/run/bonni-restore",
+          "read_only": true
+        }
+      ],
+      "networks": {
+        "production_frontend": {
+          "aliases": [
+            "backend-emergency-http"
+          ]
+        },
+        "production_database": {}
+      },
+      "secrets": [
+        "master_key"
+      ],
+      "init": true,
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "node",
+          "/opt/bonni/core/deploy/core-x/update/health.mjs"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 12,
+        "start_period": "90s"
+      }
+    },
+    "backend-candidate": {
+      "image": "${CANDIDATE_SYSTEM_IMAGE:-${BONNI_CORE_IMAGE:?Signed Core image required}}",
+      "entrypoint": [
+        "node",
+        "/opt/bonni/core/apps/backend/scripts/deployment/core-x-container/managed-update-entrypoint.mjs"
+      ],
+      "command": [
+        "start"
+      ],
+      "pull_policy": "never",
+      "restart": "no",
+      "user": "1000:1000",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true",
+        "apparmor=bonni-core-addons-v1",
+        "seccomp={\"defaultAction\":\"SCMP_ACT_ERRNO\",\"defaultErrnoRet\":1,\"architectures\":[\"SCMP_ARCH_X86_64\"],\"syscalls\":[{\"names\":[\"accept\",\"accept4\",\"access\",\"adjtimex\",\"alarm\",\"bind\",\"brk\",\"cachestat\",\"capget\",\"capset\",\"chdir\",\"chmod\",\"chown\",\"chown32\",\"clock_adjtime\",\"clock_adjtime64\",\"clock_getres\",\"clock_getres_time64\",\"clock_gettime\",\"clock_gettime64\",\"clock_nanosleep\",\"clock_nanosleep_time64\",\"close\",\"close_range\",\"connect\",\"copy_file_range\",\"creat\",\"dup\",\"dup2\",\"dup3\",\"epoll_create\",\"epoll_create1\",\"epoll_ctl\",\"epoll_ctl_old\",\"epoll_pwait\",\"epoll_pwait2\",\"epoll_wait\",\"epoll_wait_old\",\"eventfd\",\"eventfd2\",\"execve\",\"execveat\",\"exit\",\"exit_group\",\"faccessat\",\"faccessat2\",\"fadvise64\",\"fadvise64_64\",\"fallocate\",\"fanotify_mark\",\"fchdir\",\"fchmod\",\"fchmodat\",\"fchmodat2\",\"fchown\",\"fchown32\",\"fchownat\",\"fcntl\",\"fcntl64\",\"fdatasync\",\"fgetxattr\",\"flistxattr\",\"flock\",\"fork\",\"fremovexattr\",\"fsetxattr\",\"fstat\",\"fstat64\",\"fstatat64\",\"fstatfs\",\"fstatfs64\",\"fsync\",\"ftruncate\",\"ftruncate64\",\"futex\",\"futex_requeue\",\"futex_time64\",\"futex_wait\",\"futex_waitv\",\"futex_wake\",\"futimesat\",\"getcpu\",\"getcwd\",\"getdents\",\"getdents64\",\"getegid\",\"getegid32\",\"geteuid\",\"geteuid32\",\"getgid\",\"getgid32\",\"getgroups\",\"getgroups32\",\"getitimer\",\"getpeername\",\"getpgid\",\"getpgrp\",\"getpid\",\"getppid\",\"getpriority\",\"getrandom\",\"getresgid\",\"getresgid32\",\"getresuid\",\"getresuid32\",\"getrlimit\",\"get_robust_list\",\"getrusage\",\"getsid\",\"getsockname\",\"getsockopt\",\"get_thread_area\",\"gettid\",\"gettimeofday\",\"getuid\",\"getuid32\",\"getxattr\",\"getxattrat\",\"inotify_add_watch\",\"inotify_init\",\"inotify_init1\",\"inotify_rm_watch\",\"io_cancel\",\"ioctl\",\"io_destroy\",\"io_getevents\",\"io_pgetevents\",\"io_pgetevents_time64\",\"ioprio_get\",\"ioprio_set\",\"io_setup\",\"io_submit\",\"ipc\",\"kill\",\"landlock_add_rule\",\"landlock_create_ruleset\",\"landlock_restrict_self\",\"lchown\",\"lchown32\",\"lgetxattr\",\"link\",\"linkat\",\"listen\",\"listmount\",\"listxattr\",\"listxattrat\",\"llistxattr\",\"_llseek\",\"lremovexattr\",\"lseek\",\"lsetxattr\",\"lstat\",\"lstat64\",\"madvise\",\"map_shadow_stack\",\"membarrier\",\"memfd_create\",\"memfd_secret\",\"mincore\",\"mkdir\",\"mkdirat\",\"mknod\",\"mknodat\",\"mlock\",\"mlock2\",\"mlockall\",\"mmap\",\"mmap2\",\"mprotect\",\"mq_getsetattr\",\"mq_notify\",\"mq_open\",\"mq_timedreceive\",\"mq_timedreceive_time64\",\"mq_timedsend\",\"mq_timedsend_time64\",\"mq_unlink\",\"mremap\",\"mseal\",\"msgctl\",\"msgget\",\"msgrcv\",\"msgsnd\",\"msync\",\"munlock\",\"munlockall\",\"munmap\",\"name_to_handle_at\",\"nanosleep\",\"newfstatat\",\"_newselect\",\"open\",\"openat\",\"openat2\",\"pause\",\"pidfd_open\",\"pidfd_send_signal\",\"pipe\",\"pipe2\",\"pkey_alloc\",\"pkey_free\",\"pkey_mprotect\",\"poll\",\"ppoll\",\"ppoll_time64\",\"prctl\",\"pread64\",\"preadv\",\"preadv2\",\"prlimit64\",\"process_mrelease\",\"pselect6\",\"pselect6_time64\",\"pwrite64\",\"pwritev\",\"pwritev2\",\"read\",\"readahead\",\"readlink\",\"readlinkat\",\"readv\",\"recv\",\"recvfrom\",\"recvmmsg\",\"recvmmsg_time64\",\"recvmsg\",\"remap_file_pages\",\"removexattr\",\"removexattrat\",\"rename\",\"renameat\",\"renameat2\",\"restart_syscall\",\"riscv_hwprobe\",\"rmdir\",\"rseq\",\"rt_sigaction\",\"rt_sigpending\",\"rt_sigprocmask\",\"rt_sigqueueinfo\",\"rt_sigreturn\",\"rt_sigsuspend\",\"rt_sigtimedwait\",\"rt_sigtimedwait_time64\",\"rt_tgsigqueueinfo\",\"sched_getaffinity\",\"sched_getattr\",\"sched_getparam\",\"sched_get_priority_max\",\"sched_get_priority_min\",\"sched_getscheduler\",\"sched_rr_get_interval\",\"sched_rr_get_interval_time64\",\"sched_setaffinity\",\"sched_setattr\",\"sched_setparam\",\"sched_setscheduler\",\"sched_yield\",\"seccomp\",\"select\",\"semctl\",\"semget\",\"semop\",\"semtimedop\",\"semtimedop_time64\",\"send\",\"sendfile\",\"sendfile64\",\"sendmmsg\",\"sendmsg\",\"sendto\",\"setfsgid\",\"setfsgid32\",\"setfsuid\",\"setfsuid32\",\"setgid\",\"setgid32\",\"setgroups\",\"setgroups32\",\"setitimer\",\"setpgid\",\"setpriority\",\"setregid\",\"setregid32\",\"setresgid\",\"setresgid32\",\"setresuid\",\"setresuid32\",\"setreuid\",\"setreuid32\",\"setrlimit\",\"set_robust_list\",\"setsid\",\"setsockopt\",\"set_thread_area\",\"set_tid_address\",\"setuid\",\"setuid32\",\"setxattr\",\"setxattrat\",\"shmat\",\"shmctl\",\"shmdt\",\"shmget\",\"shutdown\",\"sigaltstack\",\"signalfd\",\"signalfd4\",\"sigprocmask\",\"sigreturn\",\"socketcall\",\"socketpair\",\"splice\",\"stat\",\"stat64\",\"statfs\",\"statfs64\",\"statmount\",\"statx\",\"symlink\",\"symlinkat\",\"sync\",\"sync_file_range\",\"syncfs\",\"sysinfo\",\"tee\",\"tgkill\",\"time\",\"timer_create\",\"timer_delete\",\"timer_getoverrun\",\"timer_gettime\",\"timer_gettime64\",\"timer_settime\",\"timer_settime64\",\"timerfd_create\",\"timerfd_gettime\",\"timerfd_gettime64\",\"timerfd_settime\",\"timerfd_settime64\",\"times\",\"tkill\",\"truncate\",\"truncate64\",\"ugetrlimit\",\"umask\",\"uname\",\"unlink\",\"unlinkat\",\"uretprobe\",\"utime\",\"utimensat\",\"utimensat_time64\",\"utimes\",\"vfork\",\"vmsplice\",\"wait4\",\"waitid\",\"waitpid\",\"write\",\"writev\"],\"action\":\"SCMP_ACT_ALLOW\"},{\"names\":[\"process_vm_readv\",\"process_vm_writev\",\"ptrace\"],\"action\":\"SCMP_ACT_ALLOW\"},{\"names\":[\"socket\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":38,\"op\":\"SCMP_CMP_LT\"}]},{\"names\":[\"socket\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":39,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"socket\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":40,\"op\":\"SCMP_CMP_GT\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":0,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":8,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":131072,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":131080,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"personality\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":4294967295,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"arch_prctl\"],\"action\":\"SCMP_ACT_ALLOW\"},{\"names\":[\"modify_ldt\"],\"action\":\"SCMP_ACT_ALLOW\"},{\"names\":[\"clone\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":2114060288,\"valueTwo\":0,\"op\":\"SCMP_CMP_MASKED_EQ\"}]},{\"names\":[\"clone3\"],\"action\":\"SCMP_ACT_ERRNO\",\"errnoRet\":38},{\"names\":[\"unshare\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":1342177280,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"unshare\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":268435456,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"clone\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":0,\"value\":1040318481,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":6,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":10,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":14,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36864,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36898,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36899,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36902,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36903,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36906,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36907,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36910,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":36911,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37922,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37923,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37926,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37927,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37930,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37931,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37934,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":37935,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38946,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38947,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38950,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38951,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38954,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38955,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38958,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":38959,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39970,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39971,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39974,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39975,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39978,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39979,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39982,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":39983,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":53248,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":311296,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":573440,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134050,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134051,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134054,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134055,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134058,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134059,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134062,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2134063,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135074,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135075,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135078,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135079,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135082,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135083,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135086,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2135087,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136098,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136099,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136102,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136103,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136106,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136107,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136110,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2136111,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137122,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137123,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137126,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137127,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137130,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137131,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137134,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":2137135,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":3,\"value\":3236810752,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"umount2\"],\"action\":\"SCMP_ACT_ALLOW\",\"args\":[{\"index\":1,\"value\":2,\"op\":\"SCMP_CMP_EQ\"}]},{\"names\":[\"pivot_root\"],\"action\":\"SCMP_ACT_ALLOW\"}]}",
+        "systempaths=unconfined"
+      ],
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,size=512m",
+        "/run/bonni-module-images:rw,nosuid,nodev,exec,size=3g,uid=1000,gid=1000,mode=0700"
+      ],
+      "environment": {
+        "BONNI_UPDATE_DEPLOYMENT_PROFILE": "core-x-managed/v1",
+        "BONNI_POSTGRES_MAJOR": "${BONNI_POSTGRES_MAJOR:?Explicit PG16 or PG18 required}",
+        "COMPOSE_PROJECT_NAME": "bonni-core-x-managed",
+        "SYSTEM_SLOT_ROLE": "candidate",
+        "SYSTEM_SLOT_NAME": "candidate",
+        "SYSTEM_RUNTIME_SLOT": "candidate",
+        "SYSTEM_UPDATE_PROBE_MODE": "true",
+        "BONNI_RESTORE_HELPER_IMAGE": "${BONNI_RESTORE_HELPER_IMAGE:?Pinned signed helper required}",
+        "BONNI_ADDON_DOCKER_PROFILE": "bonni-core-addons-v1",
+        "SYSTEM_VERSION": "${CANDIDATE_SYSTEM_VERSION:-${SYSTEM_VERSION:-0.1.24}}",
+        "PUBLIC_BASE_URL": "${BONNI_PUBLIC_BASE_URL:-}",
+        "DATABASE_URL": "postgresql://bonni_no_fallback@db-candidate:5432/postgres"
+      },
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1",
+        "org.bonni.update.admission": "source-gated"
+      },
+      "profiles": [
+        "update"
+      ],
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "candidate_run_system",
+          "target": "/var/lib/bonni",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "candidate_storage",
+          "target": "/var/lib/bonni/product/storage",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "candidate_modules",
+          "target": "/opt/bonni/core/modules",
+          "read_only": false
+        },
+        {
+          "type": "volume",
+          "source": "candidate_logs",
+          "target": "/var/lib/bonni/logs",
+          "read_only": false
+        }
+      ],
+      "networks": [
+        "candidate"
+      ],
+      "secrets": [
+        "master_key"
+      ],
+      "init": true,
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "node",
+          "/opt/bonni/core/deploy/core-x/update/health.mjs"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 12,
+        "start_period": "90s"
+      }
+    }
+  },
+  "volumes": {
+    "database": {
+      "name": "bonni-core-x-managed_database",
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1"
+      }
+    },
+    "candidate_postgres_data": {
+      "name": "bonni-core-x-managed_candidate_postgres_data",
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1"
+      }
+    },
+    "bonni": {
+      "name": "bonni-core-x-managed_bonni",
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1"
+      }
+    },
+    "modules": {
+      "name": "bonni-core-x-managed_modules",
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1"
+      }
+    },
+    "update_runner_outbox": {
+      "name": "bonni-core-x-managed_update_runner_outbox",
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1"
+      }
+    },
+    "update_runner_inbox": {
+      "name": "bonni-core-x-managed_update_runner_inbox",
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1"
+      }
+    },
+    "update_request_secret": {
+      "name": "bonni-core-x-managed_update_request_secret",
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1"
+      }
+    },
+    "active_release": {
+      "name": "bonni-core-x-managed_active_release",
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1"
+      }
+    },
+    "restore_request_inbox": {
+      "name": "bonni-core-x-managed_restore_request_inbox",
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1"
+      }
+    },
+    "restore_launch_gate": {
+      "name": "bonni-core-x-managed_restore_launch_gate",
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1"
+      }
+    },
+    "candidate_run_system": {
+      "name": "bonni-core-x-managed_candidate_run_system",
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1"
+      }
+    },
+    "candidate_storage": {
+      "name": "bonni-core-x-managed_candidate_storage",
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1"
+      }
+    },
+    "candidate_modules": {
+      "name": "bonni-core-x-managed_candidate_modules",
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1"
+      }
+    },
+    "candidate_logs": {
+      "name": "bonni-core-x-managed_candidate_logs",
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1"
+      }
+    },
+    "restore_private": {
+      "name": "bonni-core-x-managed_restore_private",
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1"
+      }
+    },
+    "restore_jobs": {
+      "name": "bonni-core-x-managed_restore_jobs",
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1"
+      }
+    },
+    "update_rollback_snapshots": {
+      "name": "bonni-core-x-managed_update_rollback_snapshots",
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1"
+      }
+    },
+    "update_rollback_results": {
+      "name": "bonni-core-x-managed_update_rollback_results",
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1"
+      }
+    },
+    "update_runner_private": {
+      "name": "bonni-core-x-managed_update_runner_private",
+      "labels": {
+        "org.bonni.update.profile": "core-x-managed/v1"
+      }
+    }
+  },
+  "networks": {
+    "production_frontend": {
+      "name": "bonni-core-x-managed_production_frontend",
+      "internal": false
+    },
+    "production_database": {
+      "name": "bonni-core-x-managed_production_database",
+      "internal": true
+    },
+    "candidate": {
+      "name": "bonni-core-x-managed_candidate",
+      "internal": true
+    },
+    "control": {
+      "name": "bonni-core-x-managed_control",
+      "internal": true
+    }
+  },
+  "secrets": {
+    "database_password": {
+      "file": "/opt/bonni-managed-core-x/.secrets/database_password"
+    },
+    "master_key": {
+      "file": "/opt/bonni-managed-core-x/.secrets/master_key"
+    },
+    "candidate_database_password": {
+      "file": "/opt/bonni-managed-core-x/.secrets/candidate_database_password"
+    },
+    "initial_admin_password": {
+      "file": "/opt/bonni-managed-core-x/.secrets/initial_admin_password"
+    }
+  }
+}

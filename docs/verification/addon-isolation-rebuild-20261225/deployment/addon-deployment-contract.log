@@ -1,0 +1,29 @@
+✔ probe plan pins the offline image and complete secret-free isolation envelope (10.218493ms)
+✔ probe receipt accepts exactly seventeen named true booleans and no diagnostic payload (10.839339ms)
+✔ host proof binds image, allowed ABI, enforced profile and complete runtime receipt (1.529304ms)
+✔ container ownership requires the exact ID, name, image and unpredictable probe label (2.561078ms)
+✔ inspect accepts only the created offline container and rejects altered execution identity (3.768147ms)
+✔ inspect rejects privilege, capabilities, other seccomp/AppArmor profiles and namespace changes (9.658089ms)
+✔ inspect rejects host binds, volumes, devices, ports, environment injection and tmpfs drift (5.248587ms)
+✔ compose validates all three service envelopes and rejects mutable or privileged overrides (27.848521ms)
+✔ generated policy matches pins, protected bytes, ABI overlays and runtime denial inventories (116.400045ms)
+✔ complete host-policy shell and protected CLI accept only after exact owned-container removal (3276.799311ms)
+✔ host-policy create-partial cannot emit a receipt or remove a foreign container (2133.745392ms)
+✔ host-policy create-none cannot emit a receipt or remove a foreign container (1449.967923ms)
+✔ host-policy inspect-early-fails cannot emit a receipt or remove a foreign container (2485.99814ms)
+✔ host-policy inspect-always-fails cannot emit a receipt or remove a foreign container (1085.19575ms)
+✔ host-policy foreign-label cannot emit a receipt or remove a foreign container (1725.343764ms)
+✔ host-policy foreign-name cannot emit a receipt or remove a foreign container (1631.745388ms)
+✔ host-policy cleanup-foreign cannot emit a receipt or remove a foreign container (2134.346525ms)
+✔ host-policy cleanup-fails cannot emit a receipt or remove a foreign container (3091.949793ms)
+✔ host-policy secret-env cannot emit a receipt or remove a foreign container (2603.432538ms)
+✔ host-policy id-race cannot emit a receipt or remove a foreign container (2938.260647ms)
+✔ host-policy remote-endpoint cannot emit a receipt or remove a foreign container (100.17756ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25002.9514

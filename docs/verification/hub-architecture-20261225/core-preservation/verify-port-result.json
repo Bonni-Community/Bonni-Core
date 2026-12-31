@@ -1,0 +1,12 @@
+{
+  "command": [
+    "npm",
+    "run",
+    "verify:port"
+  ],
+  "cwd": "bonni-core",
+  "exitCode": 0,
+  "log": "verify-port.log",
+  "generatedEvidence": "verify-port.json",
+  "repositoryReportRestored": true
+}

@@ -96,7 +96,7 @@ function configuredDelegates(manifest: ModuleManifestSummary | null) {
   if (
     !Array.isArray(database.delegates)
     || !database.delegates.length
-    || database.delegates.length > 256
+    || database.delegates.length > 512
     || database.delegates.some((entry: unknown) => typeof entry !== "string" || !DELEGATE_NAME.test(entry))
   ) {
     throw new Error("MODULE_DATABASE_DELEGATES_INVALID");

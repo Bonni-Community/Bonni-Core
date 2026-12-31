@@ -1,0 +1,100 @@
+TAP version 13
+# Subtest: one-shot domain preparation creates real isolated runtime access and preserves rows/credentials on retry
+ok 1 - one-shot domain preparation creates real isolated runtime access and preserves rows/credentials on retry
+  ---
+  duration_ms: 605.072994
+  type: 'test'
+  ...
+# Subtest: installing and reinstalling technical journals preserves every historical business value
+ok 2 - installing and reinstalling technical journals preserves every historical business value
+  ---
+  duration_ms: 137.65754
+  type: 'test'
+  ...
+# Subtest: a committed transaction mirrors related rows, IDs, exact decimals, binary data and defaults
+ok 3 - a committed transaction mirrors related rows, IDs, exact decimals, binary data and defaults
+  ---
+  duration_ms: 219.920241
+  type: 'test'
+  ...
+# Subtest: rolled-back source transactions never expose partial rows or queue entries
+ok 4 - rolled-back source transactions never expose partial rows or queue entries
+  ---
+  duration_ms: 67.718189
+  type: 'test'
+  ...
+# Subtest: concurrent increments replay in commit order without lost or duplicated values
+ok 5 - concurrent increments replay in commit order without lost or duplicated values
+  ---
+  duration_ms: 290.998347
+  type: 'test'
+  ...
+# Subtest: unavailable target retains the committed queue and recovers without losing existing data
+ok 6 - unavailable target retains the committed queue and recovers without losing existing data
+  ---
+  duration_ms: 53.054212
+  type: 'test'
+  ...
+# Subtest: lost acknowledgement is retried using a durable receipt and never duplicates a booking
+ok 7 - lost acknowledgement is retried using a durable receipt and never duplicates a booking
+  ---
+  duration_ms: 52.520393
+  type: 'test'
+  ...
+# Subtest: divergent target values are preserved and reported instead of overwritten
+ok 8 - divergent target values are preserved and reported instead of overwritten
+  ---
+  duration_ms: 36.970457
+  type: 'test'
+  ...
+# Subtest: a target constraint failure rolls back the complete batch and its receipt
+ok 9 - a target constraint failure rolls back the complete batch and its receipt
+  ---
+  duration_ms: 48.797094
+  type: 'test'
+  ...
+# Subtest: a fresh worker process resumes the durable journal
+ok 10 - a fresh worker process resumes the durable journal
+  ---
+  duration_ms: 267.282784
+  type: 'test'
+  ...
+# Subtest: timestamps compare by normalized UTC row images across different database session time zones
+ok 11 - timestamps compare by normalized UTC row images across different database session time zones
+  ---
+  duration_ms: 50.102246
+  type: 'test'
+  ...
+# Subtest: new unprepared business tables are detected before routed writes can silently escape replication
+ok 12 - new unprepared business tables are detected before routed writes can silently escape replication
+  ---
+  duration_ms: 38.038285
+  type: 'test'
+  ...
+# Subtest: ambiguous nullable unique keys are rejected without changing historical rows
+ok 13 - ambiguous nullable unique keys are rejected without changing historical rows
+  ---
+  duration_ms: 41.853869
+  type: 'test'
+  ...
+# Subtest: bulk changes and cascading deletes preserve complete related state
+ok 14 - bulk changes and cascading deletes preserve complete related state
+  ---
+  duration_ms: 83.202297
+  type: 'test'
+  ...
+# Subtest: local app migration ledgers do not block or overwrite mirrored business data
+ok 15 - local app migration ledgers do not block or overwrite mirrored business data
+  ---
+  duration_ms: 92.350164
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1741.152022

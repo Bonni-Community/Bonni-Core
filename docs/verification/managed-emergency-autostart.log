@@ -1,0 +1,13 @@
+✔ managed Active never schedules, starts, or restarts its legacy Emergency process (12.465741ms)
+✔ an already armed actual legacy autostart callback cannot fork after managed profile selection (25.976763ms)
+✔ legacy autostart callback and manual lifecycle remain available without a managed profile (5.66993ms)
+✔ unknown deployment profiles fail closed at the actual public lifecycle entry points (7.696468ms)
+✔ the actual private fork implementation independently blocks managed execution before config access (106.091012ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7821.705119

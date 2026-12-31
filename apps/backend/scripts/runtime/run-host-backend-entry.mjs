@@ -6,6 +6,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { inspectRestoreBootStateSync } from "../backup/restore-launch-gate.mjs";
+
 import { acquireLocalHostBackendRuntimeLease } from "./runtime-mode-exclusion.mjs";
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -160,7 +162,10 @@ async function waitForChild(tracked) {
 
 async function main() {
   const action = process.argv[2];
-  const commands = fixedCommand(action);
+  const selected = fixedCommand(action);
+  const recovery = inspectRestoreBootStateSync({ backendRoot });
+  if (recovery.handoffRequired && !["start", "redundant-start", "redundant-dev"].includes(action)) throw new Error("RESTORE_RECOVERY_REQUIRES_SUPERVISOR");
+  const commands = recovery.handoffRequired ? [selected[selected.length - 1]] : selected;
   const hostTree = await isHostProductTree();
   const lease = hostTree
     ? await acquireLocalHostBackendRuntimeLease({ productRoot, entry: action })

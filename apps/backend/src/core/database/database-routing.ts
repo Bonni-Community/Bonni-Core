@@ -1,3 +1,4 @@
+import { assertNativeCaptureOperationSafe } from '../../../scripts/backup/native-capture-operation-gate.mjs';
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import {
   mkdirSync,
@@ -10,6 +11,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import { env } from "../config/env.js";
+import { revokeBarRealtimeAdmission } from '../realtime/admission-state.js';
+import { isEmergencyAdministration } from '../../platform/auth/emergency-admin/emergency-auth-context.js';
 
 export const databaseTargets = ["normal", "redundant"] as const;
 export type DatabaseTarget = (typeof databaseTargets)[number];
@@ -169,6 +172,7 @@ function applyRoutingFile(parsed: Partial<RoutingFile>) {
     || normalUrl !== runtime.urls.normal
     || redundantUrl !== runtime.urls.redundant
     || JSON.stringify(parsed.lastFullSync || null) !== JSON.stringify(runtime.lastFullSync);
+  if (changed && runtime.fileStamp) assertNativeCaptureOperationSafe("database-route-refresh");
   runtime.mode = mode;
   runtime.jsonEmergencyEnabled = jsonEmergencyEnabled;
   runtime.urls = { normal: normalUrl, redundant: redundantUrl };
@@ -196,6 +200,7 @@ function refreshDatabaseRoutingFromDisk(force = false) {
     applyRoutingFile(parsed);
     runtime.fileStamp = nextStamp;
   } catch (error) {
+    if ((error as {code?:string}).code === "CAPTURE_EXTERNAL_QUIESCENCE_REQUIRED") throw error;
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
       recordRoutingLoadFailure("routing-refresh", error);
     }
@@ -224,7 +229,7 @@ function readFullSyncMaintenance() {
   try {
     const maintenance = parseFullSyncMaintenance(JSON.parse(readFileSync(lockPath, "utf8")));
     const startedAt = new Date(maintenance.startedAt).getTime();
-    if (Number.isFinite(startedAt) && Date.now() - startedAt > FULL_SYNC_LOCK_STALE_MS) {
+    if (!isEmergencyAdministration() && Number.isFinite(startedAt) && Date.now() - startedAt > FULL_SYNC_LOCK_STALE_MS) {
       unlinkSync(lockPath);
       runtime.maintenance = null;
       return null;
@@ -306,6 +311,9 @@ export async function configureDatabaseRouting(input: {
     || jsonEmergencyEnabled !== runtime.jsonEmergencyEnabled
     || normalUrl !== runtime.urls.normal
     || redundantUrl !== runtime.urls.redundant;
+  if (changed) assertNativeCaptureOperationSafe("database-route-change");
+  if (changed) revokeBarRealtimeAdmission({ productRoot: env.BONNI_PRODUCT_ROOT, runInstallRoot: env.BONNI_RUN_INSTALL_ROOT,
+    stateRoot: env.BONNI_RUNTIME_STATE_ROOT, reason: 'database-route-change' });
   runtime.mode = mode;
   runtime.jsonEmergencyEnabled = jsonEmergencyEnabled;
   runtime.urls = { normal: normalUrl, redundant: redundantUrl };
@@ -435,6 +443,7 @@ export function recordDatabaseTargetFailure(target: DatabaseTarget, operation: s
 }
 
 export function beginDatabaseFullSync(source: DatabaseTarget, target: DatabaseTarget) {
+  assertNativeCaptureOperationSafe("database-full-sync");
   if (source === target) throw new Error("DATABASE_SYNC_SOURCE_EQUALS_TARGET");
   refreshDatabaseRoutingFromDisk();
   if (refreshFullSyncMaintenance()) {
@@ -450,6 +459,8 @@ export function beginDatabaseFullSync(source: DatabaseTarget, target: DatabaseTa
     startedAt: new Date().toISOString(),
     owner: `${process.pid}-${randomBytes(12).toString("hex")}`,
   };
+  revokeBarRealtimeAdmission({ productRoot: env.BONNI_PRODUCT_ROOT, runInstallRoot: env.BONNI_RUN_INSTALL_ROOT,
+    stateRoot: env.BONNI_RUNTIME_STATE_ROOT, reason: 'database-full-sync' });
   const lockPath = fullSyncLockPath();
   mkdirSync(path.dirname(lockPath), { recursive: true, mode: 0o700 });
   try {

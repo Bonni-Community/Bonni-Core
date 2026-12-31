@@ -1,8 +1,8 @@
-# Bonni Core v0.1.23
+# Bonni Core v0.1.24
 
-Dieser Veröffentlichungskandidat übernimmt den aktuellen Core-x-Quellstand aus DEV57 mit NestJS und Fastify. Paketversionen, interne Workspace-Abhängigkeiten und API-Version lauten 0.1.23. Die folgenden DEV-Abschnitte dokumentieren die Herkunft und frühere Prüfungen.
+Dieser unveröffentlichte Kandidat verbindet den authentischen verwalteten Core-Stand vom26.12. mit dem nativen Fachmodul-Delta vom29.12. und dem neuen StüberlApp-Anschluss. Alle sechs Workspaces, interne Abhängigkeiten und die API-Versionsangabe tragen0.1.24.
 
-Die Quelle enthält keine Produktionssignatur und keine privaten Schlüssel. Generierte Programmdateien und die alte Integritätsreferenz wurden entfernt. Vor einer lauffähigen Auslieferung sind der vollständige Node-24-Bau, die Prüfungen und die Freigabe mit dem vorhandenen Release-Schlüssel erforderlich. Der bisherige GitHub-Containerbau bildet diese Workspace-Struktur noch nicht ab. Einzelheiten und aktueller Prüfstand stehen in [RELEASE-0.1.23.md](docs/RELEASE-0.1.23.md) und [RELEASE-PROVENANCE.json](RELEASE-PROVENANCE.json).
+Der native Modulport, First-Party-Ausführungsnachweise, Emergency-Schreibschutz, App-Schemamigrationen und Add-on-Isolation bleiben erhalten. Hub bekommt seinen festen Sechs-Modell-Client; ausschließlich Datenbank-Delegatelisten erhalten die Kapazität512. Aktuelle Abnahme und Grenzen stehen in [RELEASE-0.1.24.md](docs/RELEASE-0.1.24.md). Historische DEV-Nachweise unten bleiben historische Nachweise.
 
 # Bonni-Core-0.1.22-x-DEV57
 
@@ -176,7 +176,7 @@ Die Integrationsprüfung verwendet ausschließlich ihre temporäre Datenbank und
 | Core | StüberlApp |
 | --- | --- |
 | Bisheriger Bonni Core | Reguläre TS-StüberlApp und deren DEV-Stände |
-| Bonni-Core-x | Eigene StüberlApp-x |
+| Bonni Core (laufender Umbau) | Eigene StüberlApp-Anbindung des bisherigen x-Zweigs |
 
 Die reguläre TS-StüberlApp ist kein Kompatibilitätsziel für Core-x. Die eigene StüberlApp-x deklariert metadata.coreLine = "x". Installation und Laufzeitprüfung verweigern reguläre StüberlApp-Pakete ohne diese Deklaration. StüberlApp-x selbst ist kein Bestandteil dieses Pakets.
 

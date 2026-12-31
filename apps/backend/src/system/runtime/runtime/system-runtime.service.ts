@@ -9,10 +9,11 @@ import {
 } from "../../../platform/module-manager/install/index.js";
 import { listRegisteredModules } from "../../../platform/module-manager/loader/index.js";
 import { listInstalledModules } from "../../../platform/module-manager/registry/index.js";
+import { sanitizeModulePublicMetadata } from '../../../platform/module-manager/public-module-metadata.js';
 
 async function safeCall<T>(label: string, fn: () => Promise<T> | T) {
   try {
-    return { ok: true, label, value: await fn() };
+    return { ok: true, label, value: sanitizeModulePublicMetadata(await fn()) };
   } catch (error) {
     return { ok: false, label, error: error instanceof Error ? error.message : String(error) };
   }
@@ -103,19 +104,19 @@ export async function getSystemRuntimeModuleDetails(key: string) {
 }
 
 export async function getSystemRuntimeModuleInstallPlan(key: string) {
-  return getModuleInstallPlan(key);
+  return sanitizeModulePublicMetadata(await getModuleInstallPlan(key));
 }
 
 export async function applySystemRuntimeModuleInstallPlan(key: string) {
-  return installModulePackage(key);
+  return sanitizeModulePublicMetadata(await installModulePackage(key));
 }
 
 export async function activateSystemRuntimeModule(key: string) {
-  return activateModulePackage(key);
+  return sanitizeModulePublicMetadata(await activateModulePackage(key));
 }
 
 export async function deactivateSystemRuntimeModule(key: string) {
-  return deactivateModulePackage(key);
+  return sanitizeModulePublicMetadata(await deactivateModulePackage(key));
 }
 
 export async function getSystemRuntimeModuleLifecycleStatus(key: string) {
@@ -137,15 +138,15 @@ export async function runSystemRuntimeModuleLifecycleAction(
   action: string,
   metadata?: Record<string, unknown>,
 ) {
-  if (action === "install") return installModulePackage(key);
-  if (action === "enable" || action === "activate") return activateModulePackage(key);
-  if (action === "disable" || action === "deactivate") return deactivateModulePackage(key);
+  if (action === "install") return sanitizeModulePublicMetadata(await installModulePackage(key));
+  if (action === "enable" || action === "activate") return sanitizeModulePublicMetadata(await activateModulePackage(key));
+  if (action === "disable" || action === "deactivate") return sanitizeModulePublicMetadata(await deactivateModulePackage(key));
 
-  return {
+  return sanitizeModulePublicMetadata({
     ok: false,
     key,
     action,
     metadata,
     error: "UNSUPPORTED_MODULE_ACTION",
-  };
+  });
 }

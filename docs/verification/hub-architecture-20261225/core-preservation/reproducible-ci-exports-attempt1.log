@@ -1,0 +1,34 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   inventory: undefined,
++   products: undefined,
++   tree: undefined
+-   inventory: 'hub.inventory/v1',
+-   products: 'hub.products/v2',
+-   tree: 'hub.tree/v1'
+  }
+
+    at file:///tmp/bonni-core-reproducible-ci-e2p80vcj/[eval1]:16:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:223:26
+    at async ModuleLoader.executeModuleJob (node:internal/modules/esm/loader:220:20)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: { products: undefined, tree: undefined, inventory: undefined },
+  expected: {
+    products: 'hub.products/v2',
+    tree: 'hub.tree/v1',
+    inventory: 'hub.inventory/v1'
+  },
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0

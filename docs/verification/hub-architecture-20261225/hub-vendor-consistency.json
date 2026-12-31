@@ -1,0 +1,12 @@
+{
+  "schema": "bonni.hub-vendor-consistency/v1",
+  "sharedContractTarballsIdentical": true,
+  "hubContractSourceEmittedFilesMatchVendor": true,
+  "vendorSha256Verified": [
+    "@bonni/hub-contracts",
+    "@bonni/core-contracts",
+    "@bonni/sdk"
+  ],
+  "openApiComponents": 50,
+  "httpPaths": 0
+}

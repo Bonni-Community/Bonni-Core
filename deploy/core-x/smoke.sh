@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source_directory=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+source "$source_directory/addon-isolation/local-daemon.sh"
 signed_image=${1:?Signed Core image required}
 database_image=${2:?PostgreSQL image required}
 proxy_image=${3:?nginx image required}
 unsigned_image=${4:-}
+abi=${BONNI_ADDON_ISOLATION_ABI:?Explicit AppArmor ABI3/4 opt-in required}
+[[ "$abi" == 3 || "$abi" == 4 ]] || exit 1
+signed_image=$(docker image inspect --format '{{.Id}}' "$signed_image")
+env -u DOCKER_CONTEXT DOCKER_HOST="$BONNI_DOCKER_ENDPOINT" bash "$source_directory/addon-isolation/host-policy.sh" check "$signed_image" "$abi" >/dev/null
 workspace=$(mktemp -d)
 project="bonni-smoke-$RANDOM-$$"
 mutated_image="bonni-smoke-mutated:$RANDOM-$$"
-compose=(docker compose --project-name "$project" --project-directory "$workspace" --env-file "$workspace/.env" -f "$workspace/compose.yaml")
+compose=(docker compose --project-name "$project" --project-directory "$workspace" --env-file "$workspace/.env" -f "$workspace/compose.yaml" -f "$source_directory/addon-isolation/compose-abi$abi.yaml")
 cleanup() {
   "${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
   docker image rm "$mutated_image" >/dev/null 2>&1 || true
@@ -25,7 +30,7 @@ chmod 0644 "$workspace"/.secrets/*
 printf 'BONNI_CORE_IMAGE=%s\nBONNI_DATABASE_IMAGE=%s\nBONNI_PROXY_IMAGE=%s\nBONNI_HTTP_BIND=127.0.0.1\nBONNI_HTTP_PORT=0\nBONNI_SYSTEM_NAME=Synthetic-Smoke\n' \
   "$signed_image" "$database_image" "$proxy_image" > "$workspace/.env"
 
-docker run --rm "$signed_image" verify
+docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true "$signed_image" verify
 expect_integrity_rejection() {
   local image=$1
   local expected=$2
@@ -40,6 +45,8 @@ printf 'ARG IMAGE\nFROM ${IMAGE}\nUSER root\nRUN printf "\\n// synthetic integri
 docker build --network=none --pull=false --build-arg "IMAGE=$signed_image" -t "$mutated_image" "$workspace/mutation"
 expect_integrity_rejection "$mutated_image" INTEGRITY_MISMATCH
 
+"${compose[@]}" config --format json > "$workspace/compose.json"
+env -u DOCKER_CONTEXT DOCKER_HOST="$BONNI_DOCKER_ENDPOINT" bash "$source_directory/addon-isolation/host-policy.sh" check "$signed_image" "$abi" "$workspace/compose.json" >/dev/null
 "${compose[@]}" up -d --wait database
 "${compose[@]}" run --rm bootstrap
 "${compose[@]}" up -d --wait --wait-timeout 180 core proxy

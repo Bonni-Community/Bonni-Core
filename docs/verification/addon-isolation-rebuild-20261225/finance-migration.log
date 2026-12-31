@@ -1,0 +1,25 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.23 test:finance:migration
+> node tools/test-finance-outbox-migration.ts
+
+✔ finance expand is repeatable, preserves historical public evidence and the PDF FK, and grants only Core (1270.772439ms)
+✔ old and new writers share one atomic intent; intent failure rolls the message back (73.164006ms)
+✔ backfill uses bounded anti-join pages, skips locked rows, and leaves expired or terminal evidence untouched (371.338658ms)
+✔ legacy reactivation preserves event identity and active leases without reviving temporary terminal work (110.691836ms)
+✔ technical attempts use separate identities and preserve public attempt decisions and FK cleanup (67.26671ms)
+✔ DDL lock and separate backfill statement deadlines are enforced without partial work (2115.813178ms)
+✔ mirror replay keeps parent-child ordering and never derives an independent secondary writer (375.105769ms)
+✔ SQL policy matches all twenty existing protocol owners and keeps only history temporary (65.019603ms)
+✔ UTC timestamps keep native publish, trigger, backfill, age and legacy delays correct in UTC (69.027746ms)
+✔ UTC timestamps keep native publish, trigger, backfill, age and legacy delays correct in Europe/Berlin (181.898219ms)
+✔ UTC timestamps keep native publish, trigger, backfill, age and legacy delays correct in America/New_York (199.458278ms)
+✔ real PrismaPush after the applied Ops migration preserves all six UTC defaults and the bridge (2504.594047ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8141.434893

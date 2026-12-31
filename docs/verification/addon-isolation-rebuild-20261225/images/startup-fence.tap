@@ -1,0 +1,26 @@
+✔ parent policy requires exact profile, UID/GID, every capability set and enforced kernel policy (3.77077ms)
+✔ docker opt-in never treats arbitrary values as native mode (0.695978ms)
+✔ backend denial inventory equals the generated Docker parent profile inventory (5.093473ms)
+✔ CPU thermal-denial paths include only exact numeric CPU directories (0.499212ms)
+✔ lifecycle seal closes admission synchronously and drains previously queued operations after rejection (2.896654ms)
+✔ once cleanup revokes synchronously, shares the barrier under reentrancy, and retains rejection (0.574836ms)
+✔ runtime stop immediately invalidates admitted loads and waits for unpublished cleanup (6.055913ms)
+✔ failed drain reports error and never records unloaded (1.557597ms)
+✔ failed FirstParty cleanup fences retry before and after a deactivation barrier (1.625809ms)
+✔ supervisor shutdown seals admission synchronously and retains images until runtime and Prisma drain (3.054532ms)
+✔ unconfirmed runtime drain blocks Prisma, image deletion and supervisor acknowledgement (1.17471ms)
+✔ route removal retains an unconfirmed cleanup and retries it before admitting replacement (2.707419ms)
+✔ failed unpublished cleanup remains fenced after an activation failure (1.495893ms)
+✔ shutdown waits admitted seed work before Prisma/images/ACK and never starts a later listener (7.342401ms)
+✔ shutdown waits admitted provision work before Prisma/images/ACK and never starts a later listener (3.480724ms)
+✔ shutdown waits admitted platform work before Prisma/images/ACK and never starts a later listener (1.894695ms)
+✔ native listener startup already in flight is closed after its real ready callback and before enddrain/ACK (1.822365ms)
+✔ shutdown before local startup rejects cannot wait on itself or publish a local/platform listener (0.792674ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1677.475188

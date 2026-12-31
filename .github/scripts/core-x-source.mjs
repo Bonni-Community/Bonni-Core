@@ -5,12 +5,12 @@ import { execFileSync } from 'node:child_process';
 import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
 import { relative, join, resolve } from 'node:path';
 
-const VERSION = '0.1.23';
+const VERSION = '0.1.24';
 const TAG = 'v' + VERSION;
 const REPOSITORY = 'Bonni-Community/Bonni-Core';
 const MARKER = '<!-- bonni-core-x-verified-source-draft/v1 -->';
 const ARCHIVE = `Bonni-Core-v${VERSION}-Quellcode.zip`;
-const RECEIPT = 'Bonni-Core-v0.1.23-CI-Pruefung.json';
+const RECEIPT = 'Bonni-Core-v0.1.24-CI-Pruefung.json';
 const OUTPUT = resolve('ci-output/release');
 const CHECKS = ['source-metadata-and-reference', 'locked-dependencies', 'full-workspace-build',
   'workspace-and-test-types', 'unit-frontend-and-mirror', 'http-and-disposable-postgresql',
@@ -63,7 +63,7 @@ async function precheck() {
   assert.equal(lock.version, VERSION);
   assert.equal(lock.packages[''].version, VERSION);
   assert.deepEqual([...root.workspaces].sort(),
-    ['apps/api', 'apps/backend', 'apps/frontend', 'packages/contracts', 'packages/http']);
+    ['apps/api', 'apps/backend', 'apps/frontend', 'packages/contracts', 'packages/http', 'packages/sdk']);
   const names = new Set([root.name]);
   const manifests = [];
   for (const workspace of root.workspaces) {
@@ -80,11 +80,16 @@ async function precheck() {
     }
   }
   const contract = await readFile('packages/contracts/src/index.ts', 'utf8');
-  assert.match(contract, /CORE_X_VERSION\s*=\s*'0\.1\.23'/u);
+  assert.match(contract, /CORE_X_VERSION\s*=\s*'0\.1\.24'/u);
   const provenance = await json('RELEASE-PROVENANCE.json');
   assert.equal(provenance.targetVersion, VERSION);
   assert.equal(provenance.sourceVersion, '0.1.22-x-DEV57');
   assert.equal(provenance.productionSigningPerformed, false);
+  assert.equal(provenance.historicalMainSyncAdvanced, false);
+  const recovery = await json('docs/release/CORE-RECOVERY-PROVENANCE-20261230.json');
+  for (const [file, expected] of Object.entries(recovery.currentNativeSourceBindings)) {
+    assert.equal(sha256(await readFile(file)), expected, 'Original Native source binding: ' + file);
+  }
 
   // Verify preserved bytes independently of unavailable historical Git ancestry.
   // This is the content check only; it does not claim main/x port completeness.
@@ -169,7 +174,7 @@ export async function draftRelease() {
   const tag = await api('/git/ref/tags/' + TAG);
   if (tag) assert.equal(tag.object.sha, context.sha, 'An existing tag points to another commit and will not be replaced.');
   let release = await findOwnedDraftRelease(api);
-  const notes = `${MARKER}\n\nBonni Core v${VERSION} basiert auf dem aktuellen Core-x-Stand DEV57.\n\n`
+  const notes = `${MARKER}\n\nBonni Core v${VERSION} verbindet den gesicherten verwalteten Core-Stand vom26.12. mit dem nativen Einkaufsanschluss vom29.12.\n\n`
     + 'Die GitHub-Vorprüfung umfasst den vollständigen Workspace-Bau, Typprüfung, Unit- und Frontendtests, '
     + 'Mirror-Journal sowie HTTP-Integration mit einer wegwerfbaren PostgreSQL-Datenbank.\n\n'
     + `Geprüfter Commit: \`${context.sha}\`. [Prüflauf](${context.runUrl}).\n\n`

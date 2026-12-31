@@ -1,0 +1,8 @@
+{
+  "database": "disposable-local-postgresql",
+  "bootstrap": true,
+  "backendRegressions": true,
+  "fullCoreHttp": true,
+  "rightsAndIntegrations": true,
+  "productionDataAccessed": false
+}

@@ -29,6 +29,16 @@ export function isLocalUpdateSupervisorProcess(input: LocalSupervisorProcessInpu
     && input.connected;
 }
 
+export function isLocalCandidateSupervisorProcess(input: LocalSupervisorProcessInput) {
+  return input.nodeEnv !== 'production' && input.slotRole === 'candidate'
+    && input.supervisorFlag === '1' && input.connected;
+}
+
+export function allowsLocalSupervisorShutdown(input: LocalSupervisorProcessInput, reason: unknown) {
+  return reason === 'local-source-update' && isLocalUpdateSupervisorProcess(input)
+    || reason === 'local-candidate-probe' && isLocalCandidateSupervisorProcess(input);
+}
+
 function beginServerDrain(server: ClosableServer, timeoutMs: number) {
   return new Promise<ServerDrainResult>((resolve, reject) => {
     let settled = false;

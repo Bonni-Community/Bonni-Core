@@ -1,0 +1,77 @@
+{
+  "schema": "bonni.finance-transport-verification/v1",
+  "date": "2026-12-24",
+  "baselineCommit": "df884a6a60a5e1306d978ea3995bd353d52c15ec",
+  "build": true,
+  "backendBuildAfterUtcDefaults": true,
+  "typecheck": true,
+  "unit": {
+    "tests": 480,
+    "pass": 479,
+    "skip": 1,
+    "reason": "Unix socket binding unavailable"
+  },
+  "mirror": {
+    "pass": 15
+  },
+  "frontend": {
+    "pass": 337
+  },
+  "financeRuntime": {
+    "tests": 7,
+    "scenarios": 6,
+    "pass": 7,
+    "skip": 0,
+    "separateDatabases": true,
+    "separateRuntimeRoles": true,
+    "actualKontorHandler": true,
+    "paymentsCreated": 0
+  },
+  "financeMigration": {
+    "pass": 12,
+    "skip": 0,
+    "timezones": [
+      "UTC",
+      "Europe/Berlin",
+      "America/New_York"
+    ],
+    "actualPrismaRepush": true,
+    "opsLedgerReapply": {
+      "applied": 0,
+      "skipped": 1
+    }
+  },
+  "integration": {
+    "pass": true,
+    "backendRegressions": 70,
+    "httpAndBrowserChecks": 55,
+    "rightsChecks": 64,
+    "currentCoreOpsMigrationsPerTarget": 4,
+    "targets": [
+      "primary",
+      "redundant"
+    ]
+  },
+  "port": {
+    "pass": true,
+    "mappedSourceFiles": 451,
+    "originalRuntimeResources": 1237
+  },
+  "typesAudit": {
+    "fullyTyped": false,
+    "typescriptSourceCoverageComplete": true,
+    "explicitAny": 582
+  },
+  "bauplanComplete": false,
+  "releaseReady": false,
+  "published": false,
+  "installed": false,
+  "productionDataAccessed": false,
+  "remainingReleaseGates": [
+    "Persisted disable and awaited complete drain of all old Core recipients before new dispatcher activation",
+    "Coordinated existing-installation schema/capture expansion, financial-writer protection, journal re-registration and reserve replay acceptance",
+    "Historical cross-app database migration and supported app/Core/SDK combination matrix",
+    "Linux runtime, worker isolation and Control Plane/Caddy/Agent outage acceptance"
+  ],
+  "separateKnownGap": "Current Kontor source does not install Hocket hospitality.reported receiver patch"
+}

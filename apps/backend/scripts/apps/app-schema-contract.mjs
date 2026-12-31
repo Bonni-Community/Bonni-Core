@@ -48,7 +48,7 @@ export function validateSchemaPlan(plan,contract,context) {
   checkedArray(item.columns,1024);if(!item.columns.length||!unique(item.columns.map(x=>x.name)))fail('APP_SCHEMA_CONTRACT_INVALID');
   for(const c of item.columns) {
    if(!identifier(c.name)||typeof c.required!=='boolean')fail('APP_SCHEMA_CONTRACT_INVALID');
-   const type=/^(TEXT|UUID|INTEGER|BOOLEAN|JSONB|DOUBLE PRECISION|TIMESTAMP\(3\)|DECIMAL\((?:[1-9][0-9]?),[0-9]+\)|"[A-Za-z_][A-Za-z0-9_]*")(?= |$)/.exec(c.definition||'')?.[0];
+   const type=/^(TEXT|UUID|INTEGER|BIGINT|BOOLEAN|JSONB|DOUBLE PRECISION|TIMESTAMP\(3\)|DECIMAL\((?:[1-9][0-9]?),[0-9]+\)|"[A-Za-z_][A-Za-z0-9_]*")(?= |$)/.exec(c.definition||'')?.[0];
    if(!type)fail('APP_SCHEMA_SQL_NOT_ISOLATED');
    const expectedType=type.startsWith('"')?type:type==='TIMESTAMP(3)'?'timestamp(3) without time zone':type.replace('DECIMAL','numeric').toLowerCase();
    if(type.startsWith('"')&&!enums.has(type.slice(1,-1)))fail('APP_SCHEMA_CONTRACT_INVALID');
@@ -69,7 +69,10 @@ export function validateSchemaPlan(plan,contract,context) {
   const parsed=/^CREATE (UNIQUE )?INDEX "([A-Za-z_][A-Za-z0-9_]*)" ON "([A-Za-z_][A-Za-z0-9_]*)"\(([^)]+)\);$/.exec(item.create||'');
   if(!parsed||parsed[2]!==item.name||parsed[3]!==item.table||!tables.has(item.table))fail('APP_SCHEMA_SQL_NOT_ISOLATED');
   if(list(parsed[4]).some(c=>!tables.get(item.table).columns.some(x=>x.name===c)))fail('APP_SCHEMA_CONTRACT_INVALID');
-  if(typeof item.definition!=='string'||!item.definition.startsWith(`CREATE ${parsed[1]||''}INDEX ${quote(item.name)} ON ${context.domain}.`))fail('APP_SCHEMA_CONTRACT_INVALID');
+  // PostgreSQL omits quotes around ordinary lowercase identifiers in
+  // pg_get_indexdef. The executable CREATE above remains fully constrained.
+  const catalogNames=[quote(item.name),...(/^[a-z_][a-z0-9_]*$/.test(item.name)?[item.name]:[])];
+  if(typeof item.definition!=='string'||!catalogNames.some(name=>item.definition.startsWith(`CREATE ${parsed[1]||''}INDEX ${name} ON ${context.domain}.`)))fail('APP_SCHEMA_CONTRACT_INVALID');
  }
  for(const item of keys.values()) {
   const parsed=/^ALTER TABLE "([A-Za-z_][A-Za-z0-9_]*)" ADD CONSTRAINT "([A-Za-z_][A-Za-z0-9_]*)" FOREIGN KEY \(([^)]+)\) REFERENCES "([A-Za-z_][A-Za-z0-9_]*)"\(([^)]+)\) ON DELETE (NO ACTION|RESTRICT|CASCADE|SET NULL|SET DEFAULT) ON UPDATE (NO ACTION|RESTRICT|CASCADE|SET NULL|SET DEFAULT);$/.exec(item.create||'');

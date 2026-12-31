@@ -19,7 +19,7 @@ async function fixture(t) {
     assert.ok(node,'Production function missing: '+name);return node.getText(tree).replace(/^export\s+/u,'');
   }).join('\n');
   const compiled=ts.transpileModule(functions,{compilerOptions:{target:ts.ScriptTarget.ES2023,module:ts.ModuleKind.ESNext}}).outputText;
-  const state={databaseCalls:0,backups:0,prepared:[],rows:[{key:'app.stueberlapp',version:'1.0.0'},{key:'addon.docker',version:'1.0.0'},{key:'plugin.other',version:'1.0.0'}]};
+  const state={databaseCalls:0,backups:0,prepared:[],runtimeDatabaseCalls:0,denyStaging:false,rows:[{key:'app.stueberlapp',version:'1.0.0'},{key:'addon.docker',version:'1.0.0'},{key:'plugin.other',version:'1.0.0'}]};
   const db={installedModule:{findUnique:async()=>null,findMany:async({where})=>state.rows.filter(row=>(where.OR||[{key:where.key}]).some(clause=>row.key.startsWith(clause.key.startsWith)))}};
   await fs.mkdir(path.join(root,'scripts/apps'),{recursive:true});
   await fs.writeFile(path.join(root,'scripts/apps/app-installer.mjs'),'export function createAppInstaller(options){return options;}');
@@ -33,7 +33,10 @@ async function fixture(t) {
     deactivateRuntimeModule:async()=>{},forgetAppDatabaseRuntime:async()=>{},
     findModuleManifest:async()=>null,assembleModulePrisma:async()=>{},
     activateModulePackage:async()=>({ok:true}),deactivateModulePackage:async()=>({ok:true}),
-    ensureAppDatabaseRuntime:async()=>{},installModulePackage:async()=>({ok:true}),
+    ensureAppDatabaseRuntime:async()=>{state.runtimeDatabaseCalls++;},installModulePackage:async()=>({ok:true}),
+    prepareModuleInstallationProvenance:async()=>{throw Error('Verifier boundary is covered by module-execution-provenance tests');},
+    authorizeModuleStagedInstallation:async()=>{if(state.denyStaging)throw Object.assign(new Error('PROOF_DENIED'),{code:'PROOF_DENIED'});return {execution:'first-party'};},
+    prepareFirstPartyExecutionImage:async()=>({packageRoot:root}),
     prepareInstalledAppDatabase:async(...args)=>{state.prepared.push(args);},
     getProductRoot:()=>root,resolveBonniProjectRoot:()=>root,getRuntimeStateRoot:()=>root,
   };
@@ -99,4 +102,12 @@ test('failed new addon cleanup targets add-on assembly and preserves same-named 
   await f.rollback(f.checked,{key:'addon.docker',before:null});
   assert.equal(await fs.readFile(path.join(assembly,'app/docker/marker'),'utf8'),'fixture');
   await assert.rejects(fs.stat(path.join(assembly,'add-on/docker')),{code:'ENOENT'});
+});
+
+test('database preparation and generated-client registration require a fresh staged provenance check',async t=>{
+  const f=await fixture(t),installer=await f.service();f.state.denyStaging=true;
+  const context={key:'addon.docker',database:{mode:'scoped-v1',delegates:['account']},manifest:f.manifest};
+  await assert.rejects(installer.beforeReplace(f.checked,context),{code:'PROOF_DENIED'});
+  await assert.rejects(installer.install(f.checked,context),{code:'PROOF_DENIED'});
+  assert.equal(f.state.prepared.length,0);assert.equal(f.state.runtimeDatabaseCalls,0);
 });

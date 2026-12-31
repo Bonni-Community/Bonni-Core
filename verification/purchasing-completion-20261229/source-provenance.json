@@ -1,0 +1,21 @@
+{
+  "schema": "stueberl.purchasing-source-provenance/v1",
+  "date": "2026-12-29",
+  "status": "local-development-verification-not-live-release",
+  "scope": "Two exact purchasing policies; durable finance classification; only request512KiB, ACK64KiB.",
+  "tests": {
+    "domainPolicy": 4
+  },
+  "files": [
+    {
+      "path": "apps/backend/src/core/domain-messages/domain-message-runtime.ts",
+      "bytes": 32090,
+      "sha256": "468544f9ed565dae5b108375dff574df989c04a9a5f7933a3ed841b24e285ac3"
+    },
+    {
+      "path": "tests/domain-messages-purchasing.test.ts",
+      "bytes": 4456,
+      "sha256": "bb38ee7875fd31cc9bffafa9cb94e45cdf6a450614455458d2d172f71753d564"
+    }
+  ]
+}

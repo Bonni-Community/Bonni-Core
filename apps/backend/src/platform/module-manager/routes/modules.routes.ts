@@ -16,6 +16,7 @@ import {
 } from "../install/index.js";
 import { listInstalledModules } from "../registry/index.js";
 import { listSystemModules, syncDefaultSystemModules } from "../registry/core-module-registry.service.js";
+import { sanitizeModulePublicMetadata } from '../public-module-metadata.js';
 
 export const systemModulesRouter = Router();
 
@@ -27,7 +28,7 @@ const requireSystemAdmin = requirePermission("SYSTEM_ADMIN");
 
 systemModulesRouter.get("/", async (_req, res, next) => {
   try {
-    res.json({ modules: await listSystemModules() });
+    res.json(sanitizeModulePublicMetadata({ modules: await listSystemModules() }));
   } catch (error) {
     next(error);
   }
@@ -36,7 +37,7 @@ systemModulesRouter.get("/", async (_req, res, next) => {
 systemModulesRouter.post("/sync", requireSystemAdmin, async (_req, res, next) => {
   try {
     const result = await syncDefaultSystemModules();
-    res.json({ ...result, ok: true, modules: await listSystemModules() });
+    res.json(sanitizeModulePublicMetadata({ ...result, ok: true, modules: await listSystemModules() }));
   } catch (error) {
     next(error);
   }
@@ -44,7 +45,8 @@ systemModulesRouter.post("/sync", requireSystemAdmin, async (_req, res, next) =>
 
 systemModulesRouter.get("/packages", async (_req, res, next) => {
   try {
-    res.json({ ok: true, packages: await listModulePackages(), modules: await listModulePackages() });
+    const packages = sanitizeModulePublicMetadata(await listModulePackages());
+    res.json({ ok: true, packages, modules: packages });
   } catch (error) {
     next(error);
   }
@@ -52,7 +54,7 @@ systemModulesRouter.get("/packages", async (_req, res, next) => {
 
 systemModulesRouter.get("/installed", async (_req, res, next) => {
   try {
-    res.json({ ok: true, modules: await listInstalledModules() });
+    res.json(sanitizeModulePublicMetadata({ ok: true, modules: await listInstalledModules() }));
   } catch (error) {
     next(error);
   }
@@ -60,7 +62,7 @@ systemModulesRouter.get("/installed", async (_req, res, next) => {
 
 systemModulesRouter.get("/manifests", async (_req, res, next) => {
   try {
-    res.json({ ok: true, manifests: await listModuleManifests() });
+    res.json(sanitizeModulePublicMetadata({ ok: true, manifests: await listModuleManifests() }));
   } catch (error) {
     next(error);
   }
@@ -68,7 +70,7 @@ systemModulesRouter.get("/manifests", async (_req, res, next) => {
 
 systemModulesRouter.get("/runtime", async (_req, res, next) => {
   try {
-    res.json({ ok: true, modules: await listRegisteredModules() });
+    res.json(sanitizeModulePublicMetadata({ ok: true, modules: await listRegisteredModules() }));
   } catch (error) {
     next(error);
   }
@@ -76,7 +78,7 @@ systemModulesRouter.get("/runtime", async (_req, res, next) => {
 
 systemModulesRouter.get("/packages/:key/install-plan", requireSystemAdmin, async (req, res, next) => {
   try {
-    res.json(await getModuleInstallPlan(readRouteParam(req.params.key)));
+    res.json(sanitizeModulePublicMetadata(await getModuleInstallPlan(readRouteParam(req.params.key))));
   } catch (error) {
     next(error);
   }
@@ -84,7 +86,7 @@ systemModulesRouter.get("/packages/:key/install-plan", requireSystemAdmin, async
 
 systemModulesRouter.post("/packages/:key/install", requireSystemAdmin, async (req, res, next) => {
   try {
-    res.json(await installModulePackage(readRouteParam(req.params.key)));
+    res.json(sanitizeModulePublicMetadata(await installModulePackage(readRouteParam(req.params.key))));
   } catch (error) {
     next(error);
   }
@@ -92,7 +94,7 @@ systemModulesRouter.post("/packages/:key/install", requireSystemAdmin, async (re
 
 systemModulesRouter.post("/packages/:key/activate", requireSystemAdmin, async (req, res, next) => {
   try {
-    res.json(await activateModulePackage(readRouteParam(req.params.key)));
+    res.json(sanitizeModulePublicMetadata(await activateModulePackage(readRouteParam(req.params.key))));
   } catch (error) {
     next(error);
   }
@@ -100,7 +102,7 @@ systemModulesRouter.post("/packages/:key/activate", requireSystemAdmin, async (r
 
 systemModulesRouter.post("/packages/:key/deactivate", requireSystemAdmin, async (req, res, next) => {
   try {
-    res.json(await deactivateModulePackage(readRouteParam(req.params.key)));
+    res.json(sanitizeModulePublicMetadata(await deactivateModulePackage(readRouteParam(req.params.key))));
   } catch (error) {
     next(error);
   }
@@ -108,7 +110,7 @@ systemModulesRouter.post("/packages/:key/deactivate", requireSystemAdmin, async 
 
 systemModulesRouter.post("/packages/:key/uninstall", requireSystemAdmin, async (req, res, next) => {
   try {
-    res.json(await uninstallModulePackage(readRouteParam(req.params.key)));
+    res.json(sanitizeModulePublicMetadata(await uninstallModulePackage(readRouteParam(req.params.key))));
   } catch (error) {
     next(error);
   }
@@ -116,7 +118,7 @@ systemModulesRouter.post("/packages/:key/uninstall", requireSystemAdmin, async (
 
 systemModulesRouter.delete("/packages/:key", requireSystemAdmin, async (req, res, next) => {
   try {
-    res.json(await deleteModulePackage(readRouteParam(req.params.key)));
+    res.json(sanitizeModulePublicMetadata(await deleteModulePackage(readRouteParam(req.params.key))));
   } catch (error) {
     next(error);
   }

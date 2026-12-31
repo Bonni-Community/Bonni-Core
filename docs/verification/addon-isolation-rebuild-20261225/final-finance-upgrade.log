@@ -1,0 +1,40 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.23 test:finance:upgrade
+> node --import tsx tools/test-finance-upgrade.ts
+
+✔ real candidate probe applies only declared Finance SQL although its full package contains incompatible undeclared app bridges (1534.326601ms)
+✔ genuine old Core history is verified while candidate and production apply only the signed Finance delta (1268.040752ms)
+✔ missing or changed genuine historical inventory blocks both delta ports before Finance mutation (823.887278ms)
+✔ delta descriptors outside or unequal to the verified inventory fail before any connection or write (250.574517ms)
+✔ a declared backdated gap still cannot be inserted before genuine already applied history (241.96873ms)
+✔ legacy all-apply ports retain all-file execution, idempotency, exact hashes and strict prefix guards (269.268117ms)
+✔ real primary/reserve upgrade drains old signatures and captures old publishers atomically after both commits (1031.079372ms)
+✔ unknown sessions, missing local scope and failed stop proof abort before the first schema mutation (272.492637ms)
+✔ a concurrent reader appearing at lock acquisition receives the unchanged one-second DDL lock budget (1231.602253ms)
+✔ capture failure on the second protected target rolls both transactions back and retry is complete (1024.96042ms)
+✔ lost Reserve COMMIT response remains gated and the next attempt reconciles the partial ledger and captures (755.938449ms)
+✔ a writer after Reserve commit is detected before release and its durable intent survives a full retry (734.530527ms)
+✔ exact historical hashes, caller transaction and cross-target schema signatures remain mandatory (769.561532ms)
+✔ a same-named capture trigger calling a foreign function is rejected explicitly (161.192433ms)
+✔ declared candidate SQL is the apply allowlist while every packaged SQL hash remains mandatory (134.351737ms)
+✔ code-only candidate keeps the complete SQL inventory check and never invokes the migration runner (81.911407ms)
+✔ all supervisor migration adapters pass complete verified history separately from the authorized delta (70.725851ms)
+✔ only each explicitly marked local fork receives its own shutdown authority (0.410038ms)
+✔ finance upgrade participants equal both sides of the actual fixed protocol policy (1.10855ms)
+✔ accepted path casing always enters the finance gate while malformed path aliases are rejected (569.847584ms)
+✔ all financial sources and receivers are persistently disabled before the full ACK drain can complete (35.012467ms)
+✔ failed dispose survives restart, retains the original enabled state and blocks an unrelated request (23.29518ms)
+✔ failed reactivation is re-quiesced on startup, and crash recovery cannot invent module state (22.699197ms)
+✔ unsafe or malformed recovery files fail closed (7.015493ms)
+✔ IPC keeps parent/process authority and exact binding; no public authentication context is restored (6.325733ms)
+✔ supervisor orders durable financial drain, complete shutdown, capture, activation and proxy commit (1.99751ms)
+✔ supervisor rollback re-quiesces the new receiver and re-proves captures before restoring the old program (25.201328ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11292.059644

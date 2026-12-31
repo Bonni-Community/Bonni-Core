@@ -1,0 +1,5471 @@
+{
+  "key": "app.stueberlapp",
+  "kind": "app",
+  "name": "StüberlApp",
+  "label": "StüberlApp",
+  "version": "0.2.2-x-DEV42+a",
+  "description": "Bar, Küche, Lager, unabhängige Stüberl-Events, Offline-Betrieb und Auswertungen.",
+  "backend": {
+    "entry": "backend/dist/registerFeatureModule.js"
+  },
+  "prisma": {
+    "source": "prisma/domains/stueberlapp",
+    "assembled": "backend/prisma/domains/assembled/app/stueberlapp"
+  },
+  "frontend": {
+    "localProcessing": true,
+    "entry": "frontend/src/main.jsx",
+    "runtimeEntry": "/feature-modules/stueberlapp/index-0.2.2-x-DEV42+a.html",
+    "integration": "iframe",
+    "transport": "opaque-rpc-v1",
+    "rpcContract": {
+      "schemaVersion": "bonni.module-rpc/v1",
+      "moduleId": "app.stueberlapp",
+      "basePath": "/api/apps/stueberlapp",
+      "maxBodyBytes": 50331648,
+      "routes": [
+        {
+          "method": "GET",
+          "path": "/absence/own",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/absence/own/commands",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/absence/review",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/absence/accounts/{owner}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/absence/accounts/{owner}/grants",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 65536
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/absence/accounts/{owner}/expiry",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 8192
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/absence/requests/{owner}/{id}/decision",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 8192
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/ec-status",
+          "idempotency": "forbidden",
+          "query": [
+            "day",
+            "revision",
+            "hash"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/expense-review",
+          "idempotency": "forbidden",
+          "query": [
+            "after"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/expense-review/{id}/original",
+          "idempotency": "forbidden",
+          "query": [
+            "attachment"
+          ],
+          "body": "none",
+          "responseType": "blob"
+        },
+        {
+          "method": "POST",
+          "path": "/expense-review/{id}/status",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 8192
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/bar/identify-nfc",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 512
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/health",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/runtime-configuration",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/brand-logo",
+          "idempotency": "forbidden",
+          "query": [
+            "known"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/manager/brand-logo",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 360000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/events",
+          "idempotency": "forbidden",
+          "query": [
+            "status",
+            "source",
+            "from",
+            "to",
+            "limit"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/events",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/events/import/hocket",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/events/{eventId}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PATCH",
+          "path": "/events/{eventId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/events/{eventId}/prices",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/events/{eventId}/prices",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/reports/sales",
+          "idempotency": "forbidden",
+          "query": [
+            "from",
+            "to",
+            "eventId"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/bar/analysis",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/bar/orders",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/member/analysis",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/member/orders",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/member/bierdeckel/today",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/member/bierdeckel/recent",
+          "idempotency": "forbidden",
+          "query": [
+            "days"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/member/account",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/member/cash-entries",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/member/finances",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/member/receipts",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/member/invoices/{invoiceId}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/member/invoices/{invoiceId}/pdf",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "blob"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/dashboard",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/stock-values",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/money-overview",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/money-accounts",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PATCH",
+          "path": "/application-docks/cashier/money-accounts/{accountId}/balance",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/cash-drawers",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/cash-drawers/{cashDrawerId}/counts",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/expected-revenue",
+          "idempotency": "forbidden",
+          "query": [
+            "preset",
+            "dateFrom",
+            "dateTo",
+            "targetMarginPercent",
+            "fixedCostPercent",
+            "take",
+            "view",
+            "historyMonths"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/operating-journal",
+          "idempotency": "forbidden",
+          "query": [
+            "preset",
+            "from",
+            "to",
+            "kind",
+            "area",
+            "account",
+            "state",
+            "q"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/operating-journal/export",
+          "idempotency": "forbidden",
+          "query": [
+            "preset",
+            "from",
+            "to",
+            "kind",
+            "area",
+            "account",
+            "state",
+            "q",
+            "expectedHash"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/cashbook",
+          "idempotency": "forbidden",
+          "query": [
+            "type",
+            "take",
+            "dateFrom",
+            "dateTo",
+            "preset"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/bookings",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/invoices",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/receipts",
+          "idempotency": "forbidden",
+          "query": [
+            "q",
+            "from",
+            "to",
+            "link",
+            "file"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/invoices/{invoiceId}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/invoices/{invoiceId}/pdf",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "blob"
+        },
+        {
+          "method": "GET",
+          "path": "/billing/invoices",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/billing/settlements",
+          "idempotency": "forbidden",
+          "query": [
+            "status"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/billing/finance-sessions",
+          "idempotency": "forbidden",
+          "query": [
+            "settlementId",
+            "memberId",
+            "memberAccountId",
+            "status"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/billing/finance-sessions/{sessionId}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/billing/finance-sessions/{sessionId}/invoices",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/billing/finance-sessions/{sessionId}/clarification",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/billing/finance-sessions/{sessionId}/clarification/resolve",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/billing/finance-sessions/{sessionId}/close",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/billing/invoices/{invoiceId}/pay",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144,
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "amountCents"
+              ],
+              "properties": {
+                "amountCents": {
+                  "type": "integer"
+                },
+                "paymentMethodId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "paymentMethodKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "note": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            }
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/billing/invoices/{invoiceId}/finalize",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/bierdeckel/open/me",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/bierdeckel/service-tabs",
+          "idempotency": "forbidden",
+          "query": [
+            "serviceArea",
+            "serviceStatus",
+            "tabLocationId",
+            "tabGroupId",
+            "limit"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/bierdeckel/tabs/{tabId}/service",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144,
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "serviceStatus"
+              ],
+              "properties": {
+                "serviceStatus": {
+                  "type": "string",
+                  "enum": [
+                    "ORDERED",
+                    "IN_PROGRESS",
+                    "DELIVERED",
+                    "COMPLETED",
+                    "CANCELLED"
+                  ]
+                },
+                "note": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            }
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/bierdeckel/groups",
+          "idempotency": "forbidden",
+          "query": [
+            "responsibleMemberId",
+            "status"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/bierdeckel/assumptions",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/bierdeckel/assumptions/{assumptionId}/cancel",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/bierdeckel/groups/{groupId}/prepare-booking",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/bierdeckel/payment-pending/member/{memberId}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/bierdeckel/{bierdeckelId}/request-payment",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144,
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "description": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              }
+            }
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "DELETE",
+          "path": "/bierdeckel/{bierdeckelId}/items/{itemId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/bierdeckel/{bierdeckelId}/items/{itemId}/correct-price",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/bierdeckel/{bierdeckelId}/cash-payment",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144,
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "paymentExternalId",
+                "amountCents",
+                "paidAt"
+              ],
+              "properties": {
+                "paymentExternalId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 180
+                },
+                "amountCents": {
+                  "type": "integer"
+                },
+                "paidAt": {
+                  "type": "string",
+                  "maxLength": 80
+                }
+              }
+            }
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/bierdeckel/mine/{bierdeckelId}/approve",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/bierdeckel/mine/{bierdeckelId}/dispute",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/bierdeckel/mine/{bierdeckelId}/dispute/resolve",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/products/categories",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/manager/products/categories/defaults",
+          "idempotency": "required",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/manager/products/categories",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PATCH",
+          "path": "/application-docks/manager/products/categories/{categoryId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "DELETE",
+          "path": "/application-docks/manager/products/categories/{categoryId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/packaging/tree",
+          "idempotency": "forbidden",
+          "query": [
+            "productId"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/manager/packaging/nodes",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PATCH",
+          "path": "/application-docks/manager/packaging/nodes/{nodeId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "DELETE",
+          "path": "/application-docks/manager/packaging/nodes/{nodeId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/manager/packaging/nodes/{nodeId}/linked-category-children",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/manager/packaging/nodes/{nodeId}/attributes",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "DELETE",
+          "path": "/application-docks/manager/packaging/attributes/{attributeId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PATCH",
+          "path": "/application-docks/manager/packaging/display/products/{productId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/manager/packaging/display/products/{productId}/image",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 16777216
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PATCH",
+          "path": "/application-docks/manager/packaging/display/categories/{categoryId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/manager/packaging/display/categories/{categoryId}/image",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 16777216
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/products",
+          "idempotency": "forbidden",
+          "query": [
+            "take",
+            "barcode"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/manager/products",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/products/{productId}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/products/{productId}/purchases",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/products/{productId}/ranking",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/products/{productId}/stock",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PATCH",
+          "path": "/application-docks/manager/products/{productId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "DELETE",
+          "path": "/application-docks/manager/products/{productId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 512
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/products/{productId}/versions",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/manager/products/{productId}/versions",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PATCH",
+          "path": "/application-docks/manager/products/versions/{versionId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PATCH",
+          "path": "/application-docks/manager/products/versions/{versionId}/price",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PATCH",
+          "path": "/application-docks/manager/products/versions/{versionId}/minimum-stock",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PATCH",
+          "path": "/application-docks/manager/products/versions/{versionId}/block",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PATCH",
+          "path": "/application-docks/manager/products/{productId}/current-version/{versionId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 512
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/members",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/members/{memberId}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/members",
+          "idempotency": "forbidden",
+          "query": [
+            "search",
+            "status"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/manager/members",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/members/{memberId}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/members/{memberId}/history",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PATCH",
+          "path": "/application-docks/manager/members/{memberId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "DELETE",
+          "path": "/application-docks/manager/members/{memberId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PATCH",
+          "path": "/application-docks/manager/members/{memberId}/activate",
+          "idempotency": "required",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/system/sales-settings",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/manager/system/sales-settings",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/manager/system/sales-settings/ensure-tally-products",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/surface-settings",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/manager/surface-settings",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 16777216
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/warehouse/stock",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/warehouse/deposits",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/warehouse/deposits/{kindId}/count",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 512
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/warehouse/product-storage/connect",
+          "idempotency": "optional",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 512
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/warehouse/article-products",
+          "idempotency": "forbidden",
+          "query": [
+            "take",
+            "barcode"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/warehouse/article-products",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/warehouse/inventory/count",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/warehouse/inventory/photo-preview",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 9437184
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/warehouse/inventory/photo-example",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 9437184
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/warehouse/inventory/photo-focus",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/warehouse/inventory/photo-focus",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/warehouse/products/structured",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/warehouse/products/structured/{productId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/warehouse/availability",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/warehouse/state",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/warehouse/reactions",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/warehouse/goods-receipts",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/warehouse/goods-receipts/purchasers",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/warehouse/goods-receipts",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PATCH",
+          "path": "/application-docks/warehouse/{productId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/warehouse/movements",
+          "idempotency": "forbidden",
+          "query": [
+            "limit"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/history",
+          "idempotency": "forbidden",
+          "query": [
+            "historyKey"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/history/{historyKey}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/history",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/media/files/{mediaPath*}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "blob"
+        },
+        {
+          "method": "GET",
+          "path": "/api/system/explorer/workspace",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/system/explorer/workspace/folders/{folderId}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/api/system/explorer/workspace/folders",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/system/explorer/workspace/search",
+          "idempotency": "forbidden",
+          "query": [
+            "q"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/api/system/explorer/workspace/folders/{folderId}/files",
+          "idempotency": "required",
+          "query": "none",
+          "headers": [
+            "x-archive-original-name",
+            "x-archive-display-name",
+            "x-archive-content-type"
+          ],
+          "body": {
+            "type": "blob",
+            "maxBytes": 33554432,
+            "contentType": "application/octet-stream"
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/system/explorer/workspace/files/{fileId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/system/explorer/workspace/files/{fileId}/download",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "blob"
+        },
+        {
+          "method": "GET",
+          "path": "/bierdeckel/account/member/{memberId}",
+          "idempotency": "forbidden",
+          "query": [
+            "before"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/bierdeckel/mine/account",
+          "idempotency": "forbidden",
+          "query": [
+            "before"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/bierdeckel/account/operations",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 8192,
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "operationId",
+                "owner",
+                "kind",
+                "receivableExternalId",
+                "memberId",
+                "occurredAt",
+                "reason",
+                "schemaVersion",
+                "amountCents",
+                "expectedRevision",
+                "expectedCreditRevision"
+              ],
+              "properties": {
+                "operationId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 180
+                },
+                "owner": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 180
+                },
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 180
+                },
+                "receivableExternalId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 180
+                },
+                "memberId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 180
+                },
+                "occurredAt": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 180
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "schemaVersion": {
+                  "type": "integer"
+                },
+                "amountCents": {
+                  "type": "integer"
+                },
+                "expectedRevision": {
+                  "type": "integer"
+                },
+                "expectedCreditRevision": {
+                  "type": "integer"
+                },
+                "previousOperationId": {
+                  "type": "string",
+                  "maxLength": 180
+                }
+              }
+            }
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/system/booking-diagnostics",
+          "idempotency": "forbidden",
+          "query": [
+            "orderId",
+            "memberId",
+            "from",
+            "to",
+            "before"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/system/booking-diagnostics/{groupId}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/reports/product-demand",
+          "idempotency": "forbidden",
+          "query": [
+            "days",
+            "leadDays",
+            "safetyDays",
+            "includeEvents",
+            "timeZone",
+            "productId",
+            "includePromotions"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/reports/product-sales-history",
+          "idempotency": "forbidden",
+          "query": [
+            "productId",
+            "timeZone",
+            "includeEvents",
+            "includePromotions"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/bar/product-ranking",
+          "idempotency": "forbidden",
+          "query": [
+            "memberId",
+            "days",
+            "timeZone"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/stock-planning/calendar",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/stock-planning/calendar",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 24000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/stock-planning/products/{productId}/batches",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/stock-planning/products/{productId}/batches",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 24000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/stock-planning/deliveries",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/stock-planning/deliveries",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 24000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/stock-planning/deliveries/{id}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/stock-planning/deliveries/{id}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 24000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/stock-planning/forecasts",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/stock-planning/forecasts",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 24000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/stock-planning/forecasts/{id}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/stock-planning/products/{productId}/mhd-outcomes",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/member/product-preferences",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/member/product-preferences/{productId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1024
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/stock-planning/capacity",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/stock-planning/capacity",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/stock-planning/products/{productId}/purchase-prices",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/hub/status",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/hub/products",
+          "idempotency": "forbidden",
+          "query": [
+            "q",
+            "kind",
+            "active",
+            "limit",
+            "cursor"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/hub/products/{id}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/hub/products/{id}/history",
+          "idempotency": "forbidden",
+          "query": [
+            "afterRevision",
+            "limit"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/hub/products/create",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 16384
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/hub/products/update",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 16384
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/hub/products/archive",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 16384
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/manager/product-storage/connect",
+          "idempotency": "optional",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 512
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/session",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/health",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/recipes",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/plans",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/foods",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/books",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/recipes/{id}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/addons/gourmet/recipes/{id}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/plans/{id}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/addons/gourmet/plans/{id}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/foods/{id}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/addons/gourmet/foods/{id}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/books/{id}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/addons/gourmet/books/{id}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/settings",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/settings",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/stock",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/stock/{id}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/addons/gourmet/stock/{id}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/shopping",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/shopping/{id}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/addons/gourmet/shopping/{id}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/engagement",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/recipes/{id}/view",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/recipes/{id}/rating",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/recipes/{id}/image",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/addons/gourmet/recipes/{id}/image",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/extension",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/spaces",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/menu/today",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/menu/today/{spaceId}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/menu/display",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/menu/display/{spaceId}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/menu/preview",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/menu/preview/{spaceId}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/exchange/exports/{id}/chunks/{part}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/exchange/exports/{id}/images/{recipeId}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/menu/swap",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/menu/attendance",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 2048,
+            "required": true
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/menu/visibility",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/spaces/{id}/display-link",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/exchange/imports",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/exchange/imports/{id}/chunks/{part}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/exchange/imports/{id}/preview",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/exchange/imports/{id}/images/{recipeId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/exchange/imports/{id}/commit",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/exchange/exports",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/addons/gourmet/exchange/imports/{id}",
+          "idempotency": "required",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/addons/gourmet/exchange/exports/{id}",
+          "idempotency": "required",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/import-source/web",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/warehouse",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/warehouse/setup",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1048576
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/content/status",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/content/rebuild-index",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1024
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/content/media",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/tips",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/tips/updates",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/tips/updates/{session}/chunks/{part}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 650000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/tips/updates/{session}/preview",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 1024
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/tips/updates/{session}/commit",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/addons/gourmet/tips/updates/{session}",
+          "idempotency": "required",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/tips/for-recipe",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/tips/{id}/active",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/tips/{id}/note",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/tips/{id}/note",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 50000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/tips/{id}/media",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/import-source/capture",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/warehouse/capture/features",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/warehouse/capture/jobs",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/warehouse/capture/jobs/{id}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/warehouse/capture/jobs/{id}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/warehouse/capture/jobs/{id}/photos/{photoId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 9437184
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/warehouse/capture/jobs/{id}/cancel",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/warehouse/capture/jobs/{id}/photos/{photoId}/retry",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/warehouse/capture/evaluations/{id}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/warehouse/capture/evaluations/{id}/receipt-links",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/warehouse/capture/prepare",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 47185920
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/warehouse/capture/web",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/warehouse/capture/feedback",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/warehouse/capture/learning",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/warehouse/capture/learning/configure",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/warehouse/capture/learning/forget",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/warehouse/receipt-scan/prepare",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 9437184
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/warehouse/receipt-scan/jobs/{id}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/warehouse/receipt-scan/preview",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 524288
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/warehouse/receipt-scan/commit",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 524288
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/warehouse/receipt-scan/ocr-learning",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/capture/features",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/capture/jobs",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/manager/capture/jobs/{id}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/capture/jobs/{id}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/manager/capture/jobs/{id}/photos/{photoId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 9437184
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/manager/capture/jobs/{id}/cancel",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/manager/capture/jobs/{id}/photos/{photoId}/retry",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/capture/evaluations/{id}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/manager/capture/evaluations/{id}/receipt-links",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/manager/capture/prepare",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 47185920
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/manager/capture/web",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/import-source/prepare",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 47185920
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/import-source/capture/jobs/{id}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/manager/capture/feedback",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/capture/learning",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/manager/capture/learning/configure",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/manager/capture/learning/forget",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/manager/products/{productId}/image",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 16777216
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/warehouse/products/{productId}/image",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 16777216
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/warehouse/products/{productId}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/products/{productId}/image",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/warehouse/products/{productId}/image",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/notifications",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/api/notifications/{notificationId}/archive",
+          "idempotency": "required",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/manager/surface-device/current",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 16384
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/surface-profiles",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/manager/surface-profiles",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 16384
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/manager/surface-profiles/{profileId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 16384
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/manager/surface-devices/{deviceId}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 16384
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/bar/products/{productId}/image",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/members/{memberId}/devices",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/manager/members/{memberId}/devices/{deviceId}/actions",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/members/{memberId}/overview",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/system/credit-policy",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/manager/system/credit-policy",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/members/{memberId}/credit-policy",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/manager/members/{memberId}/credit-policy",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/system/member-privacy",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/manager/system/member-privacy",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/member-privacy",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/member-privacy/acknowledgements",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/members/{memberId}/cashkonto",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/members/{memberId}/cashkonto/bierdeckel",
+          "idempotency": "forbidden",
+          "query": [
+            "offset",
+            "limit"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/members/{memberId}/cashkonto/bierdeckel/{documentId}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/members/{memberId}/cashkonto/rechnungen",
+          "idempotency": "forbidden",
+          "query": [
+            "offset",
+            "limit"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/members/{memberId}/cashkonto/rechnungen/{documentId}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/members/{memberId}/cashkonto",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/members/{memberId}/cashkonto/bierdeckel",
+          "idempotency": "forbidden",
+          "query": [
+            "offset",
+            "limit"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/members/{memberId}/cashkonto/bierdeckel/{documentId}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/members/{memberId}/cashkonto/rechnungen",
+          "idempotency": "forbidden",
+          "query": [
+            "offset",
+            "limit"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/members/{memberId}/cashkonto/rechnungen/{documentId}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/daily-closings",
+          "idempotency": "forbidden",
+          "query": [
+            "day",
+            "revision",
+            "format"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/daily-closings",
+          "idempotency": "required",
+          "query": "none",
+          "body": "json",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/cash-report",
+          "idempotency": "forbidden",
+          "query": [
+            "preset",
+            "from",
+            "to",
+            "grouping",
+            "format",
+            "expectedHash"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/account-overview",
+          "idempotency": "forbidden",
+          "query": [
+            "preset",
+            "from",
+            "to",
+            "q"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/account-overview/{transactionId}/classification",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 8192,
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sourceHash",
+                "expectedRevision",
+                "bucket",
+                "category",
+                "counterpart"
+              ],
+              "properties": {
+                "sourceHash": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$",
+                  "maxLength": 64
+                },
+                "expectedRevision": {
+                  "type": "integer"
+                },
+                "bucket": {
+                  "type": "string",
+                  "enum": [
+                    "INCOME",
+                    "PURCHASE",
+                    "FIXED",
+                    "OTHER"
+                  ]
+                },
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "DRINK",
+                    "FOOD",
+                    "OTHER"
+                  ]
+                },
+                "counterpart": {
+                  "type": "string",
+                  "maxLength": 180
+                }
+              }
+            }
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/account-overview/receipts/{receiptId}/link",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 8192,
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sourceHash",
+                "receiptHash",
+                "transactionId"
+              ],
+              "properties": {
+                "sourceHash": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$",
+                  "maxLength": 64
+                },
+                "receiptHash": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$",
+                  "maxLength": 64
+                },
+                "transactionId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,180}$",
+                  "maxLength": 180
+                }
+              }
+            }
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/finance/settings",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/finance/settings",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 240000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/finance/deckels",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/finance/members/{memberId}/preview",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 22000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/finance/members/{memberId}/issue",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 24000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/finance/members/{memberId}/deckels/{tabId}/clarification",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 8000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/finance/invoices",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/finance/invoices/{invoiceId}/payment",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/finance/invoices/{invoiceId}/pdf",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "blob"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/finance/bank",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/finance/bank/accounts",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/finance/bank/import/preview",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 8388608
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/finance/bank/import/confirm",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 320000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/finance/invoices/{invoiceId}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/finance/reconcile",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 512
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/finance/reconcile/invoices",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 512
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/finance/bank/sync",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 512
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/finance/bank/rows/{rowId}/assignment",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/finance/bank/rows/{rowId}/assignment/preview",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/finance/bank/rows/{rowId}/assignment",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 4096
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/member/payouts",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/member/payouts",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 100000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/member/payouts/{payoutId}/cancel",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 100000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/member/payouts/receipts/{receiptId}/pdf",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "blob"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/finance/payouts",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/finance/payouts/reconcile",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 100000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/finance/payouts/{payoutId}/approve",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 100000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/finance/payouts/{payoutId}/reject",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 100000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/finance/payout-batches",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 100000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/finance/payout-batches/{batchId}/{format}",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "blob"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/members/{memberId}/cashkonto/auszahlungsbelege/{receiptId}/pdf",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "blob"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/manager/members/{memberId}/cashkonto/auszahlungsbelege/{receiptId}/pdf",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "blob"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/member/paypal",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/member/paypal/top-ups",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 8000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/member/paypal/link",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 8000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/member/paypal/link/confirm",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 8000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/member/paypal/unlink",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 8000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/member/paypal/payments/{commandId}/confirm",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 8000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/member/paypal/private/intents",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 8000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/member/paypal/private/cancel",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 8000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/hub/inventory/status",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/hub/inventory/plan",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/hub/inventory/mode",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 2000000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/hub/inventory/adopt",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 2000000
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/stock/shared-status",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/absence/accounts/{owner}/work-patterns",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/absence/accounts/{owner}/time-entries",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 8192
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/absence/requests/{owner}/{id}/timing",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 65536
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/events/retroactive/catalog",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/events/{eventId}/retroactive/preview",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 65536
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/events/{eventId}/retroactive/apply",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 65536
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/member/top-up",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/member/top-up/intents",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 8192
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/member/top-up/history",
+          "idempotency": "forbidden",
+          "query": [
+            "before"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/member/top-up/receipts/{receiptId}/pdf",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "blob"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/cashier/setup",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/cashier/setup",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 8192
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/warehouse/inventory/draft",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json",
+          "headers": [
+            "cache-control"
+          ]
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/warehouse/inventory/draft",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json",
+          "headers": [
+            "cache-control"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/warehouse/inventory/draft/commit",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json",
+          "headers": [
+            "cache-control"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/warehouse/goods-receipt-draft",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json",
+          "headers": [
+            "cache-control"
+          ]
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/warehouse/goods-receipt-draft",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json",
+          "headers": [
+            "cache-control"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/warehouse/shopping-list",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json",
+          "headers": [
+            "cache-control"
+          ]
+        },
+        {
+          "method": "PUT",
+          "path": "/application-docks/warehouse/shopping-list",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json",
+          "headers": [
+            "cache-control"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/application-docks/warehouse/goods-receipt-draft/commit",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 262144
+          },
+          "responseType": "json",
+          "headers": [
+            "cache-control"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/bierdeckel/mine/{id}/clarification-history",
+          "idempotency": "forbidden",
+          "query": [
+            "cursor"
+          ],
+          "body": "none",
+          "responseType": "json",
+          "headers": [
+            "cache-control"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/bierdeckel/{id}/clarification-history",
+          "idempotency": "forbidden",
+          "query": [
+            "cursor"
+          ],
+          "body": "none",
+          "responseType": "json",
+          "headers": [
+            "cache-control"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/application-docks/member/products/{productId}/image",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/apps/kontorapp/paperwork/stueberl",
+          "idempotency": "forbidden",
+          "query": [
+            "after"
+          ],
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/apps/kontorapp/paperwork/stueberl/{documentId}/original",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "blob"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/sourdough",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/sourdough/starters/{id}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 131072
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/addons/gourmet/sourdough/starters/{id}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 131072
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/sourdough/starters/{id}/action",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 131072
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/sourdough/preview",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 131072
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/sourdough/plans/{id}",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 131072
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/sourdough/plans/{id}/action",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 131072
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/addons/gourmet/sourdough/helper",
+          "idempotency": "required",
+          "query": "none",
+          "body": {
+            "type": "json",
+            "maxBytes": 131072
+          },
+          "responseType": "json"
+        },
+        {
+          "method": "GET",
+          "path": "/api/addons/gourmet/sourdough/recipes",
+          "idempotency": "forbidden",
+          "query": "none",
+          "body": "none",
+          "responseType": "json"
+        }
+      ]
+    },
+    "publicRoot": "frontend/dist",
+    "mountPath": "/feature-modules/stueberlapp",
+    "route": "app.stueberlapp",
+    "sandboxCapabilities": [
+      "downloads",
+      "forms",
+      "popups"
+    ]
+  },
+  "navigation": [
+    {
+      "key": "app.stueberlapp",
+      "label": "StüberlApp",
+      "route": "app.stueberlapp",
+      "icon": "beer",
+      "permission": "module.app-stueberlapp.member"
+    }
+  ],
+  "provides": [
+    "app.stueberlapp",
+    "stueberl.sales",
+    "stueberl.members",
+    "stueberl.warehouse",
+    "stueberl.billing",
+    "stueberl.events",
+    "stueberl.reports"
+  ],
+  "dependsOn": [
+    "addon.hub",
+    "core.private-data",
+    "core.auth",
+    "core.permissions",
+    "core.terminal-accounts",
+    "core.media",
+    "core.files",
+    "core.module-services",
+    "core.request-identity",
+    "core.nfc",
+    "core.members",
+    "core.archive",
+    "core.two-factor",
+    "core.module-settings",
+    "core.domain-messages",
+    "core.hub-products",
+    "core.hub-inventory"
+  ],
+  "installProfiles": [
+    "private",
+    "terminal"
+  ],
+  "permissions": {
+    "provides": [
+      "module.app-stueberlapp.member",
+      "module.app-stueberlapp.manager",
+      "module.app-stueberlapp.storeman",
+      "module.app-stueberlapp.treasurer",
+      "module.app-stueberlapp.expense-reviewer",
+      "module.app-stueberlapp.helper",
+      "module.app-stueberlapp.barkeeper",
+      "module.app-stueberlapp.kitchen",
+      "module.app-stueberlapp.table"
+    ],
+    "requires": [
+      "hub.products.read",
+      "hub.products.write",
+      "hub.stock.read",
+      "hub.stock.write",
+      "addon.paypal.configure"
+    ]
+  },
+  "compatibility": {
+    "minimumCoreVersion": "0.1.22-x-DEV58",
+    "maximumCoreVersion": "0.1.23"
+  },
+  "security": {
+    "requiresAuth": true,
+    "exposesApi": true,
+    "exposesFrontend": true,
+    "requiresAudit": true
+  },
+  "installation": {
+    "installable": true,
+    "autoInstall": false,
+    "snapshotRequired": true,
+    "rollbackSupported": false,
+    "healthcheckRequired": true
+  },
+  "metadata": {
+    "coreLine": "x",
+    "memberDevices": {
+      "contractVersion": "bonni.member-devices/v1"
+    },
+    "memberNavigation": [
+      {
+        "section": "stueberl",
+        "label": "Mein Stüberl",
+        "presentation": "application",
+        "profiles": [
+          "member",
+          "manager",
+          "storeman",
+          "treasurer",
+          "helper"
+        ]
+      },
+      {
+        "section": "buchen",
+        "label": "Im Stüberl buchen",
+        "presentation": "application",
+        "profiles": [
+          "member",
+          "manager",
+          "storeman",
+          "treasurer",
+          "helper"
+        ]
+      },
+      {
+        "section": "bierdeckel",
+        "label": "Bierdeckel",
+        "presentation": "application",
+        "profiles": [
+          "member",
+          "manager",
+          "storeman",
+          "treasurer",
+          "helper"
+        ]
+      },
+      {
+        "section": "konto",
+        "label": "Stüberl-Konto",
+        "presentation": "application",
+        "profiles": [
+          "member",
+          "manager",
+          "storeman",
+          "treasurer",
+          "helper"
+        ]
+      },
+      {
+        "section": "rechnung",
+        "label": "Stüberl-Rechnungen",
+        "presentation": "application",
+        "profiles": [
+          "member",
+          "manager",
+          "storeman",
+          "treasurer",
+          "helper"
+        ]
+      },
+      {
+        "section": "privacy",
+        "label": "Stüberl-Datenschutz",
+        "presentation": "application",
+        "profiles": [
+          "member",
+          "manager",
+          "storeman",
+          "treasurer",
+          "helper"
+        ]
+      },
+      {
+        "section": "expense-review",
+        "label": "Stüberl-Auslagen prüfen",
+        "presentation": "application",
+        "profiles": [
+          "expense-reviewer"
+        ]
+      }
+    ],
+    "moduleServices": {
+      "connections": [
+        "addon.paypal",
+        "app.kontorapp",
+        "app.ressortapp"
+      ],
+      "provides": [
+        {
+          "id": "ressortMigration",
+          "version": "bonni.ressort-migration/v1",
+          "operations": [
+            "snapshot"
+          ]
+        },
+        {
+          "id": "ressortContext",
+          "version": "bonni.ressort-context/v1",
+          "operations": [
+            "read"
+          ]
+        },
+        {
+          "id": "appBook",
+          "version": "bonni.finance.app-book/v1",
+          "operations": [
+            "read",
+            "readMany",
+            "update",
+            "reverse"
+          ]
+        },
+        {
+          "id": "cashReport",
+          "version": "bonni.finance.stueberl-cash-report/v1",
+          "operations": [
+            "read",
+            "readDay",
+            "readEcDays"
+          ]
+        },
+        {
+          "id": "expenseRouting-reader",
+          "version": "bonni.finance.stueberl-expense-routing/v1",
+          "operations": [
+            "available"
+          ]
+        },
+        {
+          "id": "expenseRouting-assistant",
+          "version": "bonni.finance.stueberl-expense-routing/v1",
+          "operations": [
+            "available"
+          ]
+        },
+        {
+          "id": "expenseRouting-manager",
+          "version": "bonni.finance.stueberl-expense-routing/v1",
+          "operations": [
+            "available"
+          ]
+        },
+        {
+          "id": "memberArea",
+          "version": "bonni.member-area/v1",
+          "operations": [
+            "status",
+            "confirmPrivacy"
+          ]
+        },
+        {
+          "id": "paypalPrivateFinance",
+          "version": "bonni.finance.private-paypal/v1",
+          "operations": [
+            "apply"
+          ]
+        },
+        {
+          "id": "accountErasure",
+          "version": "bonni.account-erasure/v3",
+          "operations": [
+            "inspect",
+            "freeze",
+            "erase",
+            "verify",
+            "retentionPreview"
+          ]
+        }
+      ],
+      "consumes": [
+        {
+          "provider": "app.kontorapp",
+          "id": "stueberlEcStatus",
+          "version": "bonni.finance.stueberl-ec-status/v1",
+          "operations": [
+            "read"
+          ],
+          "permission": "module.app-stueberlapp.treasurer"
+        },
+        {
+          "provider": "app.kontorapp",
+          "id": "stueberlExpenseReview",
+          "version": "bonni.finance.stueberl-expenses/v1",
+          "operations": [
+            "list",
+            "original",
+            "status"
+          ],
+          "permission": "module.app-stueberlapp.expense-reviewer"
+        },
+        {
+          "provider": "addon.paypal",
+          "id": "paypalPrivateProof",
+          "version": "bonni.payments.paypal/v1",
+          "operations": [
+            "proof"
+          ],
+          "permission": "addon.paypal.configure"
+        },
+        {
+          "provider": "app.kontorapp",
+          "id": "paypalPrivateFinance",
+          "version": "bonni.finance.private-paypal/v1",
+          "operations": [
+            "apply"
+          ],
+          "permission": "addon.paypal.configure"
+        },
+        {
+          "provider": "addon.paypal",
+          "id": "paypalStueberl",
+          "version": "bonni.payments.paypal/v1",
+          "operations": [
+            "features",
+            "profile",
+            "startLink",
+            "confirmLink",
+            "unlink",
+            "createPayment",
+            "payment",
+            "confirmPayment",
+            "createPrivateIntent",
+            "privateState",
+            "cancelPrivateIntent"
+          ],
+          "permission": "module.app-stueberlapp.member"
+        },
+        {
+          "provider": "app.kontorapp",
+          "id": "paypalMemberFinance",
+          "version": "bonni.finance.paypal/v1",
+          "operations": [
+            "apply"
+          ],
+          "permission": "module.app-stueberlapp.member"
+        },
+        {
+          "provider": "app.kontorapp",
+          "id": "stueberlFinanceTreasurer",
+          "version": "bonni.finance.stueberl-workspace/v1",
+          "operations": [
+            "features",
+            "accounts",
+            "readBank",
+            "refreshBank",
+            "registerInvoice",
+            "invoiceState",
+            "receivePayment",
+            "assignBankPayment",
+            "creditBankTopUp",
+            "reservePayout",
+            "releasePayout",
+            "confirmPayout"
+          ],
+          "permission": "module.app-stueberlapp.treasurer"
+        },
+        {
+          "provider": "app.kontorapp",
+          "id": "stueberlFinanceManager",
+          "version": "bonni.finance.stueberl-workspace/v1",
+          "operations": [
+            "features",
+            "accounts",
+            "readBank",
+            "refreshBank",
+            "registerInvoice",
+            "invoiceState",
+            "receivePayment",
+            "assignBankPayment",
+            "creditBankTopUp",
+            "reservePayout",
+            "releasePayout",
+            "confirmPayout"
+          ],
+          "permission": "module.app-stueberlapp.manager"
+        },
+        {
+          "provider": "addon.capture",
+          "id": "capture",
+          "version": "bonni.capture/v1",
+          "operations": [
+            "features",
+            "create",
+            "list",
+            "detail",
+            "upload",
+            "cancel",
+            "retry",
+            "prepare",
+            "web",
+            "feedback",
+            "learning",
+            "learningConfigure",
+            "learningForget",
+            "receiptLearning"
+          ],
+          "permission": "module.app-stueberlapp.manager"
+        },
+        {
+          "provider": "addon.capture",
+          "id": "receiptCapture",
+          "version": "bonni.capture.receipt/v1",
+          "operations": [
+            "prepare",
+            "detail",
+            "receiptLearning",
+            "learnBooking",
+            "assemble"
+          ],
+          "permission": "module.app-stueberlapp.storeman"
+        },
+        {
+          "provider": "addon.capture",
+          "id": "inventoryImage",
+          "version": "bonni.capture.inventory-image/v1",
+          "operations": [
+            "inspect",
+            "learn",
+            "focusReferences",
+            "learnFocus"
+          ],
+          "permission": "module.app-stueberlapp.storeman"
+        }
+      ]
+    },
+    "hubInventory": {
+      "contractVersion": "hub.inventory/v1",
+      "adoptionRequired": true,
+      "operations": [
+        "mode",
+        "configure",
+        "snapshot",
+        "prepare",
+        "finish",
+        "adopt",
+        "confirmReady",
+        "history",
+        "subscribe"
+      ],
+      "profilePermissions": {
+        "member": [
+          "hub.products.read",
+          "hub.stock.read",
+          "hub.stock.write"
+        ],
+        "manager": [
+          "hub.products.read",
+          "hub.products.write",
+          "hub.stock.read",
+          "hub.stock.write"
+        ],
+        "storeman": [
+          "hub.products.read",
+          "hub.products.write",
+          "hub.stock.read",
+          "hub.stock.write"
+        ],
+        "barkeeper": [
+          "hub.products.read",
+          "hub.stock.read",
+          "hub.stock.write"
+        ],
+        "kitchen": [
+          "hub.products.read",
+          "hub.stock.read",
+          "hub.stock.write"
+        ],
+        "table": [
+          "hub.products.read",
+          "hub.stock.read",
+          "hub.stock.write"
+        ]
+      }
+    },
+    "hubProducts": {
+      "contractVersion": "hub.products/v2",
+      "operations": [
+        "get",
+        "list",
+        "create",
+        "update",
+        "archive",
+        "restore",
+        "history",
+        "subscribe"
+      ]
+    },
+    "requiresAuth": true,
+    "autoAssignMemberAccess": true,
+    "nfcAccessProfiles": [
+      "barkeeper"
+    ],
+    "packageLifecycle": {
+      "schemaVersion": "bonni.app-package/v1",
+      "buildOwner": "core",
+      "coreBuildRequired": true,
+      "prismaAssembly": "core-managed"
+    },
+    "database": {
+      "mode": "scoped-v1",
+      "domain": "stueberl",
+      "schemaUpgrade": {
+        "schema": "bonni.app-schema-upgrade/v1",
+        "file": "database/migrations/runtime.json",
+        "sha256": "a48dc6546d98c8f26957461a1d2f0c4fadc427a7ab66867131df39beefc8d830"
+      },
+      "delegates": [
+        "accountingTransaction",
+        "additive",
+        "ageRestriction",
+        "article",
+        "articleCalculation",
+        "articleMetrics",
+        "articleStock",
+        "articleTransaction",
+        "articleVariant",
+        "asset",
+        "borrowableItem",
+        "building",
+        "cashBookEntry",
+        "cashClosing",
+        "cashClosingItem",
+        "cashDrawer",
+        "cashShiftReport",
+        "checklist",
+        "checklistItem",
+        "checklistRun",
+        "checklistRunItem",
+        "consumptionStatistic",
+        "container",
+        "containerContent",
+        "containerContentPrice",
+        "containerDeposit",
+        "containerElement",
+        "containerModule",
+        "containerModuleUsage",
+        "containerStock",
+        "containerUsage",
+        "containerVersion",
+        "contributionCategory",
+        "contributionConflict",
+        "contributionDuplicateCheck",
+        "contributionDuplicateRule",
+        "contributionPreference",
+        "conversion",
+        "conversionInput",
+        "conversionOutput",
+        "conversionTransaction",
+        "crossContaminationRule",
+        "dangerousCombinationWarning",
+        "dataSource",
+        "depositCalculation",
+        "depositProduct",
+        "depositStock",
+        "depositTransaction",
+        "depositType",
+        "device",
+        "dunningRun",
+        "emergencyModuleLock",
+        "emergencyPolicy",
+        "errorFingerprint",
+        "errorOccurrence",
+        "event",
+        "eventAnswer",
+        "eventBenefitRule",
+        "eventBenefitUsage",
+        "eventContribution",
+        "eventGuest",
+        "eventMealOption",
+        "eventMealSelection",
+        "eventMenu",
+        "eventMovieOption",
+        "eventMovieVote",
+        "eventNeed",
+        "eventQuestion",
+        "eventQuestionnaire",
+        "eventRegistration",
+        "eventRoomReservation",
+        "eventSeatReservation",
+        "featureFlag",
+        "financeAccount",
+        "financeCalculation",
+        "financeCategory",
+        "financeClosing",
+        "financeEvent",
+        "financePurpose",
+        "financeReceipt",
+        "financeReserve",
+        "financeSession",
+        "financeSessionEntry",
+        "financeTaxRate",
+        "financeTaxRule",
+        "financeTransaction",
+        "financeTransactionLine",
+        "financeUsage",
+        "fundTransaction",
+        "infrastructureNode",
+        "infrastructureService",
+        "ingredient",
+        "inventoryApproval",
+        "inventoryCorrection",
+        "inventoryDifference",
+        "inventoryReport",
+        "inventoryScope",
+        "inventorySession",
+        "inventorySnapshot",
+        "inventoryStock",
+        "invoice",
+        "invoiceAuditSnapshot",
+        "invoiceLine",
+        "kitchenTicket",
+        "kitchenTicketItem",
+        "knowledgeArticle",
+        "layoutPreset",
+        "legacyTab",
+        "legacyTabItem",
+        "loan",
+        "loanItem",
+        "loanReturnCheck",
+        "memberLedgerEntry",
+        "memberLedgerReservation",
+        "memberProductFavorite",
+        "memberReimbursement",
+        "membershipFee",
+        "membershipFeeRun",
+        "movie",
+        "operation",
+        "operationAssetUsage",
+        "operationParticipant",
+        "operationReport",
+        "operationResourceUsage",
+        "order",
+        "orderGroup",
+        "orderItem",
+        "packageConversion",
+        "packageType",
+        "packagingAttribute",
+        "packagingNode",
+        "paymentMethod",
+        "paymentTransaction",
+        "performanceMetric",
+        "periodArchive",
+        "preOrder",
+        "preOrderDemand",
+        "preOrderItem",
+        "priceList",
+        "priceListItem",
+        "printer",
+        "procurement",
+        "procurementFund",
+        "procurementItem",
+        "productAgeRestriction",
+        "productArticleMapping",
+        "productCalculation",
+        "productCategory",
+        "productCategoryImage",
+        "productCategoryPreset",
+        "productCategoryVisibility",
+        "productContainer",
+        "productDemandForecast",
+        "productDeposit",
+        "productImage",
+        "productLoanConfig",
+        "productMetrics",
+        "productSalesRanking",
+        "productStock",
+        "productTasteTag",
+        "productTransaction",
+        "productVariant",
+        "productVariantVersion",
+        "productVersion",
+        "productVersionAdditive",
+        "productVersionAllergen",
+        "productVersionIntolerance",
+        "purchaseSuggestion",
+        "purchaseSuggestionItem",
+        "recipe",
+        "recipeComment",
+        "recipeIngredient",
+        "recipeSpice",
+        "recipeVersion",
+        "recipeVote",
+        "reconciliationIssue",
+        "reconciliationRun",
+        "reminder",
+        "room",
+        "roomLayout",
+        "sandboxMapping",
+        "seat",
+        "serviceHealthCheck",
+        "settlement",
+        "shift",
+        "shiftParticipant",
+        "spice",
+        "sponsorshipRecord",
+        "stockReasonEntry",
+        "storageLocation",
+        "stueberlAccountOperation",
+        "stueberlBatchMovement",
+        "stueberlCapacityPlan",
+        "stueberlDeliveryEvent",
+        "stueberlDemandForecast",
+        "stueberlExpectedDelivery",
+        "stueberlGourmetActivity",
+        "stueberlGourmetCookbook",
+        "stueberlGourmetFood",
+        "stueberlGourmetMealPlan",
+        "stueberlGourmetRecipe",
+        "stueberlGourmetSettings",
+        "stueberlGourmetShopping",
+        "stueberlGourmetStock",
+        "stueberlKontorCashPayment",
+        "stueberlKontorInboxMessage",
+        "stueberlKontorMemberCredit",
+        "stueberlKontorOutboxMessage",
+        "stueberlKontorReceivable",
+        "stueberlLocalAccountCredit",
+        "stueberlMemberAccount",
+        "stueberlMemberDetails",
+        "stueberlPersonAddress",
+        "stueberlProduct",
+        "stueberlProductBatch",
+        "stueberlProductBatchState",
+        "stueberlProductCommand",
+        "stueberlProductStorage",
+        "stueberlSalesConfiguration",
+        "stueberlSalesConfigurationHistory",
+        "stueberlSharedStockOutbox",
+        "stueberlSharedStockState",
+        "stueberlStockPlanning",
+        "stueberlSurfaceSetting",
+        "supplier",
+        "supplierArticle",
+        "tab",
+        "tabAssignment",
+        "tabAssumption",
+        "tabDepositReference",
+        "tabEvent",
+        "tabGroup",
+        "table",
+        "tableSeat",
+        "tabLocation",
+        "tabOrder",
+        "tabSeat",
+        "tabService",
+        "tabSession",
+        "tabSessionGroup",
+        "tabSessionGroupEntry",
+        "tabStockReference",
+        "task",
+        "tenant",
+        "tenantEnvironment",
+        "unit",
+        "unitConversion",
+        "workerPin",
+        "workerProfile"
+      ],
+      "appDelegates": [
+        "stueberlSharedStockOutbox",
+        "stueberlSharedStockState",
+        "stueberlGourmetActivity",
+        "stueberlGourmetSettings",
+        "stueberlGourmetStock",
+        "stueberlGourmetShopping",
+        "stueberlGourmetRecipe",
+        "stueberlGourmetFood",
+        "stueberlGourmetCookbook",
+        "stueberlGourmetMealPlan",
+        "article",
+        "articleStock",
+        "articleTransaction",
+        "cashBookEntry",
+        "cashClosing",
+        "cashClosingItem",
+        "cashDrawer",
+        "container",
+        "containerContent",
+        "containerContentPrice",
+        "containerDeposit",
+        "containerElement",
+        "containerModule",
+        "containerModuleUsage",
+        "containerStock",
+        "containerUsage",
+        "containerVersion",
+        "conversion",
+        "conversionInput",
+        "conversionOutput",
+        "conversionTransaction",
+        "depositProduct",
+        "depositStock",
+        "depositTransaction",
+        "depositType",
+        "event",
+        "eventBenefitRule",
+        "financeAccount",
+        "financeEvent",
+        "financeReceipt",
+        "financeSession",
+        "financeSessionEntry",
+        "financeTransaction",
+        "financeTransactionLine",
+        "inventoryCorrection",
+        "inventoryDifference",
+        "inventorySession",
+        "inventorySnapshot",
+        "inventoryStock",
+        "invoice",
+        "invoiceAuditSnapshot",
+        "invoiceLine",
+        "memberLedgerEntry",
+        "memberLedgerReservation",
+        "memberProductFavorite",
+        "orderItem",
+        "packageType",
+        "packagingAttribute",
+        "packagingNode",
+        "paymentMethod",
+        "paymentTransaction",
+        "procurement",
+        "procurementItem",
+        "stueberlProduct",
+        "stueberlProductStorage",
+        "stueberlProductCommand",
+        "productArticleMapping",
+        "productCategory",
+        "productDeposit",
+        "productLoanConfig",
+        "productStock",
+        "productTransaction",
+        "productVersion",
+        "settlement",
+        "stockReasonEntry",
+        "stueberlAccountOperation",
+        "stueberlBatchMovement",
+        "stueberlCapacityPlan",
+        "stueberlDeliveryEvent",
+        "stueberlDemandForecast",
+        "stueberlExpectedDelivery",
+        "stueberlKontorCashPayment",
+        "stueberlKontorInboxMessage",
+        "stueberlKontorMemberCredit",
+        "stueberlKontorOutboxMessage",
+        "stueberlKontorReceivable",
+        "stueberlLocalAccountCredit",
+        "stueberlMemberAccount",
+        "stueberlMemberDetails",
+        "stueberlPersonAddress",
+        "stueberlProductBatch",
+        "stueberlProductBatchState",
+        "stueberlSalesConfiguration",
+        "stueberlSalesConfigurationHistory",
+        "stueberlStockPlanning",
+        "stueberlSurfaceSetting",
+        "supplier",
+        "tab",
+        "tabAssignment",
+        "tabAssumption",
+        "tabDepositReference",
+        "tabEvent",
+        "tabGroup",
+        "tabLocation",
+        "tabSeat",
+        "tabService",
+        "tabSession",
+        "tabSessionGroup",
+        "tabSessionGroupEntry",
+        "tabStockReference",
+        "unit",
+        "accountingTransaction",
+        "articleCalculation",
+        "articleMetrics",
+        "articleVariant",
+        "borrowableItem",
+        "cashShiftReport",
+        "checklistItem",
+        "checklistRun",
+        "checklistRunItem",
+        "consumptionStatistic",
+        "contributionConflict",
+        "contributionDuplicateCheck",
+        "contributionDuplicateRule",
+        "contributionPreference",
+        "depositCalculation",
+        "device",
+        "errorOccurrence",
+        "eventAnswer",
+        "eventBenefitUsage",
+        "eventContribution",
+        "eventGuest",
+        "eventMealOption",
+        "eventMealSelection",
+        "eventMenu",
+        "eventMovieOption",
+        "eventMovieVote",
+        "eventNeed",
+        "eventQuestion",
+        "eventQuestionnaire",
+        "eventRegistration",
+        "eventRoomReservation",
+        "eventSeatReservation",
+        "financeCategory",
+        "financePurpose",
+        "financeReserve",
+        "financeTaxRule",
+        "fundTransaction",
+        "infrastructureService",
+        "ingredient",
+        "inventoryApproval",
+        "inventoryReport",
+        "inventoryScope",
+        "kitchenTicket",
+        "kitchenTicketItem",
+        "legacyTab",
+        "legacyTabItem",
+        "loan",
+        "loanItem",
+        "loanReturnCheck",
+        "memberReimbursement",
+        "membershipFeeRun",
+        "movie",
+        "operationAssetUsage",
+        "operationParticipant",
+        "operationReport",
+        "operationResourceUsage",
+        "order",
+        "orderGroup",
+        "packageConversion",
+        "periodArchive",
+        "preOrder",
+        "preOrderDemand",
+        "preOrderItem",
+        "priceListItem",
+        "printer",
+        "productAgeRestriction",
+        "productCalculation",
+        "productCategoryImage",
+        "productCategoryPreset",
+        "productCategoryVisibility",
+        "productContainer",
+        "productDemandForecast",
+        "productImage",
+        "productMetrics",
+        "productTasteTag",
+        "productVariant",
+        "productVariantVersion",
+        "productVersionAdditive",
+        "productVersionAllergen",
+        "productVersionIntolerance",
+        "purchaseSuggestionItem",
+        "recipeComment",
+        "recipeIngredient",
+        "recipeSpice",
+        "recipeVersion",
+        "recipeVote",
+        "reconciliationIssue",
+        "reconciliationRun",
+        "reminder",
+        "room",
+        "roomLayout",
+        "seat",
+        "serviceHealthCheck",
+        "shift",
+        "shiftParticipant",
+        "spice",
+        "sponsorshipRecord",
+        "supplierArticle",
+        "table",
+        "tableSeat",
+        "task",
+        "tenantEnvironment",
+        "unitConversion",
+        "workerPin",
+        "workerProfile"
+      ],
+      "coreDelegates": []
+    },
+    "runtime": "bonni-core-extension",
+    "runtimeContract": {
+      "schemaVersion": "bonni.feature-module-runtime/v2",
+      "ports": {
+        "database": "scoped-v1",
+        "terminalAccounts": "bonni.terminal-accounts/v2",
+        "media": "bonni.media/v1",
+        "files": "bonni.files/v1",
+        "requestIdentity": "bonni.request-identity/v1",
+        "nfc": "bonni.nfc/v1",
+        "members": "bonni.members/v1",
+        "archive": "bonni.archive/v1",
+        "twoFactor": "bonni.two-factor/v1",
+        "moduleSettings": "bonni.module-settings/v1",
+        "domainMessages": "bonni.domain-messages/v1"
+      }
+    },
+    "dataOwner": "app.stueberlapp",
+    "standalone": false,
+    "audit": {
+      "required": true,
+      "eventNamespace": "stueberl",
+      "categories": [
+        "sales",
+        "member-ledger",
+        "inventory",
+        "billing"
+      ]
+    },
+    "accessPermissions": {
+      "Lokal": [
+        "Mitglied",
+        "Manager",
+        "Lagerwart",
+        "Stüberlkassenwart",
+        "Helfer"
+      ],
+      "Technischer Account": [
+        "Barkeeper",
+        "Küche",
+        "Tisch"
+      ]
+    },
+    "technicalAccounts": [
+      {
+        "loginName": "barkeeper",
+        "profileKey": "barkeeper",
+        "label": "Barkeeper",
+        "legacyRoleKeys": [
+          "bar"
+        ]
+      },
+      {
+        "loginName": "koch",
+        "profileKey": "kitchen",
+        "label": "Küche",
+        "legacyRoleKeys": [
+          "kitchen"
+        ]
+      },
+      {
+        "loginName": "fenster",
+        "profileKey": "table",
+        "label": "Tisch",
+        "legacyRoleKeys": [
+          "table"
+        ]
+      }
+    ],
+    "accessProfiles": [
+      {
+        "key": "member",
+        "label": "Mitglied",
+        "usage": "local",
+        "accountType": "MEMBER",
+        "workspace": "MEMBER",
+        "permission": "module.app-stueberlapp.member"
+      },
+      {
+        "key": "manager",
+        "label": "Manager",
+        "usage": "local",
+        "accountType": "MEMBER",
+        "workspace": "MEMBER",
+        "permission": "module.app-stueberlapp.manager"
+      },
+      {
+        "key": "storeman",
+        "label": "Lagerwart",
+        "usage": "local",
+        "accountType": "MEMBER",
+        "workspace": "WAREHOUSE",
+        "permission": "module.app-stueberlapp.storeman"
+      },
+      {
+        "key": "treasurer",
+        "label": "Stüberlkassenwart",
+        "usage": "local",
+        "accountType": "MEMBER",
+        "workspace": "MEMBER",
+        "permission": "module.app-stueberlapp.treasurer"
+      },
+      {
+        "key": "expense-reviewer",
+        "label": "Stüberl-Auslagen freigeben",
+        "usage": "local",
+        "accountType": "MEMBER",
+        "workspace": "MEMBER",
+        "permission": "module.app-stueberlapp.expense-reviewer"
+      },
+      {
+        "key": "helper",
+        "label": "Helfer",
+        "usage": "local",
+        "accountType": "MEMBER",
+        "workspace": "MEMBER",
+        "permission": "module.app-stueberlapp.helper"
+      },
+      {
+        "key": "barkeeper",
+        "label": "Barkeeper",
+        "usage": "technical",
+        "accountType": "TERMINAL",
+        "workspace": "BAR",
+        "permission": "module.app-stueberlapp.barkeeper"
+      },
+      {
+        "key": "kitchen",
+        "label": "Küche",
+        "usage": "technical",
+        "accountType": "TERMINAL",
+        "workspace": "KITCHEN",
+        "permission": "module.app-stueberlapp.kitchen"
+      },
+      {
+        "key": "table",
+        "label": "Tisch",
+        "usage": "technical",
+        "accountType": "TERMINAL",
+        "workspace": "TABLE",
+        "permission": "module.app-stueberlapp.table"
+      }
+    ]
+  }
+}

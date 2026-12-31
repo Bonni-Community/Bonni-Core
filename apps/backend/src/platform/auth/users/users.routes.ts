@@ -1,9 +1,6 @@
 import {licenseController} from "./driving-license.controller.js";
-import { identitiesManagementRouter } from "../../security/identities/routes.js";
 import { Router } from '@bonni/core-http';
 import { erasureRouter } from "./erasure.routes.js";
-import { nfcManagementRouter } from "../../security/nfc/routes.js";
-import { presenceManagementRouter } from "../../security/presence/routes.js";
 
 import { currentUserMiddleware } from "../middleware/current-user.middleware.js";
 import { requireAuth } from "../../security/identity/middleware/requireAuth.js";
@@ -38,14 +35,10 @@ const requireUserManager = requireAnyPermission(
   "auth.users.write",
 );
 
-systemUsersRouter.use("/identities", requireUserManager, identitiesManagementRouter);
-
 systemUsersRouter.get("/", requireUserManager, getUsersOverviewController);
 systemUsersRouter.get("/list", requireUserManager, getUsersOverviewController);
 systemUsersRouter.get("/overview", requireUserManager, getUsersOverviewController);
-systemUsersRouter.use("/presence", requireUserManager, presenceManagementRouter);
 systemUsersRouter.get("/members/:memberId", requireUserManager, getMemberDetailsController);
-systemUsersRouter.use("/members/:memberId/nfc", requireUserManager, nfcManagementRouter);
 systemUsersRouter.post("/", requireUserManager, createLocalMemberController);
 systemUsersRouter.patch("/members/:memberId", requireUserManager, updateMemberByIdController);
 systemUsersRouter.patch("/:accountId/access", requirePermission("SYSTEM_ADMIN"), updateLocalMemberAccessController);

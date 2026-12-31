@@ -1,4 +1,4 @@
-export const CORE_X_VERSION = '0.1.23' as const;
+export const CORE_X_VERSION = '0.1.24' as const;
 export const CORE_X_BRANCH = 'x' as const;
 export const CAPABILITY_STATES = ['native', 'pending'] as const;
 export type CapabilityState = typeof CAPABILITY_STATES[number];
@@ -34,3 +34,10 @@ export const CORE_CAPABILITIES: readonly CoreCapability[] = Object.freeze([
   { id: 'integrations', label: 'Messenger, Web-Bridge und weitere Anbindungen', state: 'native' },
   { id: 'frontend', label: 'Bestehende Oberfläche mit vollständiger API-Anbindung', state: 'native' },
 ].map((capability) => Object.freeze(capability as CoreCapability)));
+export * from './api.js';
+export * from './external-addons.js';
+
+// Domain contracts are supplied by the independently versioned Hub polyrepo.
+export * from '@bonni/hub-contracts';
+export * from './module-lifecycle.js';
+export * from './native-modules.js';

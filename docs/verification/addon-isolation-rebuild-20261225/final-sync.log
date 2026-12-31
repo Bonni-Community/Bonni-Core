@@ -1,0 +1,32 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.23 sync:check
+> node tools/check-typescript-sync.ts
+
+fatal: Not a valid commit name bb2affd65fa8d95c5e6c928b9ce1f8c11c4005af
+node:internal/errors:986
+  const err = new Error(message);
+              ^
+
+Error: Command failed: git merge-base --is-ancestor bb2affd65fa8d95c5e6c928b9ce1f8c11c4005af f61da73603ead2cf90f4bcb4d2b82d09ed9eabdc
+fatal: Not a valid commit name bb2affd65fa8d95c5e6c928b9ce1f8c11c4005af
+
+    at genericNodeError (node:internal/errors:986:15)
+    at wrappedFn (node:internal/errors:540:14)
+    at checkExecSyncError (node:child_process:1010:11)
+    at execFileSync (node:child_process:1046:15)
+    at git (file:///workspace/scratch/fba65833f95f/bonni-core/tools/check-typescript-sync.ts:20:33)
+    at file:///workspace/scratch/fba65833f95f/bonni-core/tools/check-typescript-sync.ts:22:1 {
+  status: 128,
+  signal: null,
+  output: [
+    null,
+    '',
+    'fatal: Not a valid commit name bb2affd65fa8d95c5e6c928b9ce1f8c11c4005af\n'
+  ],
+  pid: 58,
+  stdout: '',
+  stderr: 'fatal: Not a valid commit name bb2affd65fa8d95c5e6c928b9ce1f8c11c4005af\n'
+}
+
+Node.js v24.24.0

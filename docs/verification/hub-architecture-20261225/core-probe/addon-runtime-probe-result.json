@@ -1,0 +1,29 @@
+{
+  "schema": "bonni.addon-runtime-probe/v1",
+  "ready": true,
+  "failedChecks": [],
+  "profile": "native",
+  "checks": {
+    "parentPolicy": true,
+    "immutablePackage": true,
+    "hostBootstrap": true,
+    "namespace": true,
+    "emptyEnvironment": true,
+    "hostFileIsolation": true,
+    "readOnlyRoot": true,
+    "networkDenied": true,
+    "forkDenied": true,
+    "effectiveKernelLimits": true,
+    "bufferLimit": true,
+    "sharedBufferLimit": true,
+    "tmpfsLimit": true,
+    "fileLimit": true,
+    "cpuLimit": true,
+    "nativeImageCache": true,
+    "cleanup": true
+  },
+  "protectedCompiledEntry": true,
+  "invalidEnvironmentFileIgnored": true,
+  "invalidProfileBlocked": true,
+  "invalidArgumentsBlocked": true
+}

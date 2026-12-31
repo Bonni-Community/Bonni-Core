@@ -17,6 +17,40 @@ export const DOCUMENT_ARCHIVE_CATEGORIES = [
   { path: 'other', name: 'Sonstiges' },
 ] as const;
 type Category = typeof DOCUMENT_ARCHIVE_CATEGORIES[number]['path'];
+export const BUSINESS_FOLDERS = [
+  { kind: 'TILL', path: 'documents/receipts', name: 'Kassenbons' },
+  { kind: 'INVOICE', path: 'documents/invoices', name: 'Rechnungen' },
+  { kind: 'CONTRACT', path: 'documents/contracts', name: 'Verträge' },
+] as const;
+export interface Business {
+  kind: typeof BUSINESS_FOLDERS[number]['kind'] | null;
+  revision: number;
+  stueberl: boolean;
+  kontor: boolean;
+  suggested?: boolean;
+  source?: 'helper';
+}
+
+/** Metadata eligibility is only a UI filter. Never infer a permission from the filename. */
+export function businessEligible(originalName: string, mimeType: string): boolean {
+  const extension = /\.(pdf|jpe?g|png|webp)$/iu.exec(originalName)?.[1]?.toLowerCase();
+  if (!extension) return false;
+  const mime = mimeType.split(';', 1)[0]?.trim().toLowerCase();
+  const expected = extension === 'pdf' ? 'application/pdf' : 'image/' + (extension === 'jpg' ? 'jpeg' : extension);
+  return !mime || mime === 'application/octet-stream' || mime === expected;
+}
+
+export function suggestBusinessKind(originalName: string): Business['kind'] {
+  const words = originalName.normalize('NFKC').replace(/\.[^.]+$/u, '').toLowerCase().split(/[^\p{L}]+/u);
+  const hits = new Set<Business['kind']>();
+  for (const word of words) {
+    if (/^(?:kassenbons?|kassenzettel|kassenbelege?|einkaufsbons?|bons?|receipt|quittung)$/u.test(word)) hits.add('TILL');
+    if (/(?:rechnung(?:en)?|^invoices?)$/u.test(word)) hits.add('INVOICE');
+    if (/(?:vertrag|verträge|vertraege|^contracts?)$/u.test(word)) hits.add('CONTRACT');
+  }
+  return hits.size === 1 ? [...hits][0]! : null;
+}
+
 type Permissions = { list?: boolean; read?: boolean; copy?: boolean; export?: boolean; [key: string]: unknown };
 export interface DocumentArchiveSourceFolder { id: string; permissions: Permissions }
 export interface DocumentArchiveSourceFile {
@@ -26,12 +60,14 @@ export interface DocumentArchiveSourceFile {
   folder: { id: string; permissions: Permissions };
 }
 export interface DocumentArchiveReadPort {
+  listBusiness?(accountId: string, fileIds: readonly string[]): Promise<Map<string, Business>>;
   workspace(accountId: string): Promise<{ accountId: string }>;
   sources(accountId: string, fileIds: readonly string[]): Promise<Array<{ id: string; folderId: string }>>;
   folder(accountId: string, folderId: string): Promise<DocumentArchiveSourceFolder>;
   files(accountId: string, folderId: string, fileIds: readonly string[]): Promise<DocumentArchiveSourceFile[]>;
 }
 const defaultPort: DocumentArchiveReadPort = {
+  async listBusiness(accountId, fileIds) { return (await import('./business.service.js')).listBusiness(accountId, fileIds); },
   async workspace(accountId) { return (await import('../archive-account.service.js')).getExistingArchiveWorkspace(accountId); },
   async sources(accountId, fileIds) {
     const database = (await import('../../../../core/database/database.js')).getPrismaClient();
@@ -61,6 +97,7 @@ export function documentArchiveFolder(path: string, name: string) {
 }
 export type DocumentArchiveFolder = ReturnType<typeof documentArchiveFolder>;
 type SafeFile = {
+  business?: Business;
   id: string; sourceFileId: string; sourceFolderId: string; folderId: string; type: 'file';
   displayName: string; originalName: string; downloadName: string; mimeType: string; sizeBytes: number;
   createdAt?: string; modifiedAt?: string; updatedAt?: string;
@@ -93,8 +130,9 @@ export function validateDocumentArchivePath(value: unknown): string {
   if (value === undefined || value === '') return '';
   if (typeof value !== 'string' || value.length > 1024) return fail('DOCUMENT_ARCHIVE_PATH_INVALID');
   const segments = value.split('/');
+  const yearStart = BUSINESS_FOLDERS.some(folder => folder.path === segments.slice(0, 2).join('/')) ? 2 : 1;
   if (segments.length > 24 || !DOCUMENT_ARCHIVE_CATEGORIES.some(category => category.path === segments[0])
-    || segments.slice(1).some(segment => !/^(?:y-(?:[1-9][0-9]{3}|undated)|r-(?:[1-9][0-9]{3}|undated)-(?:[1-9][0-9]{3}|undated))$/.test(segment))) {
+    || segments.slice(yearStart).some(segment => !/^(?:y-(?:[1-9][0-9]{3}|undated)|r-(?:[1-9][0-9]{3}|undated)-(?:[1-9][0-9]{3}|undated))$/.test(segment))) {
     return fail('DOCUMENT_ARCHIVE_PATH_INVALID');
   }
   return value;
@@ -111,7 +149,10 @@ function safeFile(file: DocumentArchiveSourceFile, folderId: string): SafeFile {
   if (!id(file.id) || file.folderId !== folderId || file.folder?.id !== folderId || !readable(file.folder.permissions)
     || typeof file.originalName !== 'string' || typeof file.displayName !== 'string' || typeof file.mimeType !== 'string'
     || !Number.isSafeInteger(file.sizeBytes) || file.sizeBytes < 0) return fail('DOCUMENT_ARCHIVE_SOURCE_INVALID', 503);
+  const eligible = file.sizeBytes > 0 && businessEligible(file.originalName, file.mimeType);
+  const kind = eligible ? suggestBusinessKind(file.originalName) : null;
   return {
+    ...(eligible ? { business: { kind, revision: 0, stueberl: false, kontor: false, ...(kind ? { suggested: true } : {}) } } : {}),
     id: file.id, sourceFileId: file.id, sourceFolderId: folderId, folderId,
     type: 'file', displayName: file.displayName, originalName: file.originalName,
     downloadName: typeof file.downloadName === 'string' ? file.downloadName : file.originalName,
@@ -136,12 +177,12 @@ function uploadFingerprint(input: DocumentArchiveUploadInput, allowEmpty = false
   const content = createHash('sha256').update(input.bytes).digest('hex');
   return createHash('sha256').update(JSON.stringify([originalName, mimeType, input.bytes.length, content])).digest('hex');
 }
-function yearChildren(path: string, years: string[], byYear: Map<string, SafeFile[]>, depth: number): Node[] {
+function yearChildren(path: string, years: string[], byYear: Map<string, SafeFile[]>, depth: number, capacity = DOCUMENT_ARCHIVE_MAX_FOLDERS): Node[] {
   if (depth > 24) return fail('DOCUMENT_ARCHIVE_LIMIT', 413);
-  if (years.length <= DOCUMENT_ARCHIVE_MAX_FOLDERS) return years.map(year => ({
+  if (years.length <= capacity) return years.map(year => ({
     folder: documentArchiveFolder(`${path}/y-${year}`, yearName(year)), children: [], files: byYear.get(year) ?? [],
   }));
-  const size = Math.ceil(years.length / DOCUMENT_ARCHIVE_MAX_FOLDERS), children: Node[] = [];
+  const size = Math.ceil(years.length / capacity), children: Node[] = [];
   for (let start = 0; start < years.length; start += size) {
     const group = years.slice(start, start + size), first = group[0]!, last = group[group.length - 1]!;
     const childPath = `${path}/r-${first}-${last}`;
@@ -149,20 +190,41 @@ function yearChildren(path: string, years: string[], byYear: Map<string, SafeFil
   }
   return children;
 }
+function projectedPath(file: SafeFile): string {
+  return BUSINESS_FOLDERS.find(folder => folder.kind === file.business?.kind)?.path
+    ?? documentArchiveCategory(file.originalName, file.mimeType);
+}
+
 function projection(files: SafeFile[]): Node {
   const root: Node = { folder: documentArchiveFolder('', 'Dokumentenablage'), children: [], files: [] };
-  for (const category of DOCUMENT_ARCHIVE_CATEGORIES) {
-    const byYear = new Map<string, SafeFile[]>();
-    for (const file of files) {
-      if (documentArchiveCategory(file.originalName, file.mimeType) !== category.path) continue;
-      const year = fileYear(file), values = byYear.get(year) ?? []; values.push(file); byYear.set(year, values);
-    }
+  const groups = new Map<string, Map<string, SafeFile[]>>();
+  for (const file of files) {
+    const path = projectedPath(file);
+    const byYear = groups.get(path) ?? new Map<string, SafeFile[]>();
+    const year = fileYear(file), values = byYear.get(year) ?? [];
+    values.push(file); byYear.set(year, values); groups.set(path, byYear);
+  }
+  function yearsFor(path: string, reserved = 0): Node[] {
+    const byYear = groups.get(path);
+    if (!byYear) return [];
     const years = [...byYear.keys()].sort((a, b) => a === 'undated' ? 1 : b === 'undated' ? -1 : Number(b) - Number(a));
     for (const values of byYear.values()) values.sort((a, b) => a.displayName.localeCompare(b.displayName, 'de') || a.id.localeCompare(b.id));
-    if (years.length) root.children.push({ folder: documentArchiveFolder(category.path, category.name), children: yearChildren(category.path, years, byYear, 2), files: [] });
+    return yearChildren(path, years, byYear, path.split('/').length + 1, DOCUMENT_ARCHIVE_MAX_FOLDERS - reserved);
+  }
+  for (const category of DOCUMENT_ARCHIVE_CATEGORIES) {
+    const children: Node[] = [];
+    if (category.path === 'documents') {
+      for (const { path, name } of BUSINESS_FOLDERS) {
+        if (groups.has(path)) children.push({ folder: documentArchiveFolder(path, name), children: yearsFor(path), files: [] });
+      }
+    }
+    // Reserve room for the visible business folders before grouping unrelated years.
+    children.push(...yearsFor(category.path, children.length));
+    if (children.length) root.children.push({ folder: documentArchiveFolder(category.path, category.name), children, files: [] });
   }
   return root;
 }
+
 export interface DocumentArchiveOptions {
   port?: DocumentArchiveReadPort;
   uploadPort?: DocumentArchiveUploadPort;
@@ -177,7 +239,24 @@ export function createDocumentArchiveService(options: DocumentArchiveOptions = {
   const uploads = options.uploads ?? createDocumentArchiveUploadRepository();
   const limits = { maxFolders: 1000, maxFiles: 5000, timeoutMs: 15_000, maxConcurrent: 2, ...options.limits };
   if (Object.values(limits).some(value => !Number.isSafeInteger(value) || value <= 0)) throw new TypeError('Invalid document archive bounds');
-  const uploadResult = (file: SafeFile) => ({ ok: true, file, documentArchive: true, documentArchivePath: documentArchiveCategory(file.originalName, file.mimeType) });
+  const uploadResult = (file: SafeFile) => ({ ok: true, file, documentArchive: true, documentArchivePath: projectedPath(file) });
+  async function applyBusiness(accountId: string, files: SafeFile[]) {
+    if (!port.listBusiness) return;
+    const eligible = files.filter(file => file.business);
+    if (!eligible.length) return;
+    const states = await port.listBusiness(accountId, eligible.map(file => file.id));
+    for (const file of eligible) {
+      const state = states.get(file.id);
+      if (!state) continue;
+      const { kind, revision, stueberl, kontor } = state;
+      if ((state.source !== undefined && (state.source !== 'helper' || !kind)) || !Number.isSafeInteger(revision) || revision < 1 || typeof stueberl !== 'boolean' || typeof kontor !== 'boolean'
+        || (kind === null ? stueberl || kontor : !BUSINESS_FOLDERS.some(folder => folder.kind === kind))) {
+        return fail('DOCUMENT_ARCHIVE_SOURCE_INVALID', 503);
+      }
+      // An explicit choice of null suppresses future suggestions for this original.
+      file.business = { kind, revision, stueberl, kontor, ...(state.source ? {source:state.source} : {}) };
+    }
+  }
   async function storedUpload(accountId: string, receipt: DocumentArchiveUploadReceipt) {
     const workspace = await port.workspace(accountId);
     if (workspace.accountId !== accountId || receipt.accountId !== accountId) return fail('DOCUMENT_ARCHIVE_SOURCE_INVALID', 503);
@@ -190,7 +269,9 @@ export function createDocumentArchiveService(options: DocumentArchiveOptions = {
     if (folder.id !== folderId || !readable(folder.permissions)) return fail('DOCUMENT_ARCHIVE_ACCESS_CHANGED', 409);
     const files = await port.files(accountId, folderId, [receipt.sourceFileId]);
     if (files.length !== 1 || files[0]?.id !== receipt.sourceFileId) return fail('DOCUMENT_ARCHIVE_UPLOAD_STALE', 409);
-    return uploadResult(safeFile(files[0], folderId));
+    const file = safeFile(files[0], folderId);
+    await applyBusiness(accountId, [file]);
+    return uploadResult(file);
   }
   let active = 0;
   return {
@@ -238,7 +319,9 @@ export function createDocumentArchiveService(options: DocumentArchiveOptions = {
             files.set(file.id, file);
           }
         }
-        check(); const root = projection([...files.values()]);
+        const visible = [...files.values()];
+        check(); await applyBusiness(accountId, visible);
+        check(); const root = projection(visible);
         let current = root; const trail = [root.folder];
         if (path) for (const segment of path.split('/')) {
           const nextPath = current.folder.documentArchivePath ? `${current.folder.documentArchivePath}/${segment}` : segment;

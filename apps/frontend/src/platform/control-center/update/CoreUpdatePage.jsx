@@ -19,6 +19,7 @@ import {
   hasObservedAcceptedUpdate,
   isUpdateBusy,
   isUpdateFailed,
+  localUpdateAreas,
   localUpdateError,
   localUpdateReleaseNotes,
   localUpdateStateLabel,
@@ -44,7 +45,8 @@ import {
   retryInstallationUpdateCutover,
 } from "./localUpdateMonitorApi.js";
 import DeploymentLifecyclePanel from "./DeploymentLifecyclePanel.jsx";
-import { checkNotice, sourceNotice, releaseBlock } from "./updateCheck.ts";
+import CoreUpdateModules from "./CoreUpdateModules.jsx";
+import { checkNotice, sourceNotice, moduleImpact, releaseBlock } from "./updateCheck.ts";
 import CoreReleaseOverview from "./CoreReleaseOverview.jsx";
 import "./CoreUpdatePage.css";
 
@@ -449,7 +451,8 @@ export default function CoreUpdatePage({ token, onBack, searchNotice, onSearchNo
     && (connectionWarning || startTransitionWarning),
   );
   const notice = searchNotice || sourceNotice(status);
-  const releaseReason = localRelevant ? "" : releaseBlock(status);
+  const impact = moduleImpact(status);
+  const releaseReason = localRelevant ? impact?.block : releaseBlock(status, impact);
   const installationBlocked = !optimisticRunning && (
     connectionInstallationBlocked
     || Boolean(releaseReason)
@@ -531,6 +534,7 @@ export default function CoreUpdatePage({ token, onBack, searchNotice, onSearchNo
         : "Der serverseitige Deployment-Lifecycle meldet den nächsten bestätigten Schritt automatisch."
       : "Nach dem Start wird der jeweils ausgeführte Schritt hier angezeigt.");
   const stepsSignature = JSON.stringify(rawSteps.map((step) => [step.key, step.status, step.detail]));
+  const areas = localRelevant ? localUpdateAreas(localUpdate) : [];
   const releaseNotes = useMemo(
     () => releaseNotesForStatus(status, localRelevant ? localUpdate : null),
     [status, localRelevant, localUpdate],
@@ -1371,6 +1375,7 @@ export default function CoreUpdatePage({ token, onBack, searchNotice, onSearchNo
         >
         <main className="cc-update-page-main">
           {!localRelevant ? <CoreReleaseOverview status={status} /> : null}
+          {updateAvailable && !completed ? <CoreUpdateModules impact={impact} /> : null}
 
           {showPackage && <section className="cc-update-page-card cc-update-page-changes">
             <div className="cc-update-page-section-title">
@@ -1398,10 +1403,10 @@ export default function CoreUpdatePage({ token, onBack, searchNotice, onSearchNo
               <div><dt>Geprüfte Indexeinträge</dt><dd>{inventoryCount || "—"}</dd></div>
               <div><dt>Löschungen</dt><dd>{deleteCount}</dd></div>
             </dl>
-            {localRelevant && Array.isArray(localUpdate?.components) && localUpdate.components.length ? (
+            {areas.length ? (
               <div className="cc-update-page-components">
-                <span>Betroffener Bereich</span>
-                <b>Bonni Core</b>
+                <span>{areas.length > 1 ? "Betroffene Bereiche" : "Betroffener Bereich"}</span>
+                <b>{areas.join(" und ")}</b>
               </div>
             ) : null}
           </section>}

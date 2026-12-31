@@ -1,0 +1,31 @@
+✔ parent policy requires exact profile, UID/GID, every capability set and enforced kernel policy (4.007266ms)
+✔ docker opt-in never treats arbitrary values as native mode (0.774967ms)
+✔ backend denial inventory equals the generated Docker parent profile inventory (4.983255ms)
+✔ CPU thermal-denial paths include only exact numeric CPU directories (0.602007ms)
+✔ parent policy probes every numeric CPU thermal directory without reading or writing it (1177.434089ms)
+✔ lifecycle seal closes admission synchronously and drains previously queued operations after rejection (2.747478ms)
+✔ once cleanup revokes synchronously, shares the barrier under reentrancy, and retains rejection (0.662117ms)
+✔ runtime stop immediately invalidates admitted loads and waits for unpublished cleanup (9.586719ms)
+✔ failed drain reports error and never records unloaded (1.209662ms)
+✔ failed FirstParty cleanup fences retry before and after a deactivation barrier (0.85665ms)
+✔ supervisor shutdown seals admission synchronously and retains images until runtime and Prisma drain (3.154671ms)
+✔ unconfirmed runtime drain blocks Prisma, image deletion and supervisor acknowledgement (1.458401ms)
+✔ route removal retains an unconfirmed cleanup and retries it before admitting replacement (2.595018ms)
+✔ failed unpublished cleanup remains fenced after an activation failure (2.246043ms)
+✔ deactivation rejects even a falsy cleanup reason undefined (1.09242ms)
+✔ deactivation rejects even a falsy cleanup reason null (0.401715ms)
+✔ deactivation rejects even a falsy cleanup reason false (0.589818ms)
+✔ shutdown waits admitted seed work before Prisma/images/ACK and never starts a later listener (11.307586ms)
+✔ shutdown waits admitted provision work before Prisma/images/ACK and never starts a later listener (5.386272ms)
+✔ shutdown waits admitted platform work before Prisma/images/ACK and never starts a later listener (2.47671ms)
+✔ native listener startup already in flight is closed after its real ready callback and before enddrain/ACK (2.039552ms)
+✔ shutdown before local startup rejects cannot wait on itself or publish a local/platform listener (1.691938ms)
+✔ an unconfirmed close after late native startup blocks Prisma/images and every supervisor acknowledgement (1.787823ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1674.955161

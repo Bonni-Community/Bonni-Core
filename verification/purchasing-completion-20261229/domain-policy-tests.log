@@ -1,0 +1,12 @@
+✔ bonni.finance.kontor.purchasing.requested/v1 is bound to the exact app/domain pair and persists finance intent (45.804974ms)
+✔ bonni.finance.stueberl.purchasing.updated/v1 is bound to the exact app/domain pair and persists finance intent (11.472153ms)
+✔ only the purchasing request accepts a bounded larger packet; ACK stays at the ordinary 64 KiB limit (16.695198ms)
+✔ purchasing financial intent survives repeated receiver failure and old transport age without a second effect (43.458075ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 951.639754

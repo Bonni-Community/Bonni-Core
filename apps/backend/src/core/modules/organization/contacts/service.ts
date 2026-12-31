@@ -12,31 +12,34 @@ type Tx = Prisma.TransactionClient;
 const personSelect = { id: true, firstName: true, lastName: true, displayName: true,
   email: true, phone: true, birthDate: true, updatedAt: true } as const;
 const detailInclude = { person: { select: personSelect }, group: { include: { template: true } } } as const;
+type ContactProjection = Prisma.ContactGetPayload<{ include: typeof detailInclude }>;
+type GroupProjection = Prisma.ContactGroupGetPayload<{ include: { template: true } }>;
 const iso = (value: Date | null | undefined) => value?.toISOString() ?? null;
 const json = (value: unknown) => value as Prisma.InputJsonValue;
 const live = { deletedAt: null };
 
-function display(contact: any) {
+function display(contact: ContactProjection) {
   return contact.kind === "PERSON"
     ? [contact.person?.firstName, contact.person?.lastName].filter(Boolean).join(" ") || contact.person?.displayName || "Ohne Namen"
     : contact.name || "Ohne Namen";
 }
-function groupDto(group: any) {
+function groupDto(group: GroupProjection) {
   return { id: group.id, name: group.name, baseKind: group.baseKind,
     proposedPermissions: group.proposedPermissions, revision: group.revision,
     template: { id: group.template.id, revision: group.template.revision, fields: group.template.fields } };
 }
-function summary(contact: any) {
+function summary(contact: ContactProjection) {
   return { id: contact.id, kind: contact.kind, displayName: display(contact),
     firstName: contact.person?.firstName || (!contact.person?.lastName ? contact.person?.displayName || "" : ""), lastName: contact.person?.lastName || "",
     groupId: contact.groupId, groupName: contact.group.name, photo: contact.photo };
 }
-function canonicalValues(contact: any, fields: ContactField[]) {
+function canonicalValues(contact: ContactProjection, fields: ContactField[]) {
   const values: Record<string, unknown> = {};
+  const stored = contact.values && typeof contact.values === "object" && !Array.isArray(contact.values) ? contact.values : {};
   for (const field of fields) {
     values[field.id] = field.builtin && contact.person
       ? field.builtin === "birthDate" ? iso(contact.person.birthDate)?.slice(0, 10) ?? "" : contact.person[field.builtin] ?? ""
-      : contact.values?.[field.id] ?? "";
+      : stored[field.id] ?? "";
   }
   return values;
 }
@@ -74,8 +77,8 @@ export class ContactsService {
   private async transaction<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
     for (let attempt = 0; ; attempt++) {
       try { return await this.db.$transaction(work, { isolationLevel: "Serializable", timeout: 30000 }); }
-      catch (error: any) {
-        if (error?.code === "P2034" && attempt < 3) continue;
+      catch (error) {
+        if ((error as { code?: unknown } | null)?.code === "P2034" && attempt < 3) continue;
         throw error;
       }
     }
@@ -199,21 +202,24 @@ export class ContactsService {
       await this.audit(tx, "CONTACT_TEMPLATE_UPDATED", group.id, accountId);
     }
     const values = validatedValues(input, fields);
-    const personData: Record<string, any> = { firstName: input.firstName || null, lastName: input.lastName || null,
+    const personData: Prisma.PersonUncheckedCreateInput = { firstName: input.firstName || null, lastName: input.lastName || null,
       displayName: [input.firstName, input.lastName].filter(Boolean).join(" ") };
     const storedValues = { ...(current?.values as Record<string, unknown> || {}) };
     for (const field of fields) {
       if (!(field.id in values)) continue;
-      if (field.builtin && input.kind === "PERSON") personData[field.builtin] = values[field.id] === "" || values[field.id] === null
-        ? null : field.builtin === "birthDate" ? new Date(`${values[field.id]}T00:00:00.000Z`) : values[field.id];
-      else storedValues[field.id] = values[field.id];
+      if (field.builtin && input.kind === "PERSON") {
+        const value = values[field.id];
+        if (value !== null && value !== '' && typeof value !== 'string') throw new ContactsError('CONTACTS_VALUE_INVALID');
+        if (field.builtin === 'birthDate') personData.birthDate = value === '' || value === null ? null : new Date(`${value}T00:00:00.000Z`);
+        else personData[field.builtin] = value === '' ? null : value;
+      } else storedValues[field.id] = values[field.id];
     }
     let personId = current?.personId ?? null;
     if (input.kind === "PERSON") {
       if (personId) {
         const updated = await tx.person.updateMany({ where: { id: personId, updatedAt: current!.person!.updatedAt }, data: personData });
         if (!updated.count) throw new ContactsError("CONTACTS_CHANGED", 409);
-      } else personId = (await tx.person.create({ data: personData as Prisma.PersonCreateInput })).id;
+      } else personId = (await tx.person.create({ data: personData })).id;
     }
     const data = { groupId: group.id, name: input.kind === "PERSON" ? null : input.name,
       values: json(storedValues), photo: input.photo };

@@ -15,6 +15,7 @@ import { validateCoreVersionCompatibility } from "../compatibility/module-versio
 import { loadModuleRpcContract, validateModuleRpcContract } from "./module-rpc-contract.js";
 import { parseStaticTypeScriptManifest } from "./static-manifest-parser.js";
 import { validMemberNavigation } from "./member-navigation.js";
+import { isModulePackageRelativePath } from '../module-entry-containment.js';
 
 const PACKAGE_ROOTS: Array<{ kind: ModuleKind; directories: string[] }> = [
   { kind: "app", directories: ["app", "apps"] },
@@ -36,7 +37,6 @@ const MANIFEST_FILES = [
 const SKIPPED_DIRECTORIES = new Set([".git", ".cache", "build", "coverage", "dist", "node_modules"]);
 const MANIFEST_KEY = /^(app|addon|plugin|bridge)\.[a-z0-9][a-z0-9.-]{0,158}[a-z0-9]$/;
 const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
-const PACKAGE_RELATIVE_PATH = /^[^\u0000-\u001f\u007f\\]+$/;
 const IFRAME_SANDBOX_CAPABILITIES = new Set(["downloads", "forms", "popups"]);
 
 /**
@@ -95,17 +95,7 @@ function isRecord(value: unknown): value is Record<string, any> {
 }
 
 function isPackageRelativePath(value: unknown) {
-  const candidate = String(value || "").trim();
-  if (
-    !candidate
-    || candidate.length > 512
-    || path.isAbsolute(candidate)
-    || !PACKAGE_RELATIVE_PATH.test(candidate)
-  ) {
-    return false;
-  }
-  const normalized = path.posix.normalize(candidate);
-  return normalized !== ".." && !normalized.startsWith("../index.ts/") && !normalized.startsWith("/");
+  return isModulePackageRelativePath(value);
 }
 
 function isAbsoluteUrlPath(value: unknown) {
@@ -528,7 +518,7 @@ export function validateModuleManifest(manifest: any) {
         )) {
           errors.push("Die PayPal- und Gourmet-Domänen sind ausschließlich ihrem jeweiligen Add-on zugeordnet.");
         } else if (database.mode === "scoped-v1" && (
-          !allUniqueStrings(database.delegates)
+          !allUniqueStrings(database.delegates, 512)
           || database.delegates.length < 1
           || database.delegates.some((entry: string) => !/^[a-z][A-Za-z0-9]{0,99}$/.test(entry))
         )) {

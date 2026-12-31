@@ -1,0 +1,17 @@
+✔ First-Party port uses actual Nest DI and preserves admitted actor, Request-Id and async contexts without business dispatch (204.391301ms)
+✔ native admission rejects origin, malformed or oversized JSON, missing session and revoked App permission before service work (23.85077ms)
+✔ actual native Zod input and response validation remain effective and JSON cannot spoof the authorized actor (21.220892ms)
+✔ staged routes are unavailable until activation and revoke immediately while cleanup drains admitted native work (10.094011ms)
+✔ failed or cancelled registration removes unpublished Nest contributions before startup (9.157354ms)
+✔ cancelled startup can register the same Nest module again without stale lifecycle guards (9.419294ms)
+✔ scope, duplicate paths and global Nest overrides are rejected before publishing controllers (1.448324ms)
+✔ new controller registration after Host initialization requires restart and never creates another listener (5.693564ms)
+✔ async App admission failure follows the shared error path and never reaches the native business service (11.689659ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1304.26322

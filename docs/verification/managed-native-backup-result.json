@@ -1,0 +1,37 @@
+{
+  "schema": "bonni.managed-native-backup-acceptance/v1",
+  "ok": true,
+  "postgresMajors": [
+    16,
+    18
+  ],
+  "actualPostgreSQL": true,
+  "actualNativeCaptureCoordinator": true,
+  "actualFileSnapshots": true,
+  "actualDockerDaemon": false,
+  "fixtureMountsRelocated": true,
+  "actualManagedRootRunnerCycle": false,
+  "checks": {
+    "normalAndReserveCohort": true,
+    "manifestProfileReasonVersionBound": true,
+    "sameOwnedReplayPreservesLaterWrites": true,
+    "canonicalRequestPropertyOrder": true,
+    "unownedCompetingRequestRejected": true,
+    "wrongSelectedMajorRejected": true,
+    "freshRollbackPoint": true,
+    "actualIncompatibleRegistryAndPackageRejected": true,
+    "oldRunnerAndMissingCapabilityRejected": true,
+    "freshStoppedWriterJobRequiredBeforeAndAfter": true
+  },
+  "sourceComponents": {
+    "apps/backend/scripts/backup/managed-native-backup.mjs": "5b94aac863d46dd26dfa339b3e74e39016c901950e4217e778f1e3602edc9418",
+    "apps/backend/scripts/backup/docker-restore-helper.mjs": "847a5df60a9f71c8feaf6207d14303ea1e1ffc901123a66be00f3399cf216226",
+    "apps/backend/src/system/routes/control-api/update-center/managed-backup-reservation.ts": "713dfe84b094bafb877eeb4f22cdf062a5625582266320c87f3e558fb0dd84eb",
+    "apps/backend/dist/system/routes/control-api/update-center/managed-backup-reservation.js": "9981b1f242065f67eb5e190985e4b3ff405f064cbfa4b53c02ae3552cc3b3a94",
+    "apps/backend/src/system/routes/control-api/update-center/update-center.service.ts": "0a577132f60a9912fe050c4e0a133dddc84014941012a6f552e3dd5c70468530",
+    "apps/backend/dist/system/routes/control-api/update-center/update-center.service.js": "aab70332da9f5e6eddcd3f3663db894ffd4b6f42e0d8d6b0af7fb5e2432a8ff7"
+  },
+  "productionDataAccessed": false,
+  "productionKeysUsed": false,
+  "published": false
+}

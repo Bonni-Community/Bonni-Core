@@ -1,8 +1,10 @@
-# Bonni Core v0.1.23 installieren
+# Bonni Core v0.1.24 installieren
 
-Dieses Paket ist für Docker Engine mit Docker Compose v2 auf Linux gedacht. Es verwendet den Core mit NestJS/Fastify, Node.js 24 und der Version 0.1.23. Programme und Daten bleiben getrennt. Es stellt keinen Umzug einer vorhandenen Express-Installation oder einer älteren Vereinsdatenbank dar.
+Dieses Paket ist für Docker Engine mit Docker Compose v2 auf Linux gedacht. Es verwendet den Core mit NestJS/Fastify, Node.js 24 und der Version 0.1.24. Programme und Daten bleiben getrennt. Es stellt keinen Umzug einer vorhandenen Express-Installation oder einer älteren Vereinsdatenbank dar.
 
 Eine endgültige Auslieferung muss `release.env`, `SHA256SUMS`, das signierte Core-Image und die hier beschriebenen Installationsdateien enthalten. Der reine Quellcode oder das Zwischenimage `unsigned` reicht nicht aus. Der Core startet ausschließlich mit einer gültigen Referenzsignatur des bereits vorhandenen Schlüssels `bonni-release-set-01`. Die Einrichtung erstellt keinen neuen Signierschlüssel.
+
+Vor der Installation ist die ausdrückliche AppArmor-/Seccomp-Einrichtung nach [Add-on-Isolation](addon-isolation/README-DE.md) erforderlich. Der Installer verlangt danach eine erfolgreiche echte Hostprobe mit allen17Checks.
 
 ## Neuinstallation
 
@@ -29,7 +31,7 @@ Das vollständige Offline-Paket enthält zusätzlich `images/core.tar.gz`, `imag
 bash install.sh offline
 ```
 
-Die Prüfsummen aller drei Archive werden geprüft. Anschließend werden ihre tatsächlichen Docker-Image-IDs mit `release.env` verglichen. Compose verwendet danach lokale Tags mit `pull_policy=never`; ein fehlendes Image wird nicht unbemerkt über das Internet ergänzt. Die Core-Signaturprüfung bleibt dieselbe wie bei der Online-Installation.
+Die Prüfsummen aller drei Archive werden geprüft. Anschließend werden ihre tatsächlichen Docker-Image-IDs mit `release.env` verglichen. Compose verwendet danach die tatsächlichen lokalen Image-IDs mit `pull_policy=never`; ein fehlendes Image wird nicht unbemerkt über das Internet ergänzt. Die Core-Signaturprüfung bleibt dieselbe wie bei der Online-Installation.
 
 ## Daten und Betrieb
 
@@ -50,10 +52,10 @@ Das Modul-Volume liegt unter `/opt/bonni/core/modules`, außerhalb der festen ge
 Zum Stoppen ohne Datenlöschung:
 
 ```bash
-docker compose --env-file .env --env-file release.env down
+docker compose --env-file .env --env-file release.env --env-file .resolved-images.env -f compose.yaml -f addon-isolation/compose-abi4.yaml down
 ```
 
-Bei einer Offline-Installation zusätzlich `--env-file .resolved-images.env` verwenden. `down -v` löscht die Daten-Volumes und gehört nicht zu einem regulären Stop oder Update.
+Bei jedem Compose-Aufruf `.resolved-images.env` und das ausdrücklich gewählte ABI-Overlay verwenden; im obigen Beispiel ist es ABI4. `down -v` löscht die Daten-Volumes und gehört nicht zu einem regulären Stop oder Update.
 
 ## Signierte App installieren
 
@@ -77,7 +79,7 @@ Vor Änderungen Datenbank, alle drei Volumes und `.secrets` sichern. Die neuen g
 bash install.sh update
 ```
 
-Ein Update einer anderen Produktlinie, eine automatische Rückkehr zu älteren Datenbankschemas und ein Downgrade werden hiermit nicht zugesichert. Die vorherige 0.1.23-Quellcode-Vorabveröffentlichung enthält kein lauffähiges Container-Image.
+Ein Update einer anderen Produktlinie, eine automatische Rückkehr zu älteren Datenbankschemas und ein Downgrade werden hiermit nicht zugesichert. Die bereits veröffentlichten Dateien von0.1.23 bleiben unverändert. Dieser0.1.24-Kandidat benötigt seinen eigenen frischen Bau und seine reguläre Freigabe.
 
 ## Bau und Abnahme
 

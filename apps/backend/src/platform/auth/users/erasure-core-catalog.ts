@@ -39,6 +39,8 @@ export const coreErasureDomains: Record<string, "core" | "people" | "privacy" | 
   "ModuleNetworkObservation": "core",
   "DomainMessage": "core",
   "DomainMessageAttempt": "core",
+  "FinanceOutboxEvent": "core",
+  "FinanceOutboxAttempt": "core",
   "InstalledModule": "core",
   "ModuleInstallEvent": "core",
   "ModuleSource": "core",

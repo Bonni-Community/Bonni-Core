@@ -3,6 +3,7 @@ import { DocumentArchiveError, documentArchiveId, documentArchiveUploadId } from
 
 /** Intake membership, not another stored copy of an ArchiveFile. */
 export const PERSONAL_DOCUMENT_ARCHIVE_PREFIX = 'personal-document-archive:';
+export const BUSINESS_PREFIX = 'personal-document-access:';
 export const PERSONAL_DOCUMENT_UPLOAD_PREFIX = 'personal-document-upload:';
 export const PERSONAL_DOCUMENT_ARCHIVE_LIMIT = 5000;
 export type PersonalDocumentArchiveMembership = { version: 1; accountId: string; sourceFileId: string; createdAt: string };
@@ -129,6 +130,7 @@ function erasureFilter(accountIds: readonly string[]) {
   return { OR: [...new Set(accountIds)].flatMap(accountId => [
     { key: { startsWith: personalDocumentArchivePrefix(accountId) } },
     { key: { startsWith: personalDocumentUploadPrefix(accountId) } },
+    { key: { startsWith: BUSINESS_PREFIX + accountId + ':' } },
   ]) };
 }
 /** Use the caller's erasure transaction. Source files and encrypted objects are untouched. */
@@ -139,4 +141,26 @@ export async function erasePersonalDocumentArchiveMemberships(database: any, acc
 export async function verifyPersonalDocumentArchiveMembershipsErased(database: any, accountIds: readonly string[]) {
   const where = erasureFilter(accountIds);
   return !where.OR.length || await database.systemSetting.count({ where }) === 0;
+}
+
+/** A general grant on a personal folder must never publish an archive intake.
+ * File references, searches and generic module file lookups use this same filter. */
+export async function visibleArchiveSources<T extends { id:string; createdByAccountId?:string|null }>(
+  database:{systemSetting?: {findMany:(query:{where:{key:{in:string[]}};select:{key:true}})=>Promise<{key:string}[]>}},
+  accountId:string, files:readonly T[],
+):Promise<T[]> {
+  const keys = new Map<string,string>();
+  for (const file of files) {
+    if (file.createdByAccountId && file.createdByAccountId !== accountId)
+      keys.set(file.id,personalDocumentArchiveKey(file.createdByAccountId,file.id));
+  }
+  if (!keys.size) return [...files];
+  if (!database.systemSetting) return files.filter(file=>!keys.has(file.id));
+  const privateKeys = new Set<string>();
+  const entries = [...keys.values()];
+  for (let offset=0;offset<entries.length;offset+=500) {
+    const rows = await database.systemSetting.findMany({where:{key:{in:entries.slice(offset,offset+500)}},select:{key:true}});
+    for (const row of rows) privateKeys.add(row.key);
+  }
+  return files.filter(file=>!privateKeys.has(keys.get(file.id) ?? ''));
 }

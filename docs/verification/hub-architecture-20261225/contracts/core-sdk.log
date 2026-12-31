@@ -1,0 +1,11 @@
+✔ shared SDK exposes the versioned Hub polyrepo contract inventory (5.622787ms)
+✔ Core OpenAPI includes canonical Hub port components without advertising new HTTP endpoints (205.171972ms)
+✔ shared SDK keeps an injected read-only product capability a read-only subset (8.963448ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2077.808044

@@ -6,11 +6,16 @@ type EnabledModuleKeys = () => Promise<Iterable<string>>;
 export type RuntimeModuleCleanup = () => void | Promise<void>;
 
 function onceRuntimeModuleCleanup(cleanup: RuntimeModuleCleanup): RuntimeModuleCleanup {
-  let called = false;
-  return async () => {
-    if (called) return;
-    called = true;
-    await cleanup();
+  let result: Promise<void> | undefined;
+  return () => {
+    if (result) return result;
+    let completed!: () => void;
+    let failed!: (error: unknown) => void;
+    // Publish the barrier before calling user code, including reentrant disposers.
+    result = new Promise<void>((resolve, reject) => { completed = resolve; failed = reject; });
+    try { Promise.resolve(cleanup()).then(completed, failed); }
+    catch (error) { failed(error); }
+    return result;
   };
 }
 
@@ -52,16 +57,55 @@ type RuntimeSlot = {
 export function createDynamicModuleRuntime(enabledModuleKeys: EnabledModuleKeys): DynamicModuleRuntime {
   const slots = new Map<string, RuntimeSlot>();
 
-  async function deactivateSlot(key: string) {
-    const slot = slots.get(key);
-    if (!slot) return;
+  // Retain failed cleanup callbacks even after their route has been removed.
+  const retiredCleanups = new Map<string, Set<RuntimeModuleCleanup>>();
+  const deactivations = new Map<string, Promise<void>>();
 
-    // Delete before awaiting user code. Concurrent deactivation/replacement
-    // therefore cannot execute the same cleanup a second time, and HTTP is
-    // closed immediately even when disposal is slow or fails.
-    slots.delete(key);
-    slot.active = false;
-    await slot.cleanup?.();
+  function deactivateSlot(key: string): Promise<void> {
+    const slot = slots.get(key);
+    if (slot) {
+      slots.delete(key);
+      slot.active = false;
+      if (slot.cleanup) {
+        const callbacks = retiredCleanups.get(key) || new Set<RuntimeModuleCleanup>();
+        callbacks.add(slot.cleanup);
+        retiredCleanups.set(key, callbacks);
+      }
+    }
+    const pending = deactivations.get(key);
+    if (pending) return pending;
+    const callbacks = retiredCleanups.get(key);
+    if (!callbacks?.size) return Promise.resolve();
+    let completed!: () => void;
+    let failed!: (error: unknown) => void;
+    const barrier = new Promise<void>((resolve, reject) => { completed = resolve; failed = reject; });
+    deactivations.set(key, barrier);
+    const results = [...callbacks].map(cleanup => {
+      try {
+        return Promise.resolve(cleanup()).then(() => { callbacks.delete(cleanup); });
+      } catch (error) { return Promise.reject(error); }
+    });
+    void Promise.allSettled(results).then(results => {
+      if (!callbacks.size) retiredCleanups.delete(key);
+      deactivations.delete(key);
+      const failure = results.find(result => result.status === 'rejected');
+      if (failure?.status === 'rejected') failed(failure.reason);
+      else completed();
+    });
+    return barrier;
+  }
+
+  function disposeUnpublishedCleanup(key: string, cleanup?: RuntimeModuleCleanup): Promise<void> {
+    if (!cleanup) return Promise.resolve();
+    const callbacks = retiredCleanups.get(key) || new Set<RuntimeModuleCleanup>();
+    callbacks.add(cleanup);
+    retiredCleanups.set(key, callbacks);
+    try {
+      return Promise.resolve(cleanup()).then(() => {
+        callbacks.delete(cleanup);
+        if (!callbacks.size) retiredCleanups.delete(key);
+      });
+    } catch (error) { return Promise.reject(error); }
   }
 
   const middleware: RequestHandler = async (request: Request, response: Response, next: NextFunction) => {
@@ -106,7 +150,10 @@ export function createDynamicModuleRuntime(enabledModuleKeys: EnabledModuleKeys)
       }
       if (diagnostic && isDiagnosticModuleKey(key)) diagnostic.moduleId = key;
       slot.router(request, response, (routeError?: unknown) => {
-        if (diagnostic && !routeError) diagnostic.moduleId = originalModuleId;
+        if (diagnostic && !routeError) {
+          if (originalModuleId === undefined) delete diagnostic.moduleId;
+          else diagnostic.moduleId = originalModuleId;
+        }
         dispatch(routeError);
       });
     };
@@ -129,20 +176,20 @@ export function createDynamicModuleRuntime(enabledModuleKeys: EnabledModuleKeys)
       try {
         await deactivateSlot(key);
       } catch (error) {
-        await Promise.resolve(cleanup?.()).catch(() => undefined);
+        await disposeUnpublishedCleanup(key, cleanup).catch(() => undefined);
         throw error;
       }
       if (!isCurrent()) {
-        await cleanup?.();
+        await disposeUnpublishedCleanup(key, cleanup);
         return false;
       }
       try {
         // Capability activation and route publication happen in the same
         // synchronous commit. Add-ons never receive this callback.
         beforeCommit?.();
-        slots.set(key, { active: true, router, cleanup });
+        slots.set(key, { active: true, router, ...(cleanup ? { cleanup } : {}) });
       } catch (error) {
-        await Promise.resolve(cleanup?.()).catch(() => undefined);
+        await disposeUnpublishedCleanup(key, cleanup).catch(() => undefined);
         throw error;
       }
       return true;

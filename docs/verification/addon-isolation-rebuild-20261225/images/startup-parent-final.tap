@@ -1,0 +1,28 @@
+✔ parent policy requires exact profile, UID/GID, every capability set and enforced kernel policy (4.827863ms)
+✔ docker opt-in never treats arbitrary values as native mode (0.622498ms)
+✔ backend denial inventory equals the generated Docker parent profile inventory (8.923882ms)
+✔ CPU thermal-denial paths include only exact numeric CPU directories (0.376848ms)
+✔ parent policy probes every numeric CPU thermal directory without reading or writing it (1482.445821ms)
+✔ lifecycle seal closes admission synchronously and drains previously queued operations after rejection (6.288132ms)
+✔ once cleanup revokes synchronously, shares the barrier under reentrancy, and retains rejection (0.612533ms)
+✔ runtime stop immediately invalidates admitted loads and waits for unpublished cleanup (18.756186ms)
+✔ failed drain reports error and never records unloaded (13.686375ms)
+✔ failed FirstParty cleanup fences retry before and after a deactivation barrier (1.00292ms)
+✔ supervisor shutdown seals admission synchronously and retains images until runtime and Prisma drain (2.156578ms)
+✔ unconfirmed runtime drain blocks Prisma, image deletion and supervisor acknowledgement (0.931012ms)
+✔ route removal retains an unconfirmed cleanup and retries it before admitting replacement (1.678769ms)
+✔ failed unpublished cleanup remains fenced after an activation failure (0.814086ms)
+✔ shutdown waits admitted seed work before Prisma/images/ACK and never starts a later listener (10.676492ms)
+✔ shutdown waits admitted provision work before Prisma/images/ACK and never starts a later listener (4.165895ms)
+✔ shutdown waits admitted platform work before Prisma/images/ACK and never starts a later listener (1.904179ms)
+✔ native listener startup already in flight is closed after its real ready callback and before enddrain/ACK (1.237504ms)
+✔ shutdown before local startup rejects cannot wait on itself or publish a local/platform listener (1.527461ms)
+✔ an unconfirmed close after late native startup blocks Prisma/images and every supervisor acknowledgement (1.524756ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2201.982953

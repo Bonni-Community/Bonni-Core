@@ -1,0 +1,14 @@
+✔ successful module unload revokes customer access before awaiting slow app cleanup (53.442767ms)
+✔ denied execution authority stops database preparation and main-process entry execution (14.637665ms)
+✔ failed database scope setup still disposes every previously staged Core port (13.698486ms)
+✔ retained identity port is inactive immediately after module unload (11.643088ms)
+✔ native Capture receives only registration/authority ports and revokes before add-on cleanup (11.18426ms)
+✔ failed FirstParty cleanup permanently retains its module fence and shared rejection (189.029961ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1367.626794

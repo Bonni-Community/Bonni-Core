@@ -38,7 +38,7 @@ export async function migrateMemberCapabilityKey(client, schema) {
 
   await client.query("BEGIN");
   try {
-    await client.query("SET LOCAL lock_timeout = '10s'");
+    await client.query("SET LOCAL lock_timeout = '1s'");
     await client.query("SELECT pg_advisory_xact_lock($1)", [COMPATIBILITY_LOCK]);
     const result = await client.query(
       `

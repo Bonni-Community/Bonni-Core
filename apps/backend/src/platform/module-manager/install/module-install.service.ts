@@ -13,8 +13,14 @@ import { assembleModulePrisma } from "./prisma-assembly.service.js";
 import { deactivateRuntimeModule, refreshRuntimeModule } from "../loader/index.js";
 import { isRuntimeActivationReady } from "./runtime-activation-policy.js";
 import { installModuleLegalPayload } from "./module-legal-storage.service.js";
+import { authorizeModuleInstallation } from '../security/module-execution-policy.js';
+import { assertExternalAddonDeclaration } from '../external-runtime/module-runtime.js';
+import { resolveBonniProjectRoot } from '../project-root.js';
 
 import type { ModuleManifestSummary, InstalledModuleSummary } from "../types.js";
+import path from 'node:path';
+import { env } from '../../../core/config/config.js';
+import { createFinanceReceiverUpgradeGate, type FinanceUpgradeBinding } from '../../../../scripts/setup/finance-receiver-upgrade.mjs';
 
 export function planWithHub(manifest: ModuleManifestSummary, installedModules: InstalledModuleSummary[],
     manifests: ModuleManifestSummary[], requireDependenciesEnabled = false) {
@@ -58,6 +64,16 @@ export async function prepareHubOnUpgrade(key: string) {
   });
 }
 
+function executionFailure(error: unknown): string {
+  const code = error && typeof error === 'object' ? Reflect.get(error, 'code') : undefined;
+  return typeof code === 'string' && /^[A-Z][A-Z0-9_]{0,100}$/.test(code) ? code : 'MODULE_EXECUTION_AUTHORIZATION_FAILED';
+}
+async function installationExecution(manifest: ModuleManifestSummary) {
+  const approval = await authorizeModuleInstallation(manifest, resolveBonniProjectRoot());
+  if (approval.execution === 'external-isolated') assertExternalAddonDeclaration(manifest);
+  return approval;
+}
+
 export async function getModuleInstallPlan(key: string) {
   const [manifest, installed, installedModules, manifests] = await Promise.all([
     findModuleManifest(key),
@@ -75,6 +91,12 @@ export async function getModuleInstallPlan(key: string) {
   const removalBlock = await sharedInventoryRemovalBlock(key, installedModules, manifests);
   const canInstall = Boolean(manifest && validation.ok && compatibility?.ok && manifest.installation?.installable !== false);
 
+  let executionPolicy: { ok: boolean; execution?: string; error?: string } = { ok: false, error: 'MODULE_MANIFEST_NOT_FOUND' };
+  if (manifest && validation.ok) {
+    try { executionPolicy = { ok: true, execution: (await installationExecution(manifest)).execution }; }
+    catch (error) { executionPolicy = { ok: false, error: executionFailure(error) }; }
+  }
+
   return {
     ok: Boolean(manifest),
     key,
@@ -85,15 +107,17 @@ export async function getModuleInstallPlan(key: string) {
     validation,
     compatibility,
     activationCompatibility,
+    executionPolicy,
     blockedReasons: [
       ...validation.errors,
       ...(compatibility?.reasons || []),
       ...(manifest?.installation?.installable === false ? ["Dieses Paket ist nicht installierbar."] : []),
+      ...(!executionPolicy.ok ? ['Die verifizierte Ausführungsfreigabe dieses Pakets fehlt: ' + executionPolicy.error] : []),
     ],
     removalBlock,
     actions: {
-      install: canInstall,
-      activate: Boolean(installed && !installed.enabled && activationCompatibility?.ok),
+      install: canInstall && executionPolicy.ok,
+      activate: Boolean(installed && !installed.enabled && activationCompatibility?.ok && executionPolicy.ok),
       deactivate: Boolean(installed && installed.enabled && !removalBlock),
       uninstall: Boolean(installed && !removalBlock),
       delete: Boolean(installed && !removalBlock),
@@ -116,6 +140,10 @@ async function installModulePackageInternal(key: string) {
     return { ok: false, error: "MODULE_NOT_INSTALLABLE", key };
   }
 
+  let execution: Awaited<ReturnType<typeof installationExecution>>;
+  try { execution = await installationExecution(manifest); }
+  catch (error) { return { ok: false, error: executionFailure(error), key }; }
+
   const [installedModules, manifests] = await Promise.all([
     listInstalledModulesStrict(),
     listModuleManifests(),
@@ -130,7 +158,7 @@ async function installModulePackageInternal(key: string) {
     return { ok: false, error: "MODULE_INCOMPATIBLE", key, compatibility };
   }
 
-  const prismaAssembly = await assembleModulePrisma(manifest);
+  const prismaAssembly = execution.execution === 'first-party' ? await assembleModulePrisma(manifest) : null;
   const legalPayload = await installModuleLegalPayload(manifest);
   const module = await upsertInstalledModuleFromManifest(manifest, manifest.sourcePath);
   return { ok: true, module, prismaAssembly, legalPayload, compatibility };
@@ -142,6 +170,10 @@ async function activateModulePackageInternal(key: string) {
 
   const manifest = await findModuleManifest(key);
   if (!manifest) return { ok: false, error: "MODULE_MANIFEST_NOT_FOUND", key };
+
+  let execution: Awaited<ReturnType<typeof installationExecution>>;
+  try { execution = await installationExecution(manifest); }
+  catch (error) { return { ok: false, error: executionFailure(error), key }; }
 
   const [installedModules, manifests] = await Promise.all([
     listInstalledModulesStrict(),
@@ -159,15 +191,24 @@ async function activateModulePackageInternal(key: string) {
     return { ok: false, error: "MODULE_INCOMPATIBLE", key, compatibility };
   }
   await syncInstalledModuleFromManifest(manifest, manifest.sourcePath);
-  const prismaAssembly = manifest ? await assembleModulePrisma(manifest) : null;
+  const prismaAssembly = execution.execution === 'first-party' ? await assembleModulePrisma(manifest) : null;
   const legalPayload = await installModuleLegalPayload(manifest);
 
   const enabledModule = await updateInstalledModuleStatus(key, "enabled");
-  const runtime = await refreshRuntimeModule(enabledModule);
+  let runtime: Awaited<ReturnType<typeof refreshRuntimeModule>>;
+  try { runtime = await refreshRuntimeModule(enabledModule); }
+  catch (error) {
+    // Close the durable gate even when a load throws before returning a status.
+    // An unconfirmed drain must never leave the registry claiming ENABLED.
+    const rolledBackModule = await updateInstalledModuleStatus(key, "disabled");
+    await deactivateRuntimeModule(key);
+    return { ok: false, error: 'MODULE_RUNTIME_LOAD_FAILED', key, module: rolledBackModule,
+      cause: executionFailure(error), prismaAssembly, legalPayload, compatibility };
+  }
   const expectedBackendEntry = manifest.backend?.entry || enabledModule.backendEntry;
   if (!isRuntimeActivationReady(expectedBackendEntry, runtime.status)) {
-    await deactivateRuntimeModule(key);
     const rolledBackModule = await updateInstalledModuleStatus(key, "disabled");
+    await deactivateRuntimeModule(key);
     return {
       ok: false,
       error: "MODULE_RUNTIME_LOAD_FAILED",
@@ -271,8 +312,26 @@ export async function listModulePackages() {
 }
 
 const moduleLifecycle = createModuleLifecycleQueue();
-export const installModulePackage = (key: string) => moduleLifecycle(() => installModulePackageInternal(key));
-export const activateModulePackage = (key: string) => moduleLifecycle(() => activateModulePackageInternal(key));
-export const deactivateModulePackage = (key: string) => moduleLifecycle(() => deactivateModulePackageInternal(key));
-export const uninstallModulePackage = (key: string) => moduleLifecycle(() => uninstallModulePackageInternal(key));
-export const deleteModulePackage = (key: string) => moduleLifecycle(() => deleteModulePackageInternal(key));
+/** Closing admission is synchronous; every previously admitted mutation settles before this resolves. */
+export const stopModuleLifecycle = () => moduleLifecycle.seal();
+const financeUpgrade = createFinanceReceiverUpgradeGate({
+  file: path.join(env.BONNI_RUNTIME_STATE_ROOT, 'system', 'finance-receiver-upgrade.json'),
+  listModules: listInstalledModulesStrict,
+  setStatus: updateInstalledModuleStatus,
+  deactivate: deactivateRuntimeModule,
+  activate: activateModulePackageInternal,
+});
+const lifecycleMutation = <T>(key: string, operation: () => Promise<T>) => moduleLifecycle(async () => {
+  await financeUpgrade.assertMutable(key);
+  return operation();
+});
+export const installModulePackage = (key: string) => lifecycleMutation(key, () => installModulePackageInternal(key));
+export const activateModulePackage = (key: string) => lifecycleMutation(key, () => activateModulePackageInternal(key));
+export const deactivateModulePackage = (key: string) => lifecycleMutation(key, () => deactivateModulePackageInternal(key));
+export const uninstallModulePackage = (key: string) => lifecycleMutation(key, () => uninstallModulePackageInternal(key));
+export const deleteModulePackage = (key: string) => lifecycleMutation(key, () => deleteModulePackageInternal(key));
+// Internal process-bound supervisor capability, deliberately absent from HTTP
+// routes and the public module-manager barrel.
+export const recoverFinanceReceiverUpgrade = () => moduleLifecycle(() => financeUpgrade.recover());
+export const prepareFinanceReceiverUpgrade = (binding: FinanceUpgradeBinding) => moduleLifecycle(() => financeUpgrade.prepare(binding));
+export const releaseFinanceReceiverUpgrade = (binding: FinanceUpgradeBinding) => moduleLifecycle(() => financeUpgrade.release(binding));

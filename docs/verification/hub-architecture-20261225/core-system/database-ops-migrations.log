@@ -1,0 +1,9 @@
+[ops-migrate] core_x_test_redundant: 20261223-background-pdf-tasks.sql angewendet.
+[ops-migrate] core_x_test_redundant: 20261224-core-finance-outbox.sql angewendet.
+[ops-migrate] core_x_test_redundant: 20261224-core-pdf-outbox.sql angewendet.
+[ops-migrate] core_x_test_redundant: 20261224-registered-pdf-workflows.sql angewendet.
+[ops-migrate] core_x_test: 20261223-background-pdf-tasks.sql angewendet.
+[ops-migrate] core_x_test: 20261224-core-finance-outbox.sql angewendet.
+[ops-migrate] core_x_test: 20261224-core-pdf-outbox.sql angewendet.
+[ops-migrate] core_x_test: 20261224-registered-pdf-workflows.sql angewendet.
+[{"role":"primary","database":"core_x_test","applied":4,"skipped":0},{"role":"redundant","database":"core_x_test_redundant","applied":4,"skipped":0}]

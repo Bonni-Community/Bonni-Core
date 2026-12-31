@@ -1,0 +1,11 @@
+✔ parent policy requires exact profile, UID/GID, every capability set and enforced kernel policy (2.673186ms)
+✔ docker opt-in never treats arbitrary values as native mode (0.517109ms)
+✔ backend denial inventory equals the generated Docker parent profile inventory (4.083791ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 336.196038

@@ -1,0 +1,108 @@
+generator client {
+ provider = "prisma-client-js"
+ output = "./client"
+ engineType = "client"
+}
+datasource db {
+ provider = "postgresql"
+ url = env("DATABASE_URL")
+}
+// Owned by addon.hub; deployed by Core into the isolated hub schema.
+model Product {
+  id           String   @id @db.Uuid
+  sku          String   @unique @db.VarChar(64)
+  name         String   @db.VarChar(200)
+  kind         String   @db.VarChar(16)
+  baseUnitKey  String   @db.VarChar(32)
+  description  String?  @db.VarChar(4000)
+  barcode      String?  @db.VarChar(64)
+  imageMediaId String?  @db.VarChar(160)
+  active       Boolean  @default(true)
+  revision     Int      @default(1)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+  mutations    Mutation[]
+  components   ProductComponent[] @relation("CompositionParent")
+  componentOf  ProductComponent[] @relation("CompositionChild")
+  stockItems   StockItem[]
+
+  @@index([active, id])
+  @@index([barcode])
+}
+
+model Mutation {
+  id             String     @id @db.Uuid
+  entity         String     @db.VarChar(16)
+  entityId       String     @db.Uuid
+  productId      String     @db.Uuid
+  product        Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  stockItemId    String? @db.Uuid
+  stockItem      StockItem? @relation(fields: [stockItemId], references: [id], onDelete: Restrict)
+  sourceModule   String     @db.VarChar(180)
+  operationId    String     @db.Uuid
+  actorAccountId String     @db.VarChar(180)
+  requestHash    String     @db.VarChar(64)
+  kind           String     @db.VarChar(32)
+  revision       Int
+  resultJson     Json
+  sourceInstanceId String? @db.Uuid
+  record         Json?
+  transactionRef Json?
+  auditVersion   String? @db.VarChar(32)
+  changes        Json?
+  createdAt      DateTime   @default(now()) @db.Timestamptz(3)
+
+  @@unique([sourceModule, operationId])
+  @@unique([entity, entityId, revision])
+  @@index([productId])
+  @@index([stockItemId])
+}
+
+model ProductComponent {
+  parentProductId    String @db.Uuid
+  componentProductId String @db.Uuid
+  quantity           Decimal @db.Decimal(18, 6)
+  parentProduct      Product @relation("CompositionParent", fields: [parentProductId], references: [id], onDelete: Restrict)
+  componentProduct   Product @relation("CompositionChild", fields: [componentProductId], references: [id], onDelete: Restrict)
+
+  @@id([parentProductId, componentProductId])
+  @@index([componentProductId])
+}
+
+model StockItem {
+  id                String @id @db.Uuid
+  productId         String @db.Uuid
+  product           Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  quantity          Decimal @db.Decimal(18, 6)
+  serialNumber      String? @db.VarChar(160)
+  parentStockItemId String? @db.Uuid
+  parentStockItem    StockItem? @relation("Containment", fields: [parentStockItemId], references: [id], onDelete: Restrict)
+  children          StockItem[] @relation("Containment")
+  active            Boolean @default(true)
+  revision          Int @default(1)
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @db.Timestamptz(3)
+  mutations         Mutation[]
+
+  @@unique([productId, serialNumber])
+  @@index([active, id])
+  @@index([parentStockItemId, active, id])
+  @@index([productId, active, id])
+}
+
+// Central shared placement/group metadata. No WorksApp technical or inspection data.
+model TreeRecord {
+  key       String   @id @db.VarChar(80)
+  value     Json
+  revision  Int      @default(1)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+// Shared stock authority, prepared operations, claims, import proofs and immutable ledger.
+model InventoryRecord {
+  key String @id @db.VarChar(80)
+  value Json
+  revision Int @default(1)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}

@@ -1,0 +1,12 @@
+{
+  "system": "Linux",
+  "machine": "x86_64",
+  "versions": {
+    "node": "v24.24.0",
+    "bubblewrap": "bubblewrap 0.12.0",
+    "unshare": "unshare from util-linux 2.41.5",
+    "prlimit": "prlimit from util-linux 2.41.5",
+    "gcc": "gcc (Debian 14.2.0-19) 14.2.0"
+  },
+  "productionHostTested": false
+}

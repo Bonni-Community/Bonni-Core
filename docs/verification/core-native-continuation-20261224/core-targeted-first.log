@@ -1,0 +1,31 @@
+✔ SDK rejects invalid query before any network request (57.982476ms)
+✔ SDK rejects invalid server responses (39.659846ms)
+✔ OpenAPI is derived from the runtime contract, not maintained separately (112.965935ms)
+✔ background contracts accept references, reject injected paths and unknown fields (0.932275ms)
+✔ domain shutdown waits for delivery commit, immediately revokes the port and shares completion (28.425296ms)
+✔ domain shutdown waits for a publication already writing its durable record (2.711896ms)
+✔ domain shutdown waits for the active retry sweep and prevents its next query (0.773185ms)
+✔ domain shutdown includes delivery spawned by an already admitted publication (1.03511ms)
+✔ domain shutdown reports a fixed failure after a failed final delivery write (2.762112ms)
+✔ Capture support is additive, optional and independent of the legacy Redis enabled flag (27.96989ms)
+✔ the actual staged registry still enforces declaration, actor permission and provider lifetime (6.49011ms)
+✔ shared Capture input validation refuses supplied authority, extra fields and noncanonical document data (508.003437ms)
+✔ shared Capture response validation withholds malformed or unexpected provider results (3.287995ms)
+✔ caller, provider and PDF-port deactivation invalidate in-flight results (1.49314ms)
+✔ document calls obtain a real bound Core reference and recheck session, rights and tenant before commit (9.421297ms)
+2026-12-24T16:14:07.981Z ERROR [middleware] [Ausgabe ausgelassen] {"service":"backend","module":"middleware","method":"GET","path":"[Pfad ausgelassen]","errorName":"Error","stack":" at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]","error":{"name":"Error","message":"[Ausgabe ausgelassen]","stack":" at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]"},"errorId":"e844f1e4-eaa1-4ed4-9d0d-9deb7d13fa44","runtime":{"schema":"bonni.diagnostic-context/v1","sessionId":"81f60999-e0c8-4576-ae1e-4d21cc335466","startedAt":"2026-12-24T16:14:07.366Z","coreVersion":"0.1.23","publishedFrontendVersion":null,"node":"v24.24.0","platform":"linux","architecture":"x64","pid":30,"slotRole":null,"modules":[]}}
+✔ native liveness preserves aliases, shared ingress and rejects invalid service output (326.352463ms)
+✔ native readiness preserves healthy, JSON fallback and strict promotion gates (605.467272ms)
+2026-12-24T16:14:08.454Z ERROR [middleware] [Ausgabe ausgelassen] {"service":"backend","module":"middleware","method":"GET","path":"[Pfad ausgelassen]","errorName":"[Bezeichner ausgelassen]","stack":" at index.mjs:36:9\n at index.mjs:192:13\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]","error":{"name":"[Bezeichner ausgelassen]","message":"[Ausgabe ausgelassen]","stack":" at index.mjs:36:9\n at index.mjs:192:13\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]"},"errorId":"03e3de44-bfe9-470a-bf16-bbb70f0fa3cd","runtime":{"schema":"bonni.diagnostic-context/v1","sessionId":"cd41c86b-565b-48df-9f4b-3d4e74e83af1","startedAt":"2026-12-24T16:14:07.242Z","coreVersion":"0.1.23","publishedFrontendVersion":null,"node":"v24.24.0","platform":"linux","architecture":"x64","pid":32,"slotRole":null,"modules":[]}}
+2026-12-24T16:14:08.517Z ERROR [middleware] [Ausgabe ausgelassen] {"service":"backend","module":"middleware","method":"GET","path":"[Pfad ausgelassen]","code":"CORE_ERROR","errorName":"Error","stack":" at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]","error":{"name":"Error","message":"[Ausgabe ausgelassen]","stack":" at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]\n at [Position ausgelassen]","code":"CORE_ERROR"},"errorId":"1d1e6a4e-3cfa-4d33-aa76-89cd1b5a4272","runtime":{"schema":"bonni.diagnostic-context/v1","sessionId":"cd41c86b-565b-48df-9f4b-3d4e74e83af1","startedAt":"2026-12-24T16:14:07.242Z","coreVersion":"0.1.23","publishedFrontendVersion":null,"node":"v24.24.0","platform":"linux","architecture":"x64","pid":32,"slotRole":null,"modules":[]}}
+✔ health response validation fails closed and retains existing error status and body (267.654412ms)
+✔ health contract preserves persisted routing metadata and removes generated health handlers (11.000046ms)
+✔ SDK reads documented unhealthy gate responses and still rejects broken or unrelated errors (9.782391ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6691.935241

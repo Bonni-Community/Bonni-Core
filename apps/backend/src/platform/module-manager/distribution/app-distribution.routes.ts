@@ -17,6 +17,8 @@ import {installModulePackage,activateModulePackage,deactivateModulePackage} from
 import {assembleModulePrisma} from '../install/prisma-assembly.service.js';
 import {deactivateRuntimeModule} from '../loader/index.js';
 import {createSystemBackup} from '../../../system/routes/control-api/backup/backup.service.js';
+import {prepareModuleInstallationProvenance,authorizeModuleStagedInstallation} from '../security/module-execution-policy.js';
+import {prepareFirstPartyExecutionImage} from '../security/first-party-execution-image.js';
 
 const backendRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../../..');
 const appIdError=(code:string)=>Object.assign(new Error(code),{code});
@@ -113,17 +115,23 @@ let servicePromise:Promise<any>|null=null;
 export async function createCoreAppInstaller(options:{backupDatabaseUrl?:string,prepareDatabase?:(checked:{appRoot:string,manifest:{appId:string}},context:{database:{delegates:string[]},manifest:Parameters<typeof prepareInstalledAppDatabase>[3]})=>Promise<unknown>}={}) {
     const module=await import(pathToFileURL(path.join(backendRoot,'scripts/apps/app-installer.mjs')).href);
     return module.createAppInstaller({productRoot:getProductRoot(),systemRoot:resolveBonniProjectRoot(),backendRoot,trustRoot:path.dirname(backendRoot),stateRoot:getRuntimeStateRoot(),preflight:(checked:Parameters<typeof preflight>[0])=>preflight(checked,options.backupDatabaseUrl),rollback,createLocalAppDescriber,
+      prepareProvenance:prepareModuleInstallationProvenance,
       getInstalled:async()=>{const db:any=getPrismaClient();return db.installedModule.findMany({where:{OR:[{key:{startsWith:'app.'}},{key:{startsWith:'addon.'}}]},select:{key:true,version:true}});},
-      beforeReplace:async(_checked:any,context:any)=>{if(context.before?.status==='ENABLED') {
+      beforeReplace:async(_checked:any,context:any)=>{
+      const approval=await authorizeModuleStagedInstallation(_checked);
+      const image=approval.execution==='first-party'?await prepareFirstPartyExecutionImage(approval):null;
+      if(context.before?.status==='ENABLED') {
         const result=await deactivateModulePackage(context.key);if(!result.ok)throw appIdError('APP_DEACTIVATION_FAILED');
       }
       if(checkedModuleKind(_checked)==='app'&&context.database?.mode==='scoped-v1') {
-        if(options.prepareDatabase)await options.prepareDatabase(_checked,context);
-        else await prepareInstalledAppDatabase(_checked.appRoot,_checked.manifest.appId,context.database.delegates,context.manifest);
+        if(!image)throw appIdError('APP_DATABASE_DOMAIN_DENIED');
+        if(options.prepareDatabase)await options.prepareDatabase({..._checked,appRoot:image.packageRoot},context);
+        else await prepareInstalledAppDatabase(image,_checked.manifest.appId,context.database.delegates,context.manifest);
       }
       },
       install:async(_checked:any,context:any)=>{
-        await ensureAppDatabaseRuntime(_checked.appRoot,context.key,context.manifest,true);
+        const approval=await authorizeModuleStagedInstallation(_checked);
+        if(approval.execution==='first-party')await ensureAppDatabaseRuntime(await prepareFirstPartyExecutionImage(approval),context.key,context.manifest,true);
         const result=await installModulePackage(context.key);if(!result.ok)return result;
         const activated=await activateModulePackage(context.key);
         return {...activated,backup:context.backup};

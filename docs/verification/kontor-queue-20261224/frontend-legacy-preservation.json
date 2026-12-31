@@ -1,0 +1,47 @@
+[
+  {
+    "repository": "bonni-core",
+    "baseline": "b5ffa5da8e118b23709d276dd4feebed8c58a606",
+    "directory": "apps/frontend",
+    "trackedFiles": 414,
+    "byteIdentical": true,
+    "sha256OfNamedFileHashes": "dbb6ee6e76c8f5bee1fc7273e86a2d66a26d9b5b5746b7fd39b66c7482cd7d43",
+    "baselineGitTree": "c32e5ebc121d8f4a7ba6bf24355536eec8319328"
+  },
+  {
+    "repository": "bonni-core",
+    "baseline": "b5ffa5da8e118b23709d276dd4feebed8c58a606",
+    "directory": "migration/typescript",
+    "trackedFiles": 1727,
+    "byteIdentical": true,
+    "sha256OfNamedFileHashes": "b3e3c143ea0900d36b6e0c396a99f26bf75e84470d6ecf4fb0263b4567dca6ad",
+    "baselineGitTree": "96023ab7f7d589093f24dc25ab8ccb4c27ecd31b"
+  },
+  {
+    "repository": "queue-work/KontorApp",
+    "baseline": "74aaf25d27a43291458a680b09b9554c052b63e3",
+    "directory": "frontend",
+    "trackedFiles": 423,
+    "byteIdentical": true,
+    "sha256OfNamedFileHashes": "35e597bf68cb44e8134484ef07705fc91af3416e2caec610844a575df2e2f489",
+    "baselineGitTree": "9d11dc529ff526889eaa73823542433bcc8956ae"
+  },
+  {
+    "repository": "queue-work/Capture",
+    "baseline": "811e4e7ba6694ee81e7e6a770b5734be26072d93",
+    "directory": "frontend",
+    "trackedFiles": 242,
+    "byteIdentical": true,
+    "sha256OfNamedFileHashes": "e7f4a266f2447dc7d9d933a44f08032c737d188125e6b665713f4ad89f787c28",
+    "baselineGitTree": "dabad889b081bf55301ef4d4275e60fe9c923afd"
+  },
+  {
+    "repository": "queue-work/Capture",
+    "baseline": "811e4e7ba6694ee81e7e6a770b5734be26072d93",
+    "directory": "legacy/v53",
+    "trackedFiles": 626,
+    "byteIdentical": true,
+    "sha256OfNamedFileHashes": "208392cde666906a28d6e66366b476581326f951741bec36ce11d023d3fef0ee",
+    "baselineGitTree": "5d0167b1db38510ca8675d97c6a5fe55f203dd59"
+  }
+]

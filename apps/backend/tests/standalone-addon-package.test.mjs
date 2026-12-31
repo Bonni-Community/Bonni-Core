@@ -52,12 +52,13 @@ async function fixture(t) {
     return {root:directory,payload,envelope,envelopeFile,kind,version,id,archive,
       verify:(extra={})=>verifyApp({root:directory,trustedKeys,coreVersion:'0.1.22-x-DEV46',...extra})};
   }
-  async function installer() {
+  async function installer(prepareProvenance) {
     const productRoot=path.join(root,'product'),systemRoot=path.join(root,'modules'),backendRoot=path.join(root,'backend'),stateRoot=path.join(root,'state');
     for(const dir of [productRoot,systemRoot,backendRoot,stateRoot])await fs.mkdir(dir);
     await fs.writeFile(path.join(backendRoot,'package.json'),JSON.stringify({version:'0.1.22-x-DEV46'}));
     const state={calls:[],installed:[],failInstall:false};
     const service=createAppInstaller({productRoot,systemRoot,backendRoot,stateRoot,trustRoot,
+      prepareProvenance,
       fetchImpl:()=>{throw Error('Network access forbidden in local fixtures');},
       getInstalled:async()=>state.installed,
       preflight:async checked=>{state.calls.push({operation:'preflight',kind:checked.moduleKind,key:checked.moduleKey});return {key:checked.moduleKey};},
@@ -186,4 +187,36 @@ test('addon receipts cannot collide with a legacy APP identifier beginning ADDON
   assert.equal(legacyReceipt.appId,'ADDON-DOCKER');assert.equal(addonReceipt.addonId,'DOCKER');
   assert.ok((await fs.stat(path.join(runtime.systemRoot,'app/addon-docker/entry.mjs'))).isFile());
   assert.ok((await fs.stat(path.join(runtime.systemRoot,'addons/docker/entry.mjs'))).isFile());
+});
+
+test('verified install staging scopes activation and identical-archive backfill never reexecutes adapters',async t=>{
+  const f=await fixture(t),events=[];
+  const runtime=await f.installer(async(checked,input)=>{
+    assert.equal(checked.packageManifest.signatures.length,2);
+    assert.equal(input.destination,path.join(runtime.systemRoot,'addons/docker'));
+    assert.match(input.archiveSha256,/^[a-f0-9]{64}$/);
+    events.push('prepare');
+    return {run:async work=>{events.push('run');return work();},commit:async()=>{events.push('commit');},rollback:async()=>{events.push('rollback');}};
+  });
+  const pkg=await f.pack(),request=await runtime.put(pkg);
+  await runtime.service.apply(request);assert.deepEqual(events,['prepare','run','commit']);
+  const previousCalls=runtime.state.calls.length;events.length=0;
+  const repeat=await runtime.service.apply(request);assert.equal(repeat.alreadyInstalled,true);
+  assert.deepEqual(events,['prepare','commit']);assert.equal(runtime.state.calls.length,previousCalls);
+});
+
+test('installation failure restores provenance before invoking the old runtime rollback adapter',async t=>{
+  const f=await fixture(t);let runtime;
+  runtime=await f.installer(async()=>({run:work=>work(),commit:async()=>{},rollback:async()=>{runtime.state.calls.push({operation:'provenanceRollback'});}}));
+  const first=await f.pack();await runtime.service.apply(await runtime.put(first));runtime.state.failInstall=true;
+  const next=await f.pack({version:'1.0.1',sequence:2});
+  await assert.rejects(runtime.service.apply(await runtime.put(next)),{code:'FIXTURE_INSTALL_REJECTED'});
+  assert.deepEqual(runtime.state.calls.slice(-2).map(call=>call.operation),['provenanceRollback','rollback']);
+});
+
+test('failed provenance issuance cannot reach database preflight, replacement or activation',async t=>{
+  const f=await fixture(t),runtime=await f.installer(async()=>{throw Object.assign(new Error('PROOF_DENIED'),{code:'PROOF_DENIED'});});
+  await assert.rejects(runtime.service.apply(await runtime.put(await f.pack())),{code:'PROOF_DENIED'});
+  assert.equal(runtime.state.calls.length,0);
+  await assert.rejects(fs.stat(path.join(runtime.systemRoot,'addons/docker')),{code:'ENOENT'});
 });

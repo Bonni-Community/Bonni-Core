@@ -32,6 +32,7 @@ export async function createIntegrityFixture(t: Pick<TestContext, 'after'>) {
   for (const directory of CORE_INTEGRITY_ROOTS) {
     await write(directory + '/fixture-runtime.js', 'export const original = "AAAA";\n');
   }
+  await write('deploy/core-x/update/compose.yaml', '{"fixture":"managed profile"}\n');
   for (const relative of CORE_INTEGRITY_FIXED_FILES) {
     const name = relative === 'package.json' ? '@bonni/core-x'
       : relative === 'apps/api/package.json' ? '@bonni/core-api-x'
@@ -41,6 +42,8 @@ export async function createIntegrityFixture(t: Pick<TestContext, 'after'>) {
       : '@bonni/core-contracts';
     const value = relative === 'apps/APP-INSTALL-TRUST.json'
       ? { schema: 'bonni.app-install-trust/v1', keys: [{ keyId, scopes: ['RELEASE'], publicKey: trustedKeys[keyId] }] }
+      : relative === 'apps/MODULE-EXECUTION-POLICY.json'
+        ? { schemaVersion: 'bonni.module-execution-policy/v1', firstPartySignerBindings: [], approvedBundlePins: [] }
       : relative === 'package-lock.json'
         ? { name: '@bonni/core-x', version: FIXTURE_CORE_VERSION, lockfileVersion: 3, packages: {} }
         : { name, version: FIXTURE_CORE_VERSION, private: true, type: 'module' };

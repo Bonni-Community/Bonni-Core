@@ -36,6 +36,7 @@ function scalar(value,kind){
  if(kind==='name')return s.split('.').every(x=>identifiers.has(x))?s:'[Bezeichner ausgelassen]';
  if(kind==='version')return /^v?\d{1,4}\.\d{1,4}(?:\.\d{1,4})?(?:\+?[a-z])?(?:[-.+](?:DEV|dev|RC|rc|beta|alpha|UI)[.-]?\d{1,6})?$/.test(s)?s:undefined;
  if(kind==='id')return uuid.test(s)?s:undefined;
+ if(kind==='eventId')return uuid.test(s)||/^c[a-z0-9]{24}$/.test(s)?s:undefined;
  if(kind==='hash')return /^[a-f0-9]{64}$/.test(s)?s:undefined;
  if(kind==='module')return modules.has(s)?s:undefined;
  if(kind==='phase')return policy.phases.includes(s)?s:undefined;

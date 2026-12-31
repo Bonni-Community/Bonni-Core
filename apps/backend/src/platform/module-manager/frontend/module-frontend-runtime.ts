@@ -1,4 +1,4 @@
-import http, { type HttpSurface } from '@bonni/core-http';
+import http, { type HttpSurface, type RequestHandler } from '@bonni/core-http';
 import { existsSync } from "node:fs";
 import path from "node:path";
 
@@ -6,6 +6,10 @@ import { listModuleManifests } from "../manifests/index.js";
 import { resolveBonniProjectRoot } from "../project-root.js";
 import { findInstalledModule } from "../registry/index.js";
 import { registerPublicModuleAssetMount } from "../../../core/http/browser-origin.js";
+import { authorizeModuleInstallation } from '../security/module-execution-policy.js';
+import { prepareFirstPartyExecutionImage } from '../security/first-party-execution-image.js';
+import { getModuleFrontendState, moduleFrontendStateMatches, subscribeModuleFrontendRevocation, type ModuleFrontendState } from '../external-runtime/frontend-state.js';
+import { assertExternalFrontendPolicy, setExternalFrontendResourceHeaders } from './external-frontend-policy.js';
 
 async function isModuleEnabled(key: string) {
   const installed = await findInstalledModule(key);
@@ -104,6 +108,44 @@ export async function registerModuleFrontends(app: HttpSurface) {
   for (const manifest of manifests) {
     const frontend = manifest?.frontend;
     const sourcePath = manifest?.sourcePath;
+    if (!frontend || !sourcePath) continue;
+    let authorization;
+    try { authorization = await authorizeModuleInstallation(manifest, root); }
+    catch { continue; }
+    if (authorization.execution === 'external-isolated') {
+      let policy;
+      try { policy = assertExternalFrontendPolicy(manifest); } catch { continue; }
+      if (!policy) continue;
+      const activePolicy = policy;
+      registerPublicModuleAssetMount(app, activePolicy.mountPath);
+      const staticServers = new WeakMap<ModuleFrontendState, RequestHandler>();
+      app.use(activePolicy.mountPath, async (req, res, next) => {
+        try {
+          const state = getModuleFrontendState(manifest.key);
+          if (!moduleFrontendStateMatches(state, manifest) || state.execution !== 'external-isolated' || !state.snapshotRoot) return next();
+          if (!await isModuleEnabled(manifest.key) || getModuleFrontendState(manifest.key) !== state) return next();
+          const publicRoot = resolvePublicRoot(state.snapshotRoot, activePolicy.publicRoot);
+          if (!publicRoot || !existsSync(path.join(publicRoot, 'index.html'))) return res.status(503).json({ error: 'MODULE_FRONTEND_BUILD_MISSING' });
+          let blocked = false;
+          const unsubscribe = subscribeModuleFrontendRevocation(state, () => { blocked = true; res.destroy(); });
+          res.once('close', unsubscribe); res.once('finish', unsubscribe);
+          if (blocked || getModuleFrontendState(manifest.key) !== state) return;
+          let serve = staticServers.get(state);
+          if (!serve) {
+            serve = http.static(publicRoot, { index: 'index.html', etag: false, lastModified: false, cacheControl: false,
+              setHeaders(response) {
+                if (getModuleFrontendState(manifest.key) !== state) throw new Error('MODULE_FRONTEND_INACTIVE');
+                setExternalFrontendResourceHeaders(response);
+              },
+            });
+            staticServers.set(state, serve);
+          }
+          setExternalFrontendResourceHeaders(res);
+          serve(req, res, next);
+        } catch (error) { if (!res.destroyed) next(error); }
+      });
+      continue;
+    }
     const extensionTarget = manifest.metadata?.extensionTarget as Record<string, unknown> | undefined;
     const opaqueExtension = manifest.key === "addon.gourmet" && manifest.kind === "addon"
       && extensionTarget?.moduleKey === "app.stueberlapp"
@@ -113,9 +155,9 @@ export async function registerModuleFrontends(app: HttpSurface) {
 
     if (!frontend || !sourcePath || frontend.integration !== "iframe") continue;
 
-    const packageRoot = path.resolve(root, sourcePath);
-    const relativePackageRoot = path.relative(root, packageRoot);
-    if (relativePackageRoot.startsWith("..") || path.isAbsolute(relativePackageRoot)) continue;
+    let packageRoot: string;
+    try { packageRoot = (await prepareFirstPartyExecutionImage(authorization)).packageRoot; }
+    catch { continue; }
 
     const publicRoot = resolvePublicRoot(packageRoot, frontend.publicRoot);
     if (!publicRoot) continue;
@@ -158,9 +200,10 @@ export async function registerModuleFrontends(app: HttpSurface) {
         // Sitzung oder Benutzerdaten und duerfen unmittelbar nach der
         // Aktivierung geladen werden. So kann ein kurz zuvor gelesener Status
         // niemals JSON an eine JavaScript-URL liefern.
-        if (!buildAsset && !await isModuleEnabled(manifest.key)) {
-          next();
-          return;
+        if (!buildAsset) {
+          const state = getModuleFrontendState(manifest.key);
+          if (!moduleFrontendStateMatches(state, manifest) || state.execution !== 'first-party') return next();
+          if (!await isModuleEnabled(manifest.key) || getModuleFrontendState(manifest.key) !== state) return next();
         }
 
         if (!assetsOnly && !existsSync(indexFile)) {
@@ -186,10 +229,13 @@ export async function registerModuleFrontends(app: HttpSurface) {
         next: http.NextFunction,
       ) => {
         try {
+          const state = getModuleFrontendState(manifest.key);
+          if (!moduleFrontendStateMatches(state, manifest) || state.execution !== 'first-party') return next();
           if (!await isModuleEnabled(manifest.key)) {
             next();
             return;
           }
+          if (getModuleFrontendState(manifest.key) !== state) return next();
           if (!assetsOnly && !existsSync(indexFile)) {
             res.status(503).json({
               error: "MODULE_FRONTEND_BUILD_MISSING",
@@ -213,10 +259,13 @@ export async function registerModuleFrontends(app: HttpSurface) {
     if (memberEntry && memberRoute && memberEntry !== publicEntry) {
       app.get(memberEntry, async (_req, res, next) => {
         try {
+          const state = getModuleFrontendState(manifest.key);
+          if (!moduleFrontendStateMatches(state, manifest) || state.execution !== 'first-party') return next();
           if (!await isModuleEnabled(manifest.key)) {
             next();
             return;
           }
+          if (getModuleFrontendState(manifest.key) !== state) return next();
 
           // Die lesbare Member-Adresse ist nur ein sicherer Einstieg in den
           // Core. Login, Rechteprüfung und App-Transport verbleiben dadurch

@@ -58,13 +58,28 @@ function secretBuffer(secret) {
   return value;
 }
 
+export function normalizeRollbackModules(input) {
+  if (!Array.isArray(input) || input.length > 1024) throw new Error("ROLLBACK_MODULE_SNAPSHOT_INVALID");
+  const keys = new Set();
+  return input.map(value => {
+    const item = record(value,"rollbackModule");
+    exactKeys(item,["key","version","enabled","runtime"],"rollbackModule");
+    const key = requiredString(item.key,"rollbackModule.key",/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/);
+    const version = requiredString(item.version,"rollbackModule.version",/^[A-Za-z0-9][A-Za-z0-9.+_-]{0,127}$/);
+    if (keys.has(key) || typeof item.enabled !== "boolean" || !["backend","frontend-only","disabled"].includes(item.runtime)
+      || (item.enabled === false) !== (item.runtime === "disabled")) throw new Error("ROLLBACK_MODULE_SNAPSHOT_INVALID");
+    keys.add(key);
+    return {key,version,enabled:item.enabled,runtime:item.runtime};
+  });
+}
+
 export function validateLifecycleCommand(input, options = {}) {
   const command = record(input, "lifecycleCommand");
   exactKeys(command, [
     "schemaVersion", "commandId", "action", "holdId", "generation",
-    "issuedAt", "expiresAt", "nonce", "auth",
+    "issuedAt", "expiresAt", "nonce", "auth", "backupId", "moduleVersions",
   ], "lifecycleCommand");
-  if (command.schemaVersion !== 1 || command.action !== "finalize") {
+  if (command.schemaVersion !== 1 || !["finalize", "rollback"].includes(command.action)) {
     throw new Error("Ungültige Lifecycle-Command-Identität.");
   }
   const commandId = requiredString(command.commandId, "lifecycleCommand.commandId", IDENTIFIER);
@@ -81,6 +96,12 @@ export function validateLifecycleCommand(input, options = {}) {
   }
   if (options.allowExpired !== true && expiresAt.timestamp <= now) throw new Error("Lifecycle-Command ist abgelaufen.");
   const nonce = requiredString(command.nonce, "lifecycleCommand.nonce", NONCE);
+  const backupId = command.action === "rollback"
+    ? requiredString(command.backupId, "lifecycleCommand.backupId", IDENTIFIER)
+    : undefined;
+  if (command.action === "finalize" && command.backupId !== undefined) throw new Error("Finalize darf keine Sicherung auswählen.");
+  const moduleVersions = command.action === "rollback" ? normalizeRollbackModules(command.moduleVersions) : undefined;
+  if (command.action === "finalize" && command.moduleVersions !== undefined) throw new Error("Finalize darf keine Module auswählen.");
 
   let auth;
   if (command.auth !== undefined) {
@@ -98,7 +119,9 @@ export function validateLifecycleCommand(input, options = {}) {
   return {
     schemaVersion: 1,
     commandId,
-    action: "finalize",
+    action: command.action,
+    ...(backupId ? { backupId } : {}),
+    ...(moduleVersions ? { moduleVersions } : {}),
     holdId,
     generation: command.generation,
     issuedAt: issuedAt.text,

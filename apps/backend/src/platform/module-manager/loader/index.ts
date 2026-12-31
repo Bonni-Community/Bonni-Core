@@ -1,5 +1,6 @@
 export {
   deactivateRuntimeModule,
+  stopRuntimeModuleLoads,
   getRuntimeModuleSummary,
   getRuntimeModuleSummaryByManifestId,
   listRegisteredModules,

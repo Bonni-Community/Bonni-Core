@@ -21,6 +21,10 @@ export type RequestSessionAssurance = Readonly<{
   mfaVerifiedAt: string | null;
   mfaProviderId: string | null;
   mfaMethod: string | null;
+  /** Expiry from the successfully verified Core JWT; never from an HTTP field. */
+  expiresAt?: string;
+  /** Internal session binding; never exposed through module identity or callbacks. */
+  tokenHash?: string;
 }>;
 
 type RequestIdentityContext = Readonly<{
@@ -58,6 +62,8 @@ function freezeSessionAssurance(
     mfaVerifiedAt: assurance.mfaVerifiedAt,
     mfaProviderId: assurance.mfaProviderId,
     mfaMethod: assurance.mfaMethod,
+    ...(assurance.expiresAt ? { expiresAt: assurance.expiresAt } : {}),
+    ...(assurance.tokenHash ? { tokenHash: assurance.tokenHash } : {}),
   });
 }
 

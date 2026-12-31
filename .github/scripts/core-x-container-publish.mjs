@@ -1,8 +1,9 @@
 // Runs only after the existing root signature and actual Compose smoke pass.
 import assert from 'node:assert/strict';
+import { hostProof } from '../../apps/backend/scripts/deployment/core-x-container/host-policy-contract.mjs';
 import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream, createWriteStream, openAsBlob } from 'node:fs';
-import { readFile, writeFile, mkdir, copyFile, readdir, mkdtemp, rm, stat } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, copyFile, readdir, mkdtemp, rm, stat, cp } from 'node:fs/promises';
 import { spawn, execFileSync } from 'node:child_process';
 import { pipeline } from 'node:stream/promises';
 import { createGzip } from 'node:zlib';
@@ -70,6 +71,9 @@ export function validateInstallationReceipt(receipt, c, requireOffline = true) {
   assert.equal(typeof receipt.offlineInstallerSmokePassed, 'boolean');
   if (requireOffline) assert.equal(receipt.offlineInstallerSmokePassed, true);
   assert.equal(receipt.productionDeployed, false);
+  assert.equal(receipt.addonDockerIsolationSmokePassed, true);
+  assert.match(receipt.protectedProbeSha256, HASH);
+  hostProof(receipt.addonDockerIsolation, receipt.images.core.id);
   assert.equal(receipt.archive.name, ZIP); assert.match(receipt.archive.sha256, HASH);
   assert.ok(Number.isSafeInteger(receipt.archive.size) && receipt.archive.size > 0);
   for (const component of ['core', 'database', 'proxy']) {
@@ -92,6 +96,12 @@ async function packageInstallation() {
   execFileSync('docker', ['run', '--rm', '--network', 'none', '--read-only', '--entrypoint', 'node',
     `bonni-core:${VERSION}-amd64`, 'tools/core-integrity.ts', 'verify'], { stdio: 'inherit' });
   const finalId = imageId(`bonni-core:${VERSION}-amd64`);
+  const isolation = hostProof(JSON.parse(run('sudo', ['--preserve-env=DOCKER_CONTEXT,DOCKER_HOST', 'bash',
+    'deploy/core-x/addon-isolation/host-policy.sh', 'check', finalId, '4'])), finalId);
+  const protectedProbeSha256 = run('docker', ['run', '--rm', '--pull', 'never', '--network', 'none',
+    '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges:true', '--entrypoint', 'sha256sum',
+    finalId, '/opt/bonni/core/apps/backend/scripts/deployment/core-x-container/addon-probe.mjs']).split(/\s+/u)[0];
+  assert.match(protectedProbeSha256, HASH);
   const tag = `${IMAGE_REPOSITORY}:${VERSION}-x-${prepared.sourceCommit.slice(0, 12)}-${c.runId}-${c.attempt}`;
   run('docker', ['tag', finalId, tag]);
   assert.ok(process.env.GH_TOKEN && process.env.GITHUB_ACTOR);
@@ -114,13 +124,15 @@ async function packageInstallation() {
   for (const name of ['compose.yaml', 'nginx.conf', 'settings.env.example', 'install.sh', 'install-app.sh', 'README-DE.md']) {
     await copyFile(join('deploy/core-x', name), join(directory, name));
   }
+  await cp('deploy/core-x/addon-isolation', join(directory, 'addon-isolation'), { recursive: true, force: false, errorOnExist: true });
   await copyFile(SIGNATURE_FILE, join(directory, 'CORE-INTEGRITY.json'));
   const receiptBase = { schema: 'bonni.core-installable-release/v1', version: VERSION, repository: REPOSITORY,
     preparedCommit: prepared.sourceCommit, preparedRunId: prepared.runId,
     approvalCommit: c.commit, runId: c.runId, runAttempt: c.attempt, runUrl: c.runUrl,
     keyId: SIGNER, signerFingerprintSha256: SIGNER_FINGERPRINT,
     signedManifestSha256: approval.signedManifestSha256, preparedMetadataSha256: approval.preparedMetadataSha256,
-    runtimeIntegrityVerified: true, containerComposeSmokePassed: true, productionDeployed: false, images };
+    runtimeIntegrityVerified: true, containerComposeSmokePassed: true, productionDeployed: false, images,
+    addonDockerIsolationSmokePassed: true, addonDockerIsolation: isolation, protectedProbeSha256 };
   await writeFile(join(directory, 'INSTALLATION-PRUEFUNG.json'), stableJson(receiptBase));
   await writeFile(join(directory, 'release.env'),
     `BONNI_CORE_IMAGE=${images.core.reference}\nBONNI_DATABASE_IMAGE=${images.database.reference}\nBONNI_PROXY_IMAGE=${images.proxy.reference}\n`
@@ -152,15 +164,17 @@ async function smokeOffline() {
   const directory = join(temporary, BUNDLE);
   const compose = ['compose', '--project-name', project, '--project-directory', directory,
     '--env-file', join(directory, '.env'), '--env-file', join(directory, 'release.env'),
-    '--env-file', join(directory, '.resolved-images.env')];
+    '--env-file', join(directory, '.resolved-images.env'), '-f', join(directory, 'compose.yaml'),
+    '-f', join(directory, 'addon-isolation/compose-abi4.yaml')];
   try {
     run('python3', ['-c', 'import sys,zipfile\nwith zipfile.ZipFile(sys.argv[1]) as z: z.extractall(sys.argv[2])',
       resolve(RELEASE_DIRECTORY, ZIP), temporary]);
     await mkdir(join(directory, '.secrets'), { mode: 0o700 });
     await writeFile(join(directory, '.secrets/admin-password'), 'Synthetic!Offline-' + randomBytes(24).toString('hex'), { mode: 0o600 });
-    await writeFile(join(directory, '.env'), 'BONNI_HTTP_BIND=127.0.0.1\nBONNI_HTTP_PORT=0\nBONNI_SYSTEM_NAME=Synthetic-Offline-Smoke\n');
-    execFileSync('bash', ['install.sh', 'offline'], { cwd: directory,
+    await writeFile(join(directory, '.env'), 'BONNI_HTTP_BIND=127.0.0.1\nBONNI_HTTP_PORT=0\nBONNI_SYSTEM_NAME=Synthetic-Offline-Smoke\nBONNI_ADDON_ISOLATION_ABI=4\n');
+    execFileSync('sudo', ['--preserve-env=DOCKER_CONTEXT,DOCKER_HOST,COMPOSE_PROJECT_NAME', 'bash', 'install.sh', 'offline'], { cwd: directory,
       env: { ...process.env, COMPOSE_PROJECT_NAME: project }, stdio: 'inherit' });
+    run('sudo', ['chown', `${process.getuid()}:${process.getgid()}`, join(directory, '.resolved-images.env'), join(directory, '.addon-host-policy.json')]);
     const address = run('docker', [...compose, 'port', 'core', '8080']);
     execFileSync(process.execPath, [resolve('deploy/core-x/smoke-probe.mjs'), 'http://' + address,
       join(directory, '.secrets/admin-password'), join(temporary, 'probe.json'), 'create'], { stdio: 'inherit' });
@@ -195,9 +209,9 @@ async function releaseInstallation() {
     if (list.length < 100) break;
     assert.ok(page < 100, 'Incomplete release listing.');
   }
-  // The explicitly published source prerelease is the intended predecessor.
-  // Its existing tag and every source asset remain in place.
-  assert.equal(matches.length, 1, 'The existing v0.1.23 source release must be present.');
+  // The prepare workflow creates this version's owned, verified source draft.
+  // Existing published v0.1.23 assets are never changed.
+  assert.equal(matches.length, 1, 'The existing v0.1.24 source release must be present.');
   let release = matches[0]; assertReleaseOwner(release);
   const alreadyInstallable = !release.draft && !release.prerelease && release.body.includes(MARKER);
   for (const name of [ZIP, ZIP + '.sha256', RECEIPT]) {
@@ -223,7 +237,7 @@ async function releaseInstallation() {
     + `Vorbereiteter Baucommit: [${receipt.preparedCommit}](https://github.com/${REPOSITORY}/tree/${receipt.preparedCommit}). `
     + `Öffentliche Signaturfreigabe: [${receipt.approvalCommit}](https://github.com/${REPOSITORY}/tree/${receipt.approvalCommit}). `
     + `[GitHub-Abnahme](${receipt.runUrl}).\n\n`
-    + 'Der bestehende v0.1.23-Quellcode-Tag und seine bisherigen Quelldateien bleiben erhalten. '
+    + 'Der v0.1.24-Tag und das Quellpaket gehören zum geprüften Vorbereitungscommit. Die veröffentlichten Dateien von v0.1.23 bleiben unverändert. '
     + 'Der neue Baucommit ist in diesem Nachweis ausdrücklich angegeben. Eine bestehende Installation wurde nicht verändert. '
     + 'Dieser Installer richtet eine eigene Core-x-Installation ein; eine Migration älterer Datenbanken ist eine getrennte Aufgabe.\n';
   release = await github('/releases/' + release.id, 'PATCH', { name: 'Bonni Core v' + VERSION,

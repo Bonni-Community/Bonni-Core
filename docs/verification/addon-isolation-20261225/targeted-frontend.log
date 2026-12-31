@@ -1,0 +1,26 @@
+✔ external frontend policy refuses token transports, remote entries, aliases, capabilities and foreign RPC namespaces (15.711336ms)
+✔ frontend publication binds version/source and old revocations cannot remove a new generation (0.661827ms)
+✔ static serving uses only the frozen external snapshot, opaque direct-navigation CSP and live state (416.231137ms)
+✔ unpublished or changed frontend versions remain inaccessible (39.460352ms)
+✔ revocation while enablement lookup awaits prevents HTML publication (39.534721ms)
+✔ revocation cancels a response already admitted to asynchronous static serving (85.520722ms)
+✔ real browser cannot read Core storage or fetch Core APIs from direct external HTML (1600.24144ms)
+✔ FirstParty frontend commits with routes after authorization, preparation and registration (57.448729ms)
+✔ FirstParty hub failure leaves no previous or new frontend grant (18.216698ms)
+✔ FirstParty database failure leaves no previous or new frontend grant (9.622268ms)
+✔ FirstParty recheck failure leaves no previous or new frontend grant (7.804023ms)
+✔ FirstParty register failure leaves no previous or new frontend grant (13.861424ms)
+✔ FirstParty activation failure leaves no previous or new frontend grant (14.627227ms)
+✔ FirstParty publish failure leaves no previous or new frontend grant (10.379487ms)
+✔ discovery failure revokes an old grant before manifest IO (11.355579ms)
+✔ late cancellation never renews the previous live-file grant (14.742096ms)
+✔ frontend-only FirstParty packages publish after successful authorization (8.864912ms)
+✔ old runtime cleanup cannot revoke a newer separately published frontend generation (10.593263ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7236.153037

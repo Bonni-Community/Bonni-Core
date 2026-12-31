@@ -1,0 +1,17 @@
+{
+  "schema": "bonni.stueberl-realtime-test/v1",
+  "fullAppSchema": true,
+  "realInstallationContract": true,
+  "ownRuntimeRole": true,
+  "generatedClientIsDisposable": true,
+  "generationGateConfirmed": false,
+  "transportAcceptance": "native-nest-fastify-sdk-live-websocket",
+  "transportAcceptancePassed": true,
+  "authenticationLookups": "synthetic-only",
+  "actualAppRegistrationAndBookingPassed": true,
+  "registrationHostServices": "actual-scoped-database-and-module-services;synthetic-member-and-terminal-lookups",
+  "stocklessBookingWithMandatoryUnadoptedHub": true,
+  "sourceSha256": "49d7e64f9f6e682c6b6ed8db7969a2d27e4b89781c1393f3f349f52d5a6145da",
+  "installationSha256": "f444b2f51aee2e4544ecc74902e886c1acf847fecc0c37489c77672db5c8d8cf",
+  "status": 0
+}

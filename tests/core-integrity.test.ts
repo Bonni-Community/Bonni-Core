@@ -250,14 +250,14 @@ test('A program file symlink or hard link cannot redirect verification outside t
   }
 });
 
-test('Internal dependency links and the five exact workspace links are sealed, not followed', async t => {
+test('Internal dependency links and the six exact workspace links are sealed, not followed', async t => {
   const f = await createIntegrityFixture(t);
   await mkdir(join(f.root, 'node_modules/.bin'), { recursive: true });
   await symlink('../runtime-library/index.js', join(f.root, 'node_modules/.bin/runtime-library'));
   await mkdir(join(f.root, 'node_modules/@bonni'), { recursive: true });
   for (const [name, target] of [
     ['core-api-x', 'apps/api'], ['core-backend-x', 'apps/backend'], ['core-frontend-x', 'apps/frontend'],
-    ['core-contracts', 'packages/contracts'], ['core-http', 'packages/http'],
+    ['core-contracts', 'packages/contracts'], ['core-http', 'packages/http'], ['sdk', 'packages/sdk'],
   ]) await symlink('../../' + target, join(f.root, 'node_modules/@bonni/' + name));
   const { payload } = await f.seal();
   assert.ok(payload.files.some(entry => entry.type === 'symlink' && entry.path === 'node_modules/.bin/runtime-library'));

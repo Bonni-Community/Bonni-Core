@@ -1,0 +1,16 @@
+Captured terminal output from execution session 4233. PostgreSQL fixture transport; no Docker daemon.
+
+SOURCE_ACTUAL_SETUP_STARTED
+SOURCE_ACTUAL_SETUP_COMPLETED
+CANDIDATE_COHORT_RESTORED
+✔ managed candidate clones a real PG16 native cohort, performs real setup and preserves source files/data (89235.873384ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 91664.060475
+
+Process exit code: 0

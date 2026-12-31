@@ -9,13 +9,13 @@ import { randomUUID } from 'node:crypto';
 
 const root = CORE_INTEGRITY_RECEIPT.root;
 const mode = process.argv[2] || 'start';
-const allowedModes = new Set(['verify', 'bootstrap', 'start', 'install-app']);
+const allowedModes = new Set(['verify', 'bootstrap', 'start', 'install-app', 'addon-probe']);
 if (!allowedModes.has(mode) || (mode === 'install-app' ? process.argv.length !== 5 : process.argv.length > 3)) {
   throw new Error('BONNI_CONTAINER_MODE_INVALID');
 }
 if (mode === 'install-app' && (!/^[A-Za-z0-9][A-Za-z0-9._+-]{0,199}\.zip$/u.test(process.argv[3] || '')
   || !/^[a-f0-9]{64}$/u.test(process.argv[4] || ''))) throw new Error('BONNI_CONTAINER_APP_SELECTION_INVALID');
-if (CORE_INTEGRITY_RECEIPT.version !== '0.1.23') throw new Error('BONNI_CONTAINER_VERSION_MISMATCH');
+if (CORE_INTEGRITY_RECEIPT.version !== '0.1.24') throw new Error('BONNI_CONTAINER_VERSION_MISMATCH');
 process.umask(0o077);
 
 async function readSecret(name, minimum) {
@@ -98,7 +98,7 @@ async function bootstrap() {
   delete process.env.DATABASE_URL;
   delete process.env.SERVER_DATABASE_URL;
   delete process.env.LOCAL_DATABASE_URL;
-  console.log('Bonni Core 0.1.23: database bootstrap and administrator verified.');
+  console.log('Bonni Core 0.1.24: database bootstrap and administrator verified.');
 }
 
 async function installApp() {
@@ -152,6 +152,8 @@ async function start() {
 
 if (mode === 'verify') {
   console.log(JSON.stringify({ version: CORE_INTEGRITY_RECEIPT.version, integrityVerified: true }));
+} else if (mode === 'addon-probe') {
+  await import('./addon-probe.mjs');
 } else {
   await prepareState();
   if (mode === 'bootstrap') await bootstrap();

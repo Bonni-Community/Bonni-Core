@@ -1,0 +1,39 @@
+✔ probe plan pins the offline image and complete secret-free isolation envelope (13.631411ms)
+✔ probe receipt accepts exactly seventeen named true booleans and no diagnostic payload (11.863238ms)
+✔ host proof binds image, allowed ABI, enforced profile and complete runtime receipt (2.235016ms)
+✔ container ownership requires the exact ID, name, image and unpredictable probe label (3.864731ms)
+✔ inspect accepts only the created offline container and rejects altered execution identity (2.694909ms)
+✔ inspect rejects privilege, capabilities, other seccomp/AppArmor profiles and namespace changes (10.366995ms)
+✔ inspect rejects host binds, volumes, devices, ports, environment injection and tmpfs drift (6.608373ms)
+✔ compose validates all three service envelopes and rejects mutable or privileged overrides (31.377935ms)
+✔ generated policy matches pins, protected bytes, ABI overlays and runtime denial inventories (131.855358ms)
+✔ complete host-policy shell and protected CLI accept only after exact owned-container removal (2697.183964ms)
+✔ host-policy create-partial cannot emit a receipt or remove a foreign container (1745.638755ms)
+✔ host-policy create-none cannot emit a receipt or remove a foreign container (1336.219213ms)
+✔ host-policy inspect-early-fails cannot emit a receipt or remove a foreign container (1752.613936ms)
+✔ host-policy inspect-always-fails cannot emit a receipt or remove a foreign container (1351.130644ms)
+✔ host-policy foreign-label cannot emit a receipt or remove a foreign container (1786.680976ms)
+✔ host-policy foreign-name cannot emit a receipt or remove a foreign container (1819.051746ms)
+✔ host-policy cleanup-foreign cannot emit a receipt or remove a foreign container (2152.837626ms)
+✔ host-policy cleanup-fails cannot emit a receipt or remove a foreign container (3010.148614ms)
+✔ host-policy secret-env cannot emit a receipt or remove a foreign container (2161.03912ms)
+✔ host-policy id-race cannot emit a receipt or remove a foreign container (2238.690589ms)
+✔ host-policy remote-endpoint cannot emit a receipt or remove a foreign container (84.855032ms)
+✔ prepared transport binds exact repository, architecture, root trust, attempt, immutable images and archives (7.577393ms)
+✔ public approval permits no secret, arbitrary file path, unbound attempt or target version (1.189302ms)
+✔ public signature binding rejects another inventory, signer or runtime profile before full image verification (2.551222ms)
+✔ installable publication requires actual offline completion and binds the exact finish run (3.407913ms)
+✔ authenticated listing rejects ambiguous, foreign and published release targets (2.54237ms)
+{"draft":true,"version":"0.1.23","commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","url":"https://github.com/Bonni-Community/Bonni-Core/releases/tag/untagged-synthetic","runtimeSigned":false,"productionDeployed":false}
+{"draft":true,"version":"0.1.23","commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","url":"https://github.com/Bonni-Community/Bonni-Core/releases/tag/untagged-synthetic","runtimeSigned":false,"productionDeployed":false}
+✔ retry finds an existing draft on page two and never creates another release or reuploads matching assets (47.807221ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22492.732309
+
+Shell syntax: PASS (.github/scripts, deploy/core-x, deploy/core-x/addon-isolation)

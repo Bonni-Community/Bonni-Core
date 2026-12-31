@@ -1,3 +1,4 @@
+import { assertRestoreBootAllowedSync } from "../../../../scripts/backup/restore-launch-gate.mjs";
 import { assertCoreRuntimeBindings } from "../../../system/integrity/core-integrity-bootstrap.js";
 import http from '@bonni/core-http';
 
@@ -9,6 +10,7 @@ const port = Number(process.env.MODULE_MANAGER_PORT || 4201);
 
 export function createModuleManagerServer() {
   assertCoreRuntimeBindings();
+  assertRestoreBootAllowedSync();
   const app = http();
   app.set("helmet", { frameguard: false });
   app.use(createBrowserOriginGuard());

@@ -1,3 +1,5 @@
+import { moduleServicesRegistry } from '../../../../core/module-services/module-services-runtime.js';
+import { changeDocumentAccess, recognizeDocument } from "./business.service.js";
 import http, { Router, type Request, type Response, type NextFunction } from '@bonni/core-http';
 import { createDocumentArchiveService, DocumentArchiveError, type DocumentArchiveService } from './document-archive.service.js';
 import { documentArchiveUploadId } from './document-archive.contracts.js';
@@ -9,6 +11,10 @@ const authenticate: Authenticate = async (req, res, next) => {
 };
 const messages: Record<string, string> = {
   UNAUTHENTICATED: 'Eine aktive persönliche Anmeldung ist erforderlich.',
+  DOCUMENT_ARCHIVE_REVISION_CHANGED: 'Die Zuordnung oder Freigabe wurde bereits geändert. Bitte lade die Dokumentenablage neu.',
+  DOCUMENT_ARCHIVE_FILE_MISSING: 'Diese Datei ist in deiner Dokumentenablage nicht verfügbar.',
+  DOCUMENT_ARCHIVE_FORMAT_INVALID: 'Die Datei stimmt nicht mit ihrem Dateityp überein.',
+  DOCUMENT_ARCHIVE_SOURCE_INVALID: 'Die Unterlage konnte nicht bestätigt werden.',
   DOCUMENT_ARCHIVE_PATH_INVALID: 'Der Pfad der Dokumentenablage ist ungültig.',
   DOCUMENT_ARCHIVE_REQUEST_INVALID: 'Die Anfrage enthält nicht erlaubte Angaben.',
   DOCUMENT_ARCHIVE_FOLDER_NOT_FOUND: 'Dieser Ordner der Dokumentenablage wurde nicht gefunden.',
@@ -59,14 +65,16 @@ function uploadHeaders(req: Request) {
     ...(uploadId === undefined ? {} : { uploadId: documentArchiveUploadId(uploadId) }) };
 }
 /** Authentication and intake-header validation run before any body parsing or storage operation. */
-export function createDocumentArchiveRouter(serviceValue?: DocumentArchiveService, options: { authenticate?: Authenticate } = {}) {
+export function createDocumentArchiveRouter(serviceValue?: DocumentArchiveService, options: { authenticate?: Authenticate; changeAccess?: typeof changeDocumentAccess; recognize?: typeof recognizeDocument } = {}) {
   const router = Router(); let service = serviceValue;
   router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); res.set('Referrer-Policy', 'no-referrer'); return next(); });
   router.use(options.authenticate ?? authenticate);
   router.use((req, res, next) => {
     if (typeof req.auth?.accountId !== 'string' || !req.auth.accountId) return errorResponse(res, new DocumentArchiveError('UNAUTHENTICATED', 401));
+    const business = /^\/files\/[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}\/(?:business|recognition)\/?$/u.test(req.path);
+    if (business && req.method === 'POST') return next();
     if (req.method !== 'GET' && !(req.method === 'POST' && req.path.replace(/\/$/u, '') === '/files')) {
-      res.set('Allow', req.path.replace(/\/$/u, '') === '/files' ? 'POST' : 'GET');
+      res.set('Allow', business || req.path.replace(/\/$/u, '') === '/files' ? 'POST' : 'GET');
       return errorResponse(res, new DocumentArchiveError('DOCUMENT_ARCHIVE_READ_ONLY', 405));
     }
     return next();
@@ -92,6 +100,27 @@ export function createDocumentArchiveRouter(serviceValue?: DocumentArchiveServic
       service ??= createDocumentArchiveService();
       return res.json(await service.status(req.auth.accountId, uploadId));
     } catch (error) { return errorResponse(res, error); }
+  });
+  router.get('/recognition', async (req,res) => {
+    try {
+      if (Object.keys(req.query ?? {}).length || req.body != null || Number(req.get('content-length') ?? 0)>0 || req.get('transfer-encoding'))
+        throw new DocumentArchiveError('DOCUMENT_ARCHIVE_REQUEST_INVALID',400);
+      return res.json({ok:true,available:moduleServicesRegistry.documentClassificationAvailable(req.auth.accountId)});
+    } catch (error) { return errorResponse(res,error); }
+  });
+  router.post('/files/:fileId/recognition', http.json({limit:'2kb',inflate:false}), async (req,res) => {
+    try {
+      if (Object.keys(req.query ?? {}).length || req.get('content-type')?.split(';',1)[0]?.trim().toLowerCase() !== 'application/json')
+        throw new DocumentArchiveError('DOCUMENT_ARCHIVE_REQUEST_INVALID',400);
+      return res.json(await (options.recognize ?? recognizeDocument)(req.auth.accountId,req.params.fileId,req.body));
+    } catch (error) { return errorResponse(res,error); }
+  });
+  router.post('/files/:fileId/business', http.json({limit:'4kb',inflate:false}), async (req,res) => {
+    try {
+      if (Object.keys(req.query ?? {}).length || req.get('content-type')?.split(';',1)[0]?.trim().toLowerCase() !== 'application/json')
+        throw new DocumentArchiveError('DOCUMENT_ARCHIVE_REQUEST_INVALID',400);
+      return res.json(await (options.changeAccess ?? changeDocumentAccess)(req.auth.accountId,req.params.fileId,req.body));
+    } catch (error) { return errorResponse(res,error); }
   });
   router.post('/files', (req, res, next) => {
     try { uploadHeaders(req); return next(); } catch (error) { return errorResponse(res, error); }

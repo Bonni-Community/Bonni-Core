@@ -10,16 +10,18 @@ import {
   closeNetworkTransportGate,
   openNetworkTransportGate,
 } from "./network-transport-gate.mjs";
-import { verifyBackup, verifySignedRelease } from "./release-verifier.mjs";
+import { verifyBackup, verifySignedRelease, sha256File } from "./release-verifier.mjs";
 import { authenticateUpdateRunnerRequest, verifyUpdateRunnerRequestAuth } from "./request-auth.mjs";
 import { verifyCutoverRestoreResult, verifyCutoverSnapshot } from "./snapshot-verifier.mjs";
 import {
   DEPLOYMENT_LIFECYCLE_PROTOCOL,
   verifyLifecycleCommand,
+  normalizeRollbackModules,
 } from "./lifecycle-contract.mjs";
 import { readDockerRuntimeDeactivationIntent } from "../../../scripts/runtime/runtime-mode-exclusion.mjs";
+import { resolveUpdateDeploymentProfile } from './deployment-profile.mjs';
 
-export const UPDATE_RUNNER_VERSION = "0.5.0";
+export const UPDATE_RUNNER_VERSION = "0.7.0";
 const SERVICES = Object.freeze({
   databaseCandidate: "db-candidate",
   candidateBootstrap: "candidate-bootstrap",
@@ -132,6 +134,27 @@ function healthMatches(status, role, version) {
   );
 }
 
+// Compare the runtime result, not registration order or the Core version.
+// The progress journal needs only this digest, not module names or paths.
+function moduleInventoryDigest(summary) {
+  const entries = summary?.modules;
+  const keys = new Set();
+  if (!Array.isArray(entries) || summary.counts?.total !== entries.length || summary.counts.error !== 0) {
+    throw new Error("Modulprüfung unvollständig oder fehlerhaft.");
+  }
+  const inventory = entries.map((entry) => {
+    if (typeof entry?.key !== "string" || !entry.key || keys.has(entry.key)
+      || typeof entry.version !== "string" || !entry.version
+      || !["loaded", "skipped"].includes(entry.status)) {
+      throw new Error("Modulprüfung enthält ungültige Einträge.");
+    }
+    keys.add(entry.key);
+    return [entry.key, entry.version, entry.status];
+  });
+  inventory.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  return crypto.createHash("sha256").update(JSON.stringify(inventory)).digest("hex");
+}
+
 function imageReference(release) {
   return `${release.artifact.imageIdentity.repository}@${release.artifact.imageIdentity.digest}`;
 }
@@ -176,6 +199,7 @@ function trustedKeyCount(keys) {
 }
 
 export function createUpdateRunnerConfig(env = process.env) {
+  const deploymentProfile = resolveUpdateDeploymentProfile(env);
   const projectRoot = path.resolve(env.BONNI_HOST_PROJECT_ROOT || "/project");
   const configuredUpdateRoot = env.BONNI_UPDATE_STORAGE_ROOT ? path.resolve(env.BONNI_UPDATE_STORAGE_ROOT) : null;
   const storageRoot = path.resolve(
@@ -235,7 +259,7 @@ export function createUpdateRunnerConfig(env = process.env) {
   if (rollbackResultRoot === rollbackSnapshotRoot) {
     throw new Error("Snapshot- und Restore-Ergebniswurzel müssen getrennt sein.");
   }
-  const composeFile = path.join(projectRoot, "SYSTEM", "backend", "docker-compose.runtime.yml");
+  const composeFile = deploymentProfile?.composeFile || path.join(projectRoot, "SYSTEM", "backend", "docker-compose.runtime.yml");
   const project = env.COMPOSE_PROJECT_NAME ? validateTrustedName(env.COMPOSE_PROJECT_NAME, "COMPOSE_PROJECT_NAME") : null;
   const canonicalActiveImage = validateImageReference(
     env.BONNI_ACTIVE_IMAGE_TAG || (project ? `${project}-system:active` : ""),
@@ -253,6 +277,8 @@ export function createUpdateRunnerConfig(env = process.env) {
     throw new Error("SYSTEM_EMERGENCY_HOLD_DAYS muss für diesen Vertrag exakt 14 sein.");
   }
   return {
+    ...(deploymentProfile || {}),
+    deploymentProfile: deploymentProfile?.id || null,
     projectRoot,
     storageRoot,
     updateCenterRoot,
@@ -300,6 +326,7 @@ export class UpdateRunner {
     docker,
     trustedKeys,
     requestSecret,
+    restoreBridge = null,
     clock = () => new Date(),
     monotonicClock = () => performance.now(),
     sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
@@ -338,6 +365,7 @@ export class UpdateRunner {
     this.trustedKeys = trustedKeys;
     this.trustedKeyCount = trustedKeyCount(trustedKeys);
     this.requestSecret = requestSecret;
+    this.restoreBridge = restoreBridge;
     this.clock = clock;
     this.monotonicClock = monotonicClock;
     this.lifecycleObservationMonotonic = new Map();
@@ -386,6 +414,17 @@ export class UpdateRunner {
         throw new Error("Privater Runner-State ist real nicht von Produktions-Storage und IPC getrennt.");
       }
     }
+    if (this.config.deploymentProfile) {
+      for (const directory of [this.config.ipcRoot,this.config.progressRoot,this.config.resultsRoot]) {
+        const state = await fs.lstat(directory);
+        if (!state.isDirectory() || state.isSymbolicLink() || await fs.realpath(directory) !== path.resolve(directory)) throw new Error('UPDATE_PUBLIC_DIRECTORY_UNSAFE');
+        await fs.chmod(directory,0o755);
+      }
+      for (const directory of [this.config.requestsRoot,this.config.lifecycleRequestsRoot]) {
+        const state = await fs.lstat(directory);
+        if (!state.isDirectory() || state.isSymbolicLink() || state.uid !== 1000 || state.gid !== 0 || (state.mode & 0o777) !== 0o770) throw new Error('UPDATE_CORE_X_INBOX_OWNER_INVALID');
+      }
+    }
     const activeEnvironmentExists = await fs.lstat(this.config.activeEnvironmentPath)
       .then((stat) => stat.isFile() && !stat.isSymbolicLink())
       .catch((error) => {
@@ -407,6 +446,12 @@ export class UpdateRunner {
     await this.heartbeat("idle", "Update-Runner ist bereit.");
   }
 
+  async writePublicJson(file,value) {
+    const relative = path.relative(this.config.ipcRoot,file);
+    if (!relative || relative.startsWith('..') || path.isAbsolute(relative) || relative.split(path.sep)[0] === 'requests') throw new Error('UPDATE_PUBLIC_RECORD_PATH_INVALID');
+    await writeJsonAtomic(file,value,this.config.deploymentProfile ? 0o644 : 0o600);
+  }
+
   async readDeploymentLifecycle() {
     const lifecycle = await readJsonIfExists(this.config.lifecycleStatePath);
     if (!lifecycle) return null;
@@ -416,6 +461,7 @@ export class UpdateRunner {
       "rollbackImageTag", "emergencyImageTag", "holdDays", "activatedAt", "holdUntil",
       "observedHoldMs", "lastObservedAt", "clockAnomalyAt", "clockAnomalyCode",
       "finalizeReason", "finalizeRequestedAt", "finalizedAt", "updatedAt", "mode",
+      "requestDigest", "rollbackMode", "rollbackCommandId", "rollbackBackupId", "rollbackRequestedAt", "rolledBackAt", "rollbackModuleVersions",
     ];
     const unknown = Object.keys(lifecycle).filter((key) => !allowed.includes(key));
     const identifier = /^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/;
@@ -425,7 +471,7 @@ export class UpdateRunner {
       || lifecycle.protocol !== DEPLOYMENT_LIFECYCLE_PROTOCOL
       || lifecycle.schemaVersion !== 1
       || !Number.isSafeInteger(lifecycle.generation) || lifecycle.generation <= 0
-      || !["holding", "finalizing", "finalized"].includes(lifecycle.state)
+      || !["holding", "finalizing", "finalized", "rolling-back", "rolled-back"].includes(lifecycle.state)
       || !identifier.test(String(lifecycle.holdId || ""))
       || !identifier.test(String(lifecycle.workflowId || ""))
       || !imageId.test(String(lifecycle.previousImageId || ""))
@@ -444,9 +490,20 @@ export class UpdateRunner {
       || ![null, "CLOCK_FORWARD_JUMP", "CLOCK_BACKWARD_JUMP"].includes(lifecycle.clockAnomalyCode)
       || ((lifecycle.clockAnomalyAt === null) !== (lifecycle.clockAnomalyCode === null))
       || (lifecycle.finalizeRequestedAt !== null && !timestamp(lifecycle.finalizeRequestedAt))
-      || (lifecycle.finalizedAt !== null && !timestamp(lifecycle.finalizedAt))) {
+      || (lifecycle.finalizedAt !== null && !timestamp(lifecycle.finalizedAt))
+      || (lifecycle.requestDigest !== undefined && !/^[a-f0-9]{64}$/.test(lifecycle.requestDigest))
+      || (lifecycle.rollbackMode !== undefined && ![null,"software-preserve-data"].includes(lifecycle.rollbackMode))
+      || (["rolling-back","rolled-back"].includes(lifecycle.state) && (
+        lifecycle.rollbackMode !== "software-preserve-data"
+        || !/^[a-f0-9]{64}$/.test(lifecycle.requestDigest || "")
+        || !identifier.test(String(lifecycle.rollbackCommandId || ""))
+        || !identifier.test(String(lifecycle.rollbackBackupId || ""))
+        || !timestamp(lifecycle.rollbackRequestedAt)
+        || (lifecycle.state === "rolled-back" && !timestamp(lifecycle.rolledBackAt))
+      ))) {
       throw new Error("DEPLOYMENT_LIFECYCLE_STATE_INVALID");
     }
+    if (["rolling-back","rolled-back"].includes(lifecycle.state)) normalizeRollbackModules(lifecycle.rollbackModuleVersions);
     return lifecycle;
   }
 
@@ -461,11 +518,22 @@ export class UpdateRunner {
 
   async publishDeploymentLifecycle(input = undefined) {
     const lifecycle = input === undefined ? await this.readDeploymentLifecycle() : input;
+    let rollbackReady = false;
+    if (lifecycle?.state === "holding" && lifecycle.rollbackMode === "software-preserve-data" && lifecycle.requestDigest
+      && Date.parse(lifecycle.holdUntil) > this.clock().getTime()) {
+      const completed = await readJsonIfExists(this.journalPath(lifecycle.holdId)).catch(()=>null);
+      rollbackReady = completed?.status === "completed" && completed?.requestDigest === lifecycle.requestDigest
+        && completed?.flags?.dataCommitDecided === true && completed?.flags?.writeFenceReleased === true
+        && completed?.oldImageId === lifecycle.previousImageId && completed?.newImageId === lifecycle.targetImageId;
+    }
     const status = lifecycle ? {
       protocol: DEPLOYMENT_LIFECYCLE_PROTOCOL,
       schemaVersion: 1,
       generation: lifecycle.generation,
-      state: lifecycle.state,
+      // V1 readers predating software rollback accept only these four states.
+      // The additive alias retains exact semantics for the 0.6 reader/tool.
+      state: lifecycle.state === "rolling-back" ? "finalizing" : lifecycle.state === "rolled-back" ? "finalized" : lifecycle.state,
+      ...(["rolling-back","rolled-back"].includes(lifecycle.state) ? {rollbackState:lifecycle.state} : {}),
       holdId: lifecycle.holdId,
       workflowId: lifecycle.workflowId,
       previousVersion: lifecycle.previousVersion,
@@ -481,8 +549,13 @@ export class UpdateRunner {
       finalizeReason: lifecycle.finalizeReason,
       finalizeRequestedAt: lifecycle.finalizeRequestedAt,
       finalizedAt: lifecycle.finalizedAt,
-      blocksUpdates: lifecycle.state !== "finalized",
+      blocksUpdates: !["finalized","rolled-back"].includes(lifecycle.state),
       canFinalize: lifecycle.state === "holding",
+      canRollback: rollbackReady,
+      rollbackMode: lifecycle.rollbackMode || null,
+      rollbackRequestedAt: lifecycle.rollbackRequestedAt || null,
+      rolledBackAt: lifecycle.rolledBackAt || null,
+      activeVersion: lifecycle.state === "rolled-back" ? lifecycle.previousVersion : lifecycle.targetVersion,
       mode: lifecycle.mode,
       updatedAt: lifecycle.updatedAt,
     } : {
@@ -492,19 +565,21 @@ export class UpdateRunner {
       state: "idle",
       blocksUpdates: false,
       canFinalize: false,
+      canRollback: false,
+      rollbackMode: null,
       observedHoldMs: 0,
       autoFinalizeBlocked: false,
       blockReason: null,
       mode: "single-active-fail-closed-hold",
       updatedAt: nowIso(this.clock),
     };
-    await writeJsonAtomic(this.config.lifecycleStatusPath, status);
+    await this.writePublicJson(this.config.lifecycleStatusPath, status);
     return status;
   }
 
   async createDeploymentHold(request, progress) {
     const current = await this.readDeploymentLifecycle();
-    if (current && current.state !== "finalized") {
+    if (current && !["finalized","rolled-back"].includes(current.state)) {
       if (current.holdId === request.requestId
         && current.targetImageId === progress.newImageId
         && current.targetVersion === request.targetVersion) return current;
@@ -515,11 +590,17 @@ export class UpdateRunner {
       throw new Error("DEPLOYMENT_HOLD_IMAGE_ID_MISSING");
     }
     const activatedAt = this.clock();
+    const backwardCompatible = request.release.migration.backwardCompatible === true
+      && ((!request.release.migration.required && request.release.migration.strategy === "none")
+        || (request.release.migration.required && request.release.migration.strategy === "expand-contract"));
+    await writeJsonAtomic(this.holdRequestPath(request.requestId), { request, requestDigest: requestDigest(request), claimedAt: progress.claimedAt });
     const lifecycle = {
       protocol: DEPLOYMENT_LIFECYCLE_PROTOCOL,
       schemaVersion: 1,
       generation: (current?.generation || 0) + 1,
       state: "holding",
+      requestDigest: requestDigest(request),
+      rollbackMode: backwardCompatible ? "software-preserve-data" : null,
       holdId: request.requestId,
       workflowId: request.workflowId,
       previousVersion: request.currentVersion,
@@ -622,6 +703,7 @@ export class UpdateRunner {
       });
     if (fencePresent) throw new Error("NETWORK_TRANSPORT_GATE_TRANSACTION_FENCE_PRESENT");
     await openNetworkTransportGate(this.config.networkTransportGatePath, {
+      mode: this.config.deploymentProfile ? 0o644 : 0o600,
       clock: this.clock,
       reason,
       runnerVersion: this.config.runnerVersion,
@@ -636,11 +718,12 @@ export class UpdateRunner {
       ? message
       : "Kein Release-Vertrauensschlüssel konfiguriert; Installationen sind gesperrt.";
     this.lastHeartbeat = { status: effectiveStatus, message: effectiveMessage };
-    await writeJsonAtomic(this.config.heartbeatPath, {
+    await this.writePublicJson(this.config.heartbeatPath, {
       schemaVersion: 1,
       available: configured,
       runnerVersion: this.config.runnerVersion,
       version: this.config.runnerVersion,
+      capabilities: this.config.deploymentProfile==='core-x-managed/v1' ? ['managed-native-backup-v1'] : [],
       status: effectiveStatus,
       state: effectiveStatus,
       trustedKeyCount: this.trustedKeyCount,
@@ -799,7 +882,7 @@ export class UpdateRunner {
     progress.updatedAt = nowIso(this.clock);
     await writeJsonAtomic(this.journalPath(progress.requestId), progress);
     if (this.lockToken || this.lockLeaseError) await this.assertLockOwnership();
-    await writeJsonAtomic(this.progressPath(progress.workflowId), progress);
+    await this.writePublicJson(this.progressPath(progress.workflowId), progress);
     await this.heartbeat("busy", message);
   }
 
@@ -837,6 +920,12 @@ export class UpdateRunner {
         throw error;
       });
       if (fence) throw new Error("UPDATE_RUNNER_DEACTIVATION_TRANSACTION_FENCE_PRESENT");
+      for(const file of [path.join(this.config.privateRoot,'data-operation.json'),'/var/lib/bonni-restore/requests/restore-request.json','/var/lib/bonni-restore/requests/backup-request.json',path.join(this.config.storageRoot,'system','restore-request.json'),path.join(this.config.storageRoot,'system','backup-request.json')]){
+        if(await fs.lstat(file).then(()=>true,error=>error.code==='ENOENT'?false:Promise.reject(error)))throw new Error('UPDATE_RUNNER_DEACTIVATION_DATA_OPERATION_PENDING');
+      }
+      const restoreGate=await readJsonIfExists('/run/bonni-restore/launch-gate.json');
+      if(restoreGate&&restoreGate.phase!=='completed')throw new Error('UPDATE_RUNNER_DEACTIVATION_DATA_OPERATION_PENDING');
+      if((await this.docker.runningServiceContainers(['restore-helper'])).length)throw new Error('UPDATE_RUNNER_DEACTIVATION_DATA_HELPER_RUNNING');
 
       const claims = await fs.readdir(this.config.claimedRoot, { withFileTypes: true });
       for (const entry of claims) {
@@ -881,7 +970,7 @@ export class UpdateRunner {
       }
 
       const lifecycle = await this.readDeploymentLifecycle();
-      if (lifecycle && lifecycle.state !== "finalized") {
+      if (lifecycle && !["finalized","rolled-back"].includes(lifecycle.state)) {
         throw new Error(`UPDATE_RUNNER_DEACTIVATION_LIFECYCLE_${lifecycle.state.toUpperCase()}`);
       }
 
@@ -941,7 +1030,7 @@ export class UpdateRunner {
         await fs.unlink(queuedPath);
         const progress = initialProgress(request, this.clock);
         await writeJsonAtomic(this.journalPath(request.requestId), progress);
-        await writeJsonAtomic(this.progressPath(request.workflowId), progress);
+        await this.writePublicJson(this.progressPath(request.workflowId), progress);
         return claimedPath;
       } catch (error) {
         if (authenticatedRequest) {
@@ -963,14 +1052,14 @@ export class UpdateRunner {
               { key: "switch", label: "Auf neue Version umschalten", status: "pending" },
             ],
           };
-          await writeJsonAtomic(this.progressPath(authenticatedRequest.workflowId), failed);
-          await writeJsonAtomic(this.resultPath(authenticatedRequest.requestId), { ...failed, finishedAt: nowIso(this.clock) });
+          await this.writePublicJson(this.progressPath(authenticatedRequest.workflowId), failed);
+          await this.writePublicJson(this.resultPath(authenticatedRequest.requestId), { ...failed, finishedAt: nowIso(this.clock) });
           await fs.unlink(queuedPath).catch(() => undefined);
           continue;
         }
         const safeName = name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 100);
         const rejectedId = `rejected-${crypto.createHash("sha256").update(name).digest("hex").slice(0, 16)}`;
-        await writeJsonAtomic(this.resultPath(rejectedId), {
+        await this.writePublicJson(this.resultPath(rejectedId), {
           schemaVersion: 1, requestId: rejectedId, status: "rejected", sourceFile: safeName,
           message: errorMessage(error), finishedAt: nowIso(this.clock),
         });
@@ -987,7 +1076,7 @@ export class UpdateRunner {
     const progress = initialProgress(request, () => claimedAt);
     progress.message = "Privates Runner-Journal wurde aus dem authentifizierten Claim wiederhergestellt.";
     await writeJsonAtomic(this.journalPath(request.requestId), progress);
-    await writeJsonAtomic(this.progressPath(request.workflowId), progress);
+    await this.writePublicJson(this.progressPath(request.workflowId), progress);
     return progress;
   }
 
@@ -1011,6 +1100,32 @@ export class UpdateRunner {
       if (attempt < this.config.healthAttempts) await this.sleep(this.config.healthIntervalMs);
     }
     throw new Error(`${label} wurde nicht dreimal fehlerfrei bestätigt: ${lastError}`);
+  }
+
+  async waitForModuleHealth(role, version, label, expectedDigest) {
+    const candidate = role === "candidate";
+    const endpoint = candidate
+      ? this.config.candidateHealthUrl || "http://127.0.0.1:4000/api/health/update-probe"
+      : this.config.moduleHealthUrl || "http://127.0.0.1:4000/api/health/local-update-ready";
+    const result = await this.waitForHealth(async () => {
+      let status;
+      try {
+        status = await this.docker.health(SERVICES[role], endpoint);
+      } catch (error) {
+        // Only a pre-existing Core without this endpoint can use the legacy
+        // readiness probe. Never ignore a failing module probe (HTTP 503).
+        if (!candidate && !expectedDigest && /\bHTTP 404\b/u.test(errorMessage(error))) {
+          return this.docker.health(SERVICES.active);
+        }
+        throw error;
+      }
+      const digest = moduleInventoryDigest(candidate ? status?.probe?.modules : status?.modules);
+      if (expectedDigest && digest !== expectedDigest) {
+        throw new Error("App- oder Modulversionen oder Ladestatus weichen vom bisherigen Stand ab.");
+      }
+      return { ...status, moduleInventorySha256: digest };
+    }, role, version, label);
+    return result.moduleInventorySha256;
   }
 
   async waitForRoleHealth(probe, role, label) {
@@ -1251,16 +1366,35 @@ export class UpdateRunner {
       SERVICES.productionMigrator,
       SERVICES.snapshotCreate,
       SERVICES.snapshotRestore,
+      ...[this.config.activeCompanion,this.config.emergencyCompanion].filter(Boolean),
     ];
     const running = await this.docker.runningServiceContainers(services);
     if (running.length) throw new Error(`UPDATE_WRITE_FENCE_NOT_CLOSED:${running.join(",")}`);
+  }
+
+  async ensureManagedBackup({backupId,reason,currentVersion,previousVersion,moduleVersions,imageId},progress){
+    if(this.config.deploymentProfile!=='core-x-managed/v1'||!this.restoreBridge)throw new Error('MANAGED_NATIVE_BACKUP_UNSUPPORTED');
+    await this.assertLockOwnership();await this.assertProductionWritersStopped();
+    if(!progress.flags.managedBackupVerified){
+      await this.saveProgress(progress,'native-backup-creating','Vollständige aktuelle Sicherung wird unter geschlossenem Schreibzaun erstellt.');
+      const payload={protocol:'bonni.core-x-native-backup/v1',backupId,reason,currentVersion,...(previousVersion?{previousVersion,moduleVersions}: {})};
+      const result=await this.restoreBridge.runJob(this,'backup-create',payload,imageId);
+      if(result.ok!==true||result.backupProtocol!=='bonni.core-x-native-backup/v1'||result.backupId!==backupId||result.reason!==reason||result.currentVersion!==currentVersion||!/^[a-f0-9]{64}$/.test(result.profileHash||'')||!/^[a-f0-9]{64}$/.test(result.manifestHash||''))throw new Error('MANAGED_NATIVE_BACKUP_RESULT_INVALID');
+      const verified=await verifyBackup({storageRoot:this.config.storageRoot,backupId}),file=path.join(verified.backupRoot,'manifest.json'),manifest=await readJson(file);
+      if(await sha256File(file)!==result.manifestHash||manifest.capture?.profileSha256!==result.profileHash)throw new Error('MANAGED_NATIVE_BACKUP_PROOF_MISMATCH');
+      progress.managedBackup={backupId,reason,currentVersion,profileHash:result.profileHash,manifestHash:result.manifestHash};progress.flags.managedBackupVerified=true;
+      await this.saveProgress(progress,'native-backup-created','Vollständige native Sicherung ist erstellt und unabhängig geprüft.');
+    }
+    const verified=await verifyBackup({storageRoot:this.config.storageRoot,backupId}),file=path.join(verified.backupRoot,'manifest.json'),manifest=await readJson(file),proof=progress.managedBackup;
+    if(!proof||proof.backupId!==backupId||proof.reason!==reason||proof.currentVersion!==currentVersion||manifest.id!==backupId||manifest.reason!==reason||manifest.coreVersion!==currentVersion||manifest.capture?.profileSha256!==proof.profileHash||!/^[a-f0-9]{64}$/.test(manifest.capture?.planHash||'')||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(manifest.capture?.opId||'')||manifest.restoreTopology?.schemaVersion!==1||manifest.restoreTopology.profileSha256!==proof.profileHash||!Array.isArray(manifest.restoreTopology?.physicalDatabases)||manifest.restoreTopology.physicalDatabases.length<1||await sha256File(file)!==proof.manifestHash)throw new Error('MANAGED_NATIVE_BACKUP_BINDING_CHANGED');
+    await this.assertLockOwnership();await this.assertProductionWritersStopped();return verified;
   }
 
   async stopProductionServices() {
     await this.closeNetworkTransport("production-services-stopping");
     await this.docker.compose(["stop", SERVICES.proxy], { timeoutMs: 120_000 });
     await this.docker.compose([
-      "stop", SERVICES.active, SERVICES.emergency,
+      "stop", SERVICES.active, SERVICES.emergency, ...[this.config.activeCompanion,this.config.emergencyCompanion].filter(Boolean),
     ], { timeoutMs: 120_000 });
     await this.docker.compose([
       "--profile", "update", "stop",
@@ -1269,6 +1403,7 @@ export class UpdateRunner {
     await this.docker.stopRunningServiceContainers([
       SERVICES.proxy, SERVICES.active, SERVICES.emergency,
       SERVICES.productionMigrator, SERVICES.snapshotCreate, SERVICES.snapshotRestore,
+      ...[this.config.activeCompanion,this.config.emergencyCompanion].filter(Boolean),
     ]);
     await this.assertProductionWritersStopped();
   }
@@ -1288,13 +1423,14 @@ export class UpdateRunner {
     progress.flags.proxyGated = true;
     progress.flags.proxyReleased = false;
     await this.saveProgress(progress, "proxy-stopped", "Öffentlicher Proxy ist für den atomaren Cutover geschlossen.");
-    await this.docker.compose(["stop", SERVICES.active, SERVICES.emergency], { timeoutMs: 120_000 });
+    await this.docker.compose(["stop", SERVICES.active, SERVICES.emergency, ...[this.config.activeCompanion,this.config.emergencyCompanion].filter(Boolean)], { timeoutMs: 120_000 });
     await this.docker.compose([
       "--profile", "update", "stop", SERVICES.productionMigrator, SERVICES.snapshotCreate, SERVICES.snapshotRestore,
     ], { timeoutMs: 120_000 });
     await this.docker.stopRunningServiceContainers([
       SERVICES.proxy, SERVICES.active, SERVICES.emergency,
       SERVICES.productionMigrator, SERVICES.snapshotCreate, SERVICES.snapshotRestore,
+      ...[this.config.activeCompanion,this.config.emergencyCompanion].filter(Boolean),
     ]);
     await this.assertProductionWritersStopped();
     progress.flags.writeFenceActive = true;
@@ -1307,9 +1443,9 @@ export class UpdateRunner {
     await this.assertProductionWritersStopped();
     await this.writeTransactionFence(request, "snapshotting");
     await this.saveProgress(progress, "cutover-snapshot", "Konsistenter Cutover-Snapshot von PostgreSQL, Storage und Run-System wird erstellt.");
-    await this.docker.compose([
-      "--profile", "update", "run", "--rm", "--no-deps", SERVICES.snapshotCreate,
-    ], { env: this.snapshotEnvironment(request), timeoutMs: 60 * 60_000 });
+    if(!this.restoreBridge)throw new Error('CUTOVER_COHORT_HELPER_REQUIRED');
+    await this.restoreBridge.stop(this);
+    await this.restoreBridge.runJob(this,'cutover-create',{snapshotId:request.requestId,workflowId:request.workflowId,backupId:request.backupId,currentVersion:request.currentVersion},progress.oldImageId);
     const verified = await verifyCutoverSnapshot(this.snapshotVerificationOptions(request));
     progress.cutoverSnapshot = {
       id: request.requestId,
@@ -1337,15 +1473,9 @@ export class UpdateRunner {
     }
     await this.writeTransactionFence(request, "rollback-restoring");
     await this.saveProgress(progress, "data-restore", "PostgreSQL, Storage und Run-System werden unter geschlossenem Schreibzaun wiederhergestellt.");
-    await this.docker.compose([
-      "--profile", "update", "run", "--rm", "--no-deps", SERVICES.snapshotRestore,
-    ], {
-      env: {
-        ...this.snapshotEnvironment(request),
-        BONNI_UPDATE_RESTORE_ATTEMPT_ID: progress.restoreAttemptId,
-      },
-      timeoutMs: 60 * 60_000,
-    });
+    if(!this.restoreBridge)throw new Error('CUTOVER_COHORT_HELPER_REQUIRED');
+    await this.restoreBridge.stop(this);
+    await this.restoreBridge.runJob(this,'cutover-restore',{snapshotId:request.requestId,workflowId:request.workflowId,backupId:request.backupId,currentVersion:request.currentVersion,restoreAttemptId:progress.restoreAttemptId,manifestSha256:progress.cutoverSnapshot.manifestSha256},progress.oldImageId);
     const restored = await verifyCutoverRestoreResult({
       ...this.snapshotVerificationOptions(request),
       resultBase: this.config.rollbackResultRoot,
@@ -1380,12 +1510,18 @@ export class UpdateRunner {
     await this.docker.compose([
       "up", "-d", "--no-deps", "--force-recreate", "--no-build", SERVICES.active,
     ], { env: environment });
+    if (this.config.activeCompanion) await this.docker.compose([
+      'up','-d','--no-deps','--force-recreate','--no-build',this.config.activeCompanion,
+    ], {env:environment});
   }
 
   async startEmergency() {
     await this.docker.compose([
       "up", "-d", "--wait", "--wait-timeout", String(this.config.composeWaitSeconds),
       "--no-deps", "--force-recreate", "--no-build", SERVICES.emergency,
+    ]);
+    if (this.config.emergencyCompanion) await this.docker.compose([
+      'up','-d','--no-deps','--force-recreate','--no-build',this.config.emergencyCompanion,
     ]);
     await this.waitForRoleHealth(
       () => this.docker.health(SERVICES.emergency),
@@ -1468,13 +1604,180 @@ export class UpdateRunner {
     return { lifecycle, idempotent: false };
   }
 
+  holdRequestPath(holdId) {
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/.test(holdId || "")) throw new Error("DEPLOYMENT_HOLD_ID_INVALID");
+    return path.join(this.config.privateRoot, "hold-requests", `${holdId}.json`);
+  }
+
+  async verifiedManualRollbackSource(lifecycle) {
+    const proof = await readJson(this.holdRequestPath(lifecycle.holdId));
+    const claimedAt = new Date(proof.claimedAt);
+    if (!Number.isFinite(claimedAt.getTime())) throw new Error("DEPLOYMENT_ROLLBACK_CLAIM_INVALID");
+    const request = verifyUpdateRunnerRequestAuth(proof.request, this.requestSecret, { now: claimedAt });
+    const digest = requestDigest(request);
+    const progress = await readJson(this.journalPath(request.requestId));
+    if (digest !== lifecycle.requestDigest || digest !== proof.requestDigest || digest !== progress.requestDigest
+      || request.requestId !== lifecycle.holdId || request.workflowId !== lifecycle.workflowId
+      || request.currentVersion !== lifecycle.previousVersion || request.targetVersion !== lifecycle.targetVersion
+      || progress.status !== "completed" || progress.claimedAt !== proof.claimedAt
+      || progress.oldImageId !== lifecycle.previousImageId || progress.newImageId !== lifecycle.targetImageId
+      || progress.flags?.dataCommitDecided !== true || progress.flags?.writeFenceReleased !== true) {
+      throw new Error("DEPLOYMENT_ROLLBACK_COMMIT_PROOF_INVALID");
+    }
+    const migration = request.release.migration;
+    if (lifecycle.rollbackMode !== "software-preserve-data" || migration.backwardCompatible !== true
+      || !((!migration.required && migration.strategy === "none")
+        || (migration.required && migration.strategy === "expand-contract"))) {
+      throw new Error("DEPLOYMENT_ROLLBACK_DATA_COMPATIBILITY_REQUIRED");
+    }
+    const artifact = await resolveExistingFileInside(this.config.updateCenterRoot, request.artifactRelativePath);
+    await verifySignedRelease({ release:request.release, artifactPath:artifact.path,
+      trustedKeys:this.trustedKeys, runnerVersion:this.config.runnerVersion, now:claimedAt });
+    return request;
+  }
+
+  async waitForRollbackModuleHealth(version,moduleVersions) {
+    const expected = new Map(normalizeRollbackModules(moduleVersions).map(item=>[item.key,item]));
+    return this.waitForHealth(async()=>{
+      const status = await this.docker.health(SERVICES.active,this.config.moduleHealthUrl || "http://127.0.0.1:4000/api/health/local-update-ready");
+      const summary = status?.modules;
+      if (summary?.ok !== true || !Array.isArray(summary.modules) || summary.modules.length > 1024
+        || summary.counts?.error !== 0 || summary.counts?.total !== summary.modules.length) {
+        throw new Error("DEPLOYMENT_ROLLBACK_MODULE_HEALTH_REQUIRED");
+      }
+      const seen = new Set();let loaded = 0,skipped = 0;
+      for (const item of summary.modules) {
+        const allowed = expected.get(item?.key);
+        if (!allowed || seen.has(item.key) || item.version !== allowed.version
+          || !["loaded","skipped"].includes(item.status)
+          || (allowed.runtime === "backend" && item.status !== "loaded")
+          || (allowed.runtime === "disabled" && item.status !== "skipped")) {
+          throw new Error("DEPLOYMENT_ROLLBACK_MODULE_SNAPSHOT_CHANGED");
+        }
+        seen.add(item.key);if (item.status === "loaded") loaded++;else skipped++;
+      }
+      if ([...expected.values()].some(item=>item.enabled && !seen.has(item.key))
+        || summary.counts.loaded !== loaded || summary.counts.skipped !== skipped) {
+        throw new Error("DEPLOYMENT_ROLLBACK_MODULE_SNAPSHOT_CHANGED");
+      }
+      return status;
+    },"active",version,"Software-Rücksetzung Module");
+  }
+
+  async rollbackDeploymentHold({holdId, generation, commandId, backupId, moduleVersions}) {
+    await this.assertLockOwnership();
+    let lifecycle = await this.readDeploymentLifecycle();
+    if (!lifecycle || lifecycle.holdId !== holdId || lifecycle.generation !== generation) {
+      throw new Error("DEPLOYMENT_HOLD_GENERATION_MISMATCH");
+    }
+    if (lifecycle.state === "rolled-back") return this.finishManualRollback(lifecycle,true);
+    if (!["holding","rolling-back"].includes(lifecycle.state)) throw new Error("DEPLOYMENT_HOLD_NOT_ROLLBACKABLE");
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/.test(commandId || "")
+      || !/^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/.test(backupId || "")) throw new Error("DEPLOYMENT_ROLLBACK_COMMAND_INVALID");
+    if (lifecycle.state === "holding" && Date.parse(lifecycle.holdUntil) <= this.clock().getTime()) {
+      throw new Error("DEPLOYMENT_ROLLBACK_HOLD_EXPIRED");
+    }
+    if (lifecycle.state === "rolling-back"
+      && (lifecycle.rollbackCommandId !== commandId || lifecycle.rollbackBackupId !== backupId)) {
+      throw new Error("DEPLOYMENT_ROLLBACK_INTENT_CHANGED");
+    }
+    moduleVersions = normalizeRollbackModules(moduleVersions);
+    if (lifecycle.state === "rolling-back" && JSON.stringify(moduleVersions) !== JSON.stringify(lifecycle.rollbackModuleVersions)) throw new Error("DEPLOYMENT_ROLLBACK_MODULE_SNAPSHOT_CHANGED");
+    const original = await this.verifiedManualRollbackSource(lifecycle);
+    if(this.config.deploymentProfile!=='core-x-managed/v1'){
+      const backup = await verifyBackup({storageRoot:this.config.storageRoot,backupId});
+      const backupManifest = await readJson(path.join(backup.backupRoot,"manifest.json"));
+      if (backupManifest.reason !== `before-deployment-rollback:${holdId}:${generation}:${commandId}`) throw new Error("DEPLOYMENT_ROLLBACK_BACKUP_IDENTITY_MISMATCH");
+    }
+    if (await this.docker.imageId(this.config.rollbackImageTag) !== lifecycle.previousImageId) {
+      throw new Error("DEPLOYMENT_ROLLBACK_IMAGE_PIN_CHANGED");
+    }
+    if (lifecycle.state === "holding") {
+      if (await fs.lstat(this.config.transactionFencePath).then(()=>true,error=>{if(error.code==='ENOENT')return false;throw error;})) {
+        throw new Error("DEPLOYMENT_ROLLBACK_TRANSACTION_FENCE_PRESENT");
+      }
+      await this.verifyCanonicalActiveTarget(lifecycle,"Active vor Software-Rücksetzung");
+      lifecycle.state = "rolling-back";
+      lifecycle.rollbackCommandId = commandId;
+      lifecycle.rollbackBackupId = backupId;
+      lifecycle.rollbackModuleVersions = moduleVersions;
+      lifecycle.rollbackRequestedAt = nowIso(this.clock);
+      await this.writeDeploymentLifecycle(lifecycle);
+    }
+    // A separate software transaction cannot authorize an old data snapshot.
+    const operation = {protocol:"bonni.manual-software-rollback/v1",requestId:commandId,
+      workflowId:original.workflowId,holdId,generation,currentVersion:original.targetVersion,targetVersion:original.currentVersion,backupId,
+      nonce:crypto.createHash("sha256").update(commandId).digest("base64url")};
+    let progress = await readJsonIfExists(this.journalPath(commandId));
+    if (!progress) progress = initialProgress(operation,this.clock);
+    if (progress.requestDigest !== requestDigest(operation)) throw new Error("DEPLOYMENT_ROLLBACK_JOURNAL_CHANGED");
+    progress.status = "rolling-back";
+    progress.flags.writeFenceStarted = true;
+    progress.flags.writeFenceActive = true;
+    progress.flags.writeFenceReleased = false;
+    progress.rollback = {...progress.rollback,attempted:true,dataPreserved:true};
+    await this.saveProgress(progress,"software-rollback","Software wird zurückgesetzt; spätere Daten bleiben erhalten.");
+    await this.writeTransactionFence(operation,"closing");
+    await this.stopProductionServices();
+    await this.assertProductionWritersStopped();
+    await this.writeTransactionFence(operation,"closed");
+    if(this.config.deploymentProfile==='core-x-managed/v1')await this.ensureManagedBackup({backupId,reason:`before-deployment-rollback:${holdId}:${generation}:${commandId}`,currentVersion:lifecycle.targetVersion,previousVersion:lifecycle.previousVersion,moduleVersions,imageId:lifecycle.targetImageId},progress);
+    await this.docker.tagImage(lifecycle.previousImageId,this.config.canonicalActiveImage);
+    if (await this.docker.imageId(this.config.canonicalActiveImage) !== lifecycle.previousImageId) {
+      throw new Error("DEPLOYMENT_ROLLBACK_ACTIVE_TAG_MISMATCH");
+    }
+    await this.commitActiveOverlay(operation,progress,lifecycle.previousImageId,lifecycle.previousVersion);
+    await this.writeTransactionFence(operation,"rollback-decided");
+    progress.flags.rollbackCommitDecided = true;
+    await this.saveProgress(progress,"software-rollback-decided","Bestätigter Programmvorgänger ist dauerhaft ausgewählt; Daten bleiben unverändert.");
+    await this.startCanonicalActive(lifecycle.previousVersion);
+    await this.waitForHealth(()=>this.docker.health(SERVICES.active),"active",lifecycle.previousVersion,"Software-Rücksetzung Active");
+    await this.waitForRollbackModuleHealth(lifecycle.previousVersion,moduleVersions);
+    const active = await this.docker.serviceContainer(SERVICES.active);
+    if (await this.docker.containerImageId(active) !== lifecycle.previousImageId) throw new Error("DEPLOYMENT_ROLLBACK_ACTIVE_IMAGE_MISMATCH");
+    await this.docker.tagImage(lifecycle.previousImageId,this.config.emergencyImageTag);
+    if (await this.docker.imageId(this.config.emergencyImageTag) !== lifecycle.previousImageId) throw new Error("DEPLOYMENT_ROLLBACK_EMERGENCY_IMAGE_MISMATCH");
+    await this.releaseRuntimeAfterDecision(operation,progress,lifecycle.previousVersion);
+    progress.status = "rolled-back";
+    progress.rollback.ok = true;
+    await this.saveProgress(progress,"software-rolled-back","Programmstand sicher zurückgesetzt; Datenbank, Dateien und Einstellungen wurden nicht zurückgespielt.");
+    // The terminal journal is durable before the terminal lifecycle decision.
+    lifecycle.state = "rolled-back";
+    lifecycle.rolledBackAt = nowIso(this.clock);
+    await this.writeDeploymentLifecycle(lifecycle);
+    return this.finishManualRollback(lifecycle,false);
+  }
+
+  async finishManualRollback(lifecycle,idempotent) {
+    await this.assertLockOwnership();
+    const progress = await readJson(this.journalPath(lifecycle.rollbackCommandId));
+    if (progress.requestId !== lifecycle.rollbackCommandId || progress.workflowId !== lifecycle.workflowId
+      || progress.currentVersion !== lifecycle.targetVersion || progress.targetVersion !== lifecycle.previousVersion
+      || progress.status !== "rolled-back" || progress.rollback?.ok !== true || progress.rollback?.dataPreserved !== true
+      || progress.flags?.writeFenceReleased !== true) throw new Error("DEPLOYMENT_ROLLBACK_COMPLETION_JOURNAL_INVALID");
+    await this.assertLockOwnership();
+    await this.writePublicJson(this.resultPath(lifecycle.rollbackCommandId),{schemaVersion:1,requestId:lifecycle.rollbackCommandId,
+      workflowId:lifecycle.workflowId,status:"rolled-back",rollback:progress.rollback,finishedAt:lifecycle.rolledBackAt});
+    if (!progress.flags.rollbackSnapshotCleanupComplete) {
+      try { await this.cleanupCutoverSnapshot(lifecycle.holdId);progress.flags.rollbackSnapshotCleanupComplete=true;delete progress.cleanup; }
+      catch(error) { progress.cleanup={warning:`Software-Rücksetzung bestätigt; Snapshot bleibt erhalten: ${errorMessage(error)}`}; }
+      await this.saveProgress(progress,"software-rolled-back",progress.message);
+    }
+    return {lifecycle,idempotent,dataPreserved:true};
+  }
+
   lifecycleCommandResultPath(commandId) {
     return path.join(this.config.resultsRoot, `lifecycle-${commandId}.json`);
   }
 
   async processLifecycleCommands() {
     let lifecycle = await this.readDeploymentLifecycle();
-    if (lifecycle?.state === "finalizing") {
+    if (lifecycle?.state === "rolled-back") {
+      await this.finishManualRollback(lifecycle,true);
+    } else if (lifecycle?.state === "rolling-back") {
+      await this.rollbackDeploymentHold({holdId:lifecycle.holdId,generation:lifecycle.generation,commandId:lifecycle.rollbackCommandId,backupId:lifecycle.rollbackBackupId,moduleVersions:lifecycle.rollbackModuleVersions});
+      lifecycle = await this.readDeploymentLifecycle();
+    } else if (lifecycle?.state === "finalizing") {
       await this.finalizeDeploymentHold({
         holdId: lifecycle.holdId,
         generation: lifecycle.generation,
@@ -1506,12 +1809,10 @@ export class UpdateRunner {
         const command = verifyLifecycleCommand(await readJson(file), this.requestSecret, { now: this.clock() });
         commandId = command.commandId;
         if (`${command.commandId}.json` !== name) throw new Error("Lifecycle-Dateiname und commandId stimmen nicht überein.");
-        const result = await this.finalizeDeploymentHold({
-          holdId: command.holdId,
-          generation: command.generation,
-          reason: "developer-requested",
-        });
-        await writeJsonAtomic(this.lifecycleCommandResultPath(command.commandId), {
+        const result = command.action === "rollback"
+          ? await this.rollbackDeploymentHold({holdId:command.holdId,generation:command.generation,commandId:command.commandId,backupId:command.backupId,moduleVersions:command.moduleVersions})
+          : await this.finalizeDeploymentHold({holdId:command.holdId,generation:command.generation,reason:"developer-requested"});
+        await this.writePublicJson(this.lifecycleCommandResultPath(command.commandId), {
           schemaVersion: 1,
           commandId: command.commandId,
           ok: true,
@@ -1522,7 +1823,7 @@ export class UpdateRunner {
           finishedAt: nowIso(this.clock),
         });
       } catch (error) {
-        await writeJsonAtomic(this.lifecycleCommandResultPath(commandId), {
+        await this.writePublicJson(this.lifecycleCommandResultPath(commandId), {
           schemaVersion: 1,
           commandId,
           ok: false,
@@ -1553,10 +1854,10 @@ export class UpdateRunner {
       "up", "-d", "--no-deps", "--force-recreate", SERVICES.proxy,
     ], {
       env: {
-        ACTIVE_BACKEND: SERVICES.emergency,
-        ACTIVE_BACKEND_PORT: "4000",
-        EMERGENCY_BACKEND: SERVICES.emergency,
-        EMERGENCY_BACKEND_PORT: "4000",
+        ACTIVE_BACKEND: this.config.emergencyProxyService || SERVICES.emergency,
+        ACTIVE_BACKEND_PORT: this.config.proxyBackendPort || "4000",
+        EMERGENCY_BACKEND: this.config.emergencyProxyService || SERVICES.emergency,
+        EMERGENCY_BACKEND_PORT: this.config.proxyBackendPort || "4000",
       },
     });
     await this.waitForRoleHealth(
@@ -1574,10 +1875,10 @@ export class UpdateRunner {
       "up", "-d", "--no-deps", "--force-recreate", SERVICES.proxy,
     ], {
       env: {
-        ACTIVE_BACKEND: SERVICES.active,
-        ACTIVE_BACKEND_PORT: "4000",
-        EMERGENCY_BACKEND: SERVICES.emergency,
-        EMERGENCY_BACKEND_PORT: "4000",
+        ACTIVE_BACKEND: this.config.activeProxyService || SERVICES.active,
+        ACTIVE_BACKEND_PORT: this.config.proxyBackendPort || "4000",
+        EMERGENCY_BACKEND: this.config.emergencyProxyService || SERVICES.emergency,
+        EMERGENCY_BACKEND_PORT: this.config.proxyBackendPort || "4000",
       },
     });
     await this.waitForHealth(
@@ -1618,7 +1919,7 @@ export class UpdateRunner {
       "--profile", "update", "rm", "-f", "-s",
       SERVICES.candidate, SERVICES.databaseCandidate, SERVICES.candidateBootstrap, SERVICES.candidateMigrator,
     ], { env: this.composeEnvironment(request), timeoutMs: 120_000 }).catch((error) => errors.push(errorMessage(error)));
-    for (const logicalName of CANDIDATE_VOLUMES) {
+    for (const logicalName of this.config.candidateVolumes || CANDIDATE_VOLUMES) {
       const volume = `${this.config.project}_${logicalName}`;
       await this.docker.removeDisposableVolume(volume, this.config.project, logicalName)
         .catch((error) => errors.push(errorMessage(error)));
@@ -1644,7 +1945,12 @@ export class UpdateRunner {
     }
     await this.commitActiveOverlay(request, progress, progress.newImageId, request.targetVersion);
     await this.startCanonicalActive(request.targetVersion, request.currentVersion);
-    await this.waitForHealth(() => this.docker.health(SERVICES.active), "active", request.targetVersion, "Wiederaufgenommener Active");
+    if (progress.moduleInventorySha256) {
+      await this.waitForModuleHealth("active", request.targetVersion, "Wiederaufgenommener Active", progress.moduleInventorySha256);
+    } else {
+      // Older committed transactions did not record an inventory.
+      await this.waitForHealth(() => this.docker.health(SERVICES.active), "active", request.targetVersion, "Wiederaufgenommener Active");
+    }
     progress.flags.activePromoted = true;
     await this.saveProgress(progress, "active-healthy", "Dauerhaft entschiedener Active ist nach Wiederanlauf vollständig bestätigt.");
     const lifecycle = await this.readDeploymentLifecycle();
@@ -1767,6 +2073,9 @@ export class UpdateRunner {
         await this.closeProductionWriters(request, progress);
       }
       if (!progress.flags.activePromoteStarted && (fencePresent || progress.flags.writeFenceStarted)) {
+        if(this.config.deploymentProfile==='core-x-managed/v1'&&progress.flags.managedBackupRequested&&!progress.flags.managedBackupVerified){
+          await this.ensureManagedBackup({backupId:request.backupId,reason:'before-update:'+request.targetVersion,currentVersion:request.currentVersion,imageId:progress.oldImageId},progress);
+        }
         await this.rollback(request, progress, new Error("Unterbrochener Cutover vor der ersten Produktionsmutation wird sicher abgebrochen."));
         return progress;
       }
@@ -1787,6 +2096,16 @@ export class UpdateRunner {
       progress.flags.releaseVerified = true;
       await this.saveProgress(progress, "release-verified", "Release-Signatur und Artefakt wurden erneut geprüft.");
 
+      if(this.config.deploymentProfile==='core-x-managed/v1'){
+        if(!progress.oldImageId){const active=await this.docker.serviceContainer(SERVICES.active);progress.oldImageId=await this.docker.containerImageId(active);await this.saveProgress(progress,'active-snapshotted','Exakte Ausgangs-Image-ID ist vor der Sicherung gespeichert.');}
+        await this.pinRollbackImage(progress);await this.restoreCanonicalActiveToRollback(progress,'managed-backup-source-pinned');
+        if(this.config.bootRecovery)await this.startCanonicalActive(request.currentVersion);
+        await this.waitForHealth(()=>this.docker.health(SERVICES.active),'active',request.currentVersion,'Active vor nativer Sicherung');
+        progress.flags.managedBackupRequested=true;await this.saveProgress(progress,'native-backup-intent','Sicherungsauftrag wird vor dem Anhalten dauerhaft festgehalten.');
+        await this.closeProductionWriters(request,progress);
+        await this.ensureManagedBackup({backupId:request.backupId,reason:'before-update:'+request.targetVersion,currentVersion:request.currentVersion,imageId:progress.oldImageId},progress);
+      }
+
       await verifyBackup({ storageRoot: this.config.storageRoot, backupId: request.backupId });
       progress.flags.backupVerified = true;
       await this.saveProgress(progress, "backup-verified", "Rückkehrpunkt wurde unmittelbar vor dem Update geprüft.");
@@ -1806,12 +2125,12 @@ export class UpdateRunner {
           await this.restoreCanonicalActiveToRollback(progress, "preflight-active-tag-restored");
         }
       }
-      if (!progress.flags.activePromoteStarted) {
+      if (!progress.flags.activePromoteStarted && this.config.deploymentProfile!=='core-x-managed/v1') {
         // In boot mode the old container is intentionally stopped. Restore its
         // pinned canonical tag first; only then may that already-confirmed
         // version be recreated for the ordinary preflight health check.
         if (this.config.bootRecovery) await this.startCanonicalActive(request.currentVersion);
-        await this.waitForHealth(() => this.docker.health(SERVICES.active), "active", request.currentVersion, "Bisheriger Active");
+        progress.moduleInventorySha256 = await this.waitForModuleHealth("active", request.currentVersion, "Bisheriger Active");
         await this.saveProgress(progress, "current-active-verified", "Laufender Active entspricht exakt der Request-Ausgangsversion.");
       }
       if (await this.finishRecoveredPromotion(request, progress)) return progress;
@@ -1862,16 +2181,16 @@ export class UpdateRunner {
 
       await this.stepStatus(progress, "health", "running", "Candidate muss dreimal vollständig bereit sein.");
       await this.saveProgress(progress, "candidate-health", "Candidate wird dreifach geprüft.");
-      await this.waitForHealth(
-        () => this.docker.health(SERVICES.candidate, "http://127.0.0.1:4000/api/health/update-probe"),
+      progress.moduleInventorySha256 = await this.waitForModuleHealth(
         "candidate",
         request.targetVersion,
         "Candidate",
+        progress.moduleInventorySha256,
       );
       progress.flags.candidateHealthy = true;
-      await this.stepStatus(progress, "health", "completed", "Rolle, Zielversion und Datenbank dreimal bestätigt.");
+      await this.stepStatus(progress, "health", "completed", "Rolle, Zielversion, Datenbank und Module dreimal bestätigt.");
 
-      if (request.release.migration.required && request.release.migration.strategy !== "offline") {
+      if (request.release.migration.required && request.release.migration.strategy !== "offline" && !this.config.deploymentProfile) {
         if (request.release.migration.strategy !== "expand-contract"
           || request.release.migration.backwardCompatible !== true) {
           throw new Error("PRODUCTION_MIGRATION_NOT_ONLINE_EXPAND_CONTRACT");
@@ -1891,7 +2210,14 @@ export class UpdateRunner {
       progress.flags.activePromoteStarted = true;
       await this.saveProgress(progress, "production-mutation-intent", "Produktionsmutation wurde vor Migration und Containerstart dauerhaft im Journal markiert.");
       await this.writeTransactionFence(request, "promoting");
-      if (request.release.migration.required && request.release.migration.strategy === "offline") {
+      if (request.release.migration.required && this.config.deploymentProfile==='core-x-managed/v1') {
+        if(!this.restoreBridge||!progress.cutoverSnapshot?.manifestSha256)throw new Error('CORE_X_PRODUCTION_COHORT_REQUIRED');
+        await this.saveProgress(progress,'production-managed-migration','Alle gebundenen Datendomänen werden unter geschlossenem Schreibzaun migriert.');
+        const migrated=await this.restoreBridge.runJob(this,'production-migrate',{protocol:'bonni.core-x-production-migrate/v1',request,requestDigest:progress.requestDigest,claimedAt:progress.claimedAt,sourceImageId:progress.oldImageId,targetImageId:progress.newImageId,manifestSha256:progress.cutoverSnapshot.manifestSha256},progress.newImageId);
+        if(migrated.ok!==true||migrated.requestId!==request.requestId)throw new Error('CORE_X_PRODUCTION_COMPLETION_REQUIRED');
+        progress.flags.productionMigrationComplete=true;
+        await this.saveProgress(progress,'production-managed-migrated','Alle Datendomänen und Ops-Deltas sind geprüft; Laufzeit-Zugangsdaten blieben erhalten.');
+      } else if (request.release.migration.required && request.release.migration.strategy === "offline") {
         await this.saveProgress(progress, "production-offline-migration", "Datenbank wird nach Sicherung im Wartungsfenster aktualisiert.");
         await this.docker.compose(["--profile", "update", "run", "--rm", "--no-deps", SERVICES.productionMigrator], { env: candidateEnv, timeoutMs: 30 * 60_000 });
         progress.flags.productionMigrationComplete = true;
@@ -1904,7 +2230,7 @@ export class UpdateRunner {
       }
       await this.commitActiveOverlay(request, progress, progress.newImageId, request.targetVersion);
       await this.startCanonicalActive(request.targetVersion, request.currentVersion);
-      await this.waitForHealth(() => this.docker.health(SERVICES.active), "active", request.targetVersion, "Neuer Active");
+      await this.waitForModuleHealth("active", request.targetVersion, "Neuer Active", progress.moduleInventorySha256);
       progress.flags.activePromoted = true;
       await this.saveProgress(progress, "active-healthy", "Neuer Active ist vollständig bereit.");
 
@@ -1982,8 +2308,8 @@ export class UpdateRunner {
       ],
     };
     await writeJsonAtomic(this.journalPath(requestId), failed);
-    await writeJsonAtomic(this.progressPath(workflowId), failed);
-    await writeJsonAtomic(this.resultPath(requestId), { ...failed, finishedAt: nowIso(this.clock) });
+    await this.writePublicJson(this.progressPath(workflowId), failed);
+    await this.writePublicJson(this.resultPath(requestId), { ...failed, finishedAt: nowIso(this.clock) });
     await fs.rename(claimedFile, `${claimedFile}.failed-${Date.now()}`).catch(() => fs.unlink(claimedFile).catch(() => undefined));
     await this.heartbeat("error", message);
     return { ok: false, processed: true, result: failed };
@@ -2007,11 +2333,20 @@ export class UpdateRunner {
       if (await this.runtimeDeactivationRequested()) {
         return { ok: false, processed: false, deactivating: true };
       }
+      // Data jobs use the same singleton lease as every update/boot decision.
+      // They are reconciled before lifecycle finalization or a new image claim.
+      if(this.restoreBridge){const restored=await this.restoreBridge.process(this);if(restored)return restored;}
       const claimedBeforeLifecycle = await this.claimedRequests();
       if (claimedBeforeLifecycle.length === 0) {
         let lifecycle;
         try {
           if (this.config.bootRecovery) {
+            const recoveringLifecycle = await this.readDeploymentLifecycle();
+            if (recoveringLifecycle?.state === "rolling-back") {
+              await this.rollbackDeploymentHold({holdId:recoveringLifecycle.holdId,generation:recoveringLifecycle.generation,commandId:recoveringLifecycle.rollbackCommandId,backupId:recoveringLifecycle.rollbackBackupId,moduleVersions:recoveringLifecycle.rollbackModuleVersions});
+            } else if (recoveringLifecycle?.state === "rolled-back") {
+              await this.finishManualRollback(recoveringLifecycle,true);
+            }
             // Active and Emergency are deliberately down during the boot gate.
             // Hold finalization requires a healthy confirmed Active, so boot
             // only validates/publishes the private state and defers every
@@ -2026,7 +2361,7 @@ export class UpdateRunner {
           await this.heartbeat("error", `Deployment-Hold konnte nicht sicher abgeschlossen werden: ${errorMessage(error)}`);
           return { ok: false, processed: false, lifecycleError: errorMessage(error) };
         }
-        if (lifecycle && lifecycle.state !== "finalized") {
+        if (lifecycle && !["finalized","rolled-back"].includes(lifecycle.state)) {
           await this.heartbeat("holding", `Vorheriger Stand bleibt bis ${lifecycle.holdUntil} geschützt; Folgeupdates sind gesperrt.`);
           return {
             ok: true,
@@ -2066,10 +2401,10 @@ export class UpdateRunner {
         await this.assertLockOwnership();
         await writeJsonAtomic(this.journalPath(requestId), final);
         await this.assertLockOwnership();
-        await writeJsonAtomic(this.progressPath(rawRequest.workflowId), final);
+        await this.writePublicJson(this.progressPath(rawRequest.workflowId), final);
       }
       await this.assertLockOwnership();
-      await writeJsonAtomic(this.resultPath(requestId), {
+      await this.writePublicJson(this.resultPath(requestId), {
         schemaVersion: 1,
         requestId,
         workflowId: rawRequest.workflowId,
@@ -2103,6 +2438,9 @@ export class UpdateRunner {
         if (final.stagedArtifactPath) await fs.unlink(final.stagedArtifactPath).catch(() => undefined);
       }
       this.currentRequestId = null;
+      // Availability must reflect the durable completed commit before the
+      // caller observes this processing cycle as finished.
+      await this.publishDeploymentLifecycle();
       await this.heartbeat(final.status === "completed" ? "idle" : "error", final.message);
       return { ok: final.status === "completed", processed: true, result: final };
     } finally {

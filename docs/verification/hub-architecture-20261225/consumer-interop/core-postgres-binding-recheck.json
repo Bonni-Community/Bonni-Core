@@ -1,0 +1,27 @@
+{
+  "schema": "bonni.hub-final-binding-recheck/v1",
+  "allBoundFilesUnchangedAfterReproducibleBuild": true,
+  "checkedFiles": [
+    "hub/verification/core-postgres-result.json",
+    "verification/hub-consumers/core-postgres.log",
+    "verification/hub-core-vendor-receipt.json",
+    "hub/vendor/bonni-hub-contracts-0.1.0-b7169b13e7de.tgz",
+    "hub/vendor/bonni-core-contracts-0.1.23-861da682a4bb.tgz",
+    "hub/vendor/bonni-sdk-0.1.23-596ed55cd124.tgz",
+    "bonni-core/vendor/hub/bonni-hub-contracts-0.1.0-b7169b13e7de.tgz",
+    "hub/backend/dist/registerModule.js",
+    "hub/backend/dist/application/hub.service.js",
+    "hub/backend/dist/infrastructure/core-ports.js",
+    "hub/contracts/index.js",
+    "hub/contracts/port-client.js",
+    "hub/contracts/schemas.js",
+    "hub/tests/integration/core-postgres.mjs",
+    "hub/tests/integration/core-harness.mjs",
+    "bonni-core/apps/backend/src/core/hub/hub-products-registry.ts",
+    "bonni-core/apps/backend/src/core/hub/hub-tree-registry.ts",
+    "bonni-core/apps/backend/src/core/hub/hub-inventory-registry.ts",
+    "bonni-core/apps/backend/src/platform/module-manager/loader/module-database-runtime.ts",
+    "bonni-core/apps/backend/src/platform/auth/request-identity/request-identity-context.ts"
+  ],
+  "count": 20
+}

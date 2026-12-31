@@ -1,6 +1,8 @@
 import {
+  flushDatabaseMirror,
   getDatabaseRoutingStatus,
   getDatabaseTargetPrismaClient,
+  getServerPrismaClient,
 } from "../database/prisma.js";
 
 type CommittedSettingRow = {
@@ -18,51 +20,50 @@ function revision(value: unknown) {
 }
 
 /**
- * A routed Prisma `$transaction` is pinned to one physical client. In `both`
- * mode, replicate the already committed value/revision to the other target;
- * never execute the CAS mutation independently on both databases.
+ * Business rows and the replication audit use the authoritative Core journal.
+ * The secondary is read only here: writing it independently would create a
+ * second journal writer and block every subsequent Core mirror batch.
  */
 export async function replicateCommittedBrandingRow(row: CommittedSettingRow) {
   const routing = getDatabaseRoutingStatus();
   if (routing.mode !== "both") return;
   const target = routing.primary === "normal" ? "redundant" : "normal";
   const client = getDatabaseTargetPrismaClient(target);
+  function assertUnchangedRouting() {
+    const current = getDatabaseRoutingStatus();
+    if (current.mode !== routing.mode || current.primary !== routing.primary || current.revision !== routing.revision) {
+      throw new Error("BRANDING_REPLICA_ROUTING_CHANGED");
+    }
+  }
+  async function flushCommittedJournal() {
+    assertUnchangedRouting();
+    const status = await flushDatabaseMirror("core");
+    assertUnchangedRouting();
+    if (status.error || status.pending !== 0) throw new Error("BRANDING_REPLICA_JOURNAL_PENDING");
+  }
   try {
-    await client.$transaction(async (transaction) => {
-      const existing = await transaction.systemSetting.findUnique({ where: { key: row.key } });
-      const existingRevision = revision(existing?.value);
-      const committedRevision = revision(row.value);
-      if (committedRevision < 0 || existingRevision > committedRevision) {
-        throw new Error("BRANDING_REPLICA_REVISION_DIVERGED");
-      }
-      await transaction.systemSetting.upsert({
-        where: { key: row.key },
-        update: { value: row.value as any, updatedAt: row.updatedAt },
-        create: {
-          ...(row.id ? { id: row.id } : {}),
-          key: row.key,
-          value: row.value as any,
-          ...(row.createdAt ? { createdAt: row.createdAt } : {}),
-          updatedAt: row.updatedAt,
-        },
-      });
-      const verified = await transaction.systemSetting.findUnique({ where: { key: row.key } });
-      if (
-        revision(verified?.value) !== committedRevision
-        || JSON.stringify(verified?.value) !== JSON.stringify(row.value)
-      ) throw new Error("BRANDING_REPLICA_VERIFICATION_FAILED");
-      await transaction.auditLog.create({
-        data: {
-          category: "SYSTEM",
-          event: "SYSTEM_BRANDING_REPLICATED",
-          result: "SUCCESS",
-          targetType: "SystemSetting",
-          targetId: row.key,
-          severity: "INFO",
-          metadataJson: { revision: committedRevision, target },
-        },
-      });
+    const committedRevision = revision(row.value);
+    if (committedRevision < 0) throw new Error("BRANDING_REPLICA_REVISION_DIVERGED");
+    await flushCommittedJournal();
+    const verified = await client.systemSetting.findUnique({ where: { key: row.key } });
+    assertUnchangedRouting();
+    if (revision(verified?.value) > committedRevision) throw new Error("BRANDING_REPLICA_REVISION_DIVERGED");
+    if (
+      revision(verified?.value) !== committedRevision
+      || JSON.stringify(verified?.value) !== JSON.stringify(row.value)
+    ) throw new Error("BRANDING_REPLICA_VERIFICATION_FAILED");
+    await getServerPrismaClient("core").auditLog.create({
+      data: {
+        category: "SYSTEM",
+        event: "SYSTEM_BRANDING_REPLICATED",
+        result: "SUCCESS",
+        targetType: "SystemSetting",
+        targetId: row.key,
+        severity: "INFO",
+        metadataJson: { revision: committedRevision, target },
+      },
     });
+    await flushCommittedJournal();
   } catch (error) {
     throw Object.assign(new Error("BRANDING_REPLICATION_FAILED"), {
       code: "BRANDING_REPLICATION_FAILED",

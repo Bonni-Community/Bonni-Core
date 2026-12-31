@@ -1,0 +1,10 @@
+✔ real host explicit admission, commit/reply loss, restore and re-admission: single database (50324.068935ms)
+✔ real host explicit admission, commit/reply loss, restore and re-admission: canonical and reserve (149371.888403ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 201074.472895

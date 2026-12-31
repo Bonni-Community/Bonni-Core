@@ -1,0 +1,48 @@
+{
+  "schema": "bonni.typecheck-baseline-fixes/v1",
+  "proof": "typecheck-baseline.json and original baseline bytes in typecheck-baseline/; both source files were byte-identical to original zip before fix",
+  "failures": [
+    {
+      "file": "apps/backend/src/core/module-services/module-services-runtime.ts",
+      "line": 165,
+      "code": "TS2375",
+      "field": "ModuleServiceContext.retention",
+      "fix": "Conditionally include optional retention only when supplied; do not emit explicit undefined."
+    },
+    {
+      "file": "apps/backend/src/platform/module-manager/registry/installed-module.repository.ts",
+      "line": 113,
+      "code": "TS2375",
+      "fields": [
+        "fromVersion",
+        "toVersion",
+        "message",
+        "errorMessage"
+      ],
+      "fix": "Conditionally include each optional Prisma input field only when !== undefined; existing omitted-field semantics preserved."
+    },
+    {
+      "file": "apps/backend/src/platform/module-manager/registry/installed-module.repository.ts",
+      "line": 159,
+      "code": "TS2375",
+      "field": "create.sourcePath",
+      "fix": "Conditionally include supplied optional path."
+    },
+    {
+      "file": "apps/backend/src/platform/module-manager/registry/installed-module.repository.ts",
+      "line": 174,
+      "code": "TS2375",
+      "field": "update.sourcePath",
+      "fix": "Conditionally include supplied optional path; an absent path must not overwrite previous stored state."
+    },
+    {
+      "file": "apps/backend/src/platform/module-manager/registry/installed-module.repository.ts",
+      "line": 189,
+      "code": "TS2379",
+      "field": "recordModuleEvent.fromVersion",
+      "fix": "Include previous version only for an existing module."
+    }
+  ],
+  "configurationRelaxed": false,
+  "newAnyMasking": false
+}

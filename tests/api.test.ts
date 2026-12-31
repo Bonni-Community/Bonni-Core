@@ -4,7 +4,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { mkdtemp, writeFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import http from '@bonni/core-http';
+import http, { getTransportRequestId } from '@bonni/core-http';
 import { createBrowserOriginGuard, browserCors } from '../apps/backend/dist/core/http/browser-origin.js';
 import { AuthAttemptBuckets, createAuthIpGuard, createAuthSubjectGuard, boundedAuthJson } from '../apps/backend/dist/core/http/auth-ingress.js';
 
@@ -18,12 +18,20 @@ async function running(group: ReturnType<typeof http>, work: (origin: string, ap
 }
 
 test('native Nest method routes use Fastify and preserve HTTP 200 on existing POST handlers', async () => {
-  const group = http(); group.use(http.json()); group.post('/items/:id', (req, res) => res.json({ id: req.params.id, body: req.body }));
+  const group = http(); group.use(http.json()); group.post('/items/:id', (req, res) => {
+    res.setHeader('X-Test-Transport-Request-Id', getTransportRequestId(req)!);
+    res.json({ id: req.params.id, body: req.body });
+  });
   await running(group, async (origin, app) => {
     assert.equal(app.getHttpAdapter().getType(), 'fastify');
     assert.equal(group.locals.nativeRouteCount, 1);
-    const response = await fetch(origin + '/items/42', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"name":"test"}' });
+    const response = await fetch(origin + '/items/42', { method: 'POST', headers: { 'content-type': 'application/json', 'request-id': 'caller-controlled', 'x-request-id': 'legacy-caller-controlled' }, body: '{"name":"test"}' });
     assert.equal(response.status, 200); assert.deepEqual(await response.json(), { id: '42', body: { name: 'test' } });
+    assert.match(response.headers.get('request-id') || '', /^[a-f0-9-]{36}$/);
+    assert.equal(response.headers.get('x-request-id'), response.headers.get('request-id'));
+    assert.equal(response.headers.get('x-test-transport-request-id'), response.headers.get('request-id'));
+    assert.notEqual(response.headers.get('request-id'), 'caller-controlled');
+    assert.notEqual(response.headers.get('x-request-id'), 'legacy-caller-controlled');
   });
 });
 
