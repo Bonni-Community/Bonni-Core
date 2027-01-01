@@ -4,16 +4,17 @@
   "version": "0.1.24",
   "scope": "prepare-only isolated Docker preflight; production image and approval checks unchanged",
   "targetedTests": {
-    "passed": 15,
+    "passed": 19,
     "failed": 0,
     "skipped": 0,
-    "newPreflightTests": 11,
-    "existingTransportTests": 4
+    "newPreflightTests": 15,
+    "existingTransportTests": 4,
+    "additionalActualSmokeShellScenarios": 13
   },
   "nodeSyntaxPassed": true,
   "gitDiffCheckPassed": true,
   "actualDockerExecutedLocally": false,
-  "actualDockerExecution": "pending GitHub Linux/amd64 runner",
+  "actualDockerExecution": "GitHub run53070142173/8457b567: synthetic container integrity and actual host-policy passed, following smoke failed with coarse COMMAND_FAILED receipt. Current local follow-up not yet run on GitHub.",
   "checks": [
     "exact unsigned prepare tag and image ID; local Unix daemon only",
     "existing disposable addon-probe helper creates separate test identity",
@@ -22,24 +23,36 @@
     "private PEM and link inputs rejected",
     "real image integrity, host-policy and full persistent smoke run before signing handoff",
     "source pending inventory and trust bytes checked unchanged",
-    "owned cleanup and sanitized public failure receipts"
+    "owned cleanup and sanitized public failure receipts",
+    "fixed allowlisted smoke subphase only; command stdout/stderr and assertion messages are never exposed",
+    "actual smoke shell tested with 13 synthetic control-flow scenarios in the plan job"
   ],
   "files": [
     {
       "path": ".github/scripts/core-x-container-preflight.mjs",
-      "sha256": "43f0c35683d3080788f913239bf2b4f3388aa580b8c9a6d3b7f749b2e0f12abd",
-      "bytes": 15914
+      "sha256": "ae22d17d996b40a23bb73501926b6c068778a8c471dae51e7a2c270b3dcfbaeb",
+      "bytes": 16850
     },
     {
       "path": ".github/scripts/core-x-container-preflight.test.mjs",
-      "sha256": "a4872cf9e4ea4773a706f3b1a5d633e17cea0d5b6072668f5561cdbb4e942736",
-      "bytes": 11037
+      "sha256": "ecc8d11fb8f8cba809b59211038a04e180b13feffe9c6782c57fd1e5d98c13f7",
+      "bytes": 14621
     },
     {
       "path": ".github/workflows/core-x-container.yml",
-      "sha256": "a75d3244ab46f5656a4108ac343757949958c73b038585f9da92e9a75476fa6c",
-      "bytes": 11922
+      "sha256": "20219d1bec3a92b6c16955bb8c493fc5c9c076fc565c4d8236360aa78fa16e87",
+      "bytes": 11988
+    },
+    {
+      "path": "deploy/core-x/smoke.sh",
+      "sha256": "9195e471997c4f8d7aec3561f41881ea7420cbe8e11be60dc7b276d8e0cf0664",
+      "bytes": 6159
+    },
+    {
+      "path": ".github/scripts/smoke-buildkit.test.sh",
+      "sha256": "27d8c0764e984e6c90c35f04ffc82edce3a5ee28854a6a39272682635b51fbad",
+      "bytes": 10816
     }
   ],
-  "sourceArchivePrivateContentTest": "synthetic PEM headers assembled at runtime; source stays acceptable to unchanged Windows private-content scanner"
+  "sourceArchivePrivateContentTest": "synthetic PEM headers assembled at runtime; latest full source archive must be accepted by unchanged Windows scanner before push"
 }

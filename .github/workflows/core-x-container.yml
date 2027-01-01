@@ -45,7 +45,9 @@ jobs:
           node-version: 24.24.0
           package-manager-cache: false
       - name: Öffentliche Transport- und Freigabegrenzen prüfen
-        run: node --test .github/scripts/core-x-container.test.mjs
+        run: |
+          node --test .github/scripts/core-x-container.test.mjs
+          bash .github/scripts/smoke-buildkit.test.sh
       - id: plan
         env:
           REQUESTED_PHASE: ${{ inputs.phase || 'auto' }}

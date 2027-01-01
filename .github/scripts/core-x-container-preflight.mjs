@@ -18,6 +18,7 @@ const NONCE = /^[a-f0-9]{32}$/u;
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const CONTEXT_FILES = ['CORE-INTEGRITY.json', 'Dockerfile', 'trust-built.js', 'trust-source.ts'];
 const PHASES = ['context', 'daemon', 'source', 'fixture', 'build', 'integrity', 'host-policy', 'smoke', 'unchanged', 'cleanup'];
+export const SMOKE_PHASES = Object.freeze(['daemon', 'host-policy', 'workspace', 'integrity', 'unsigned-rejection', 'mutation-build', 'mutation-rejection', 'compose-config', 'compose-host-policy', 'database', 'bootstrap', 'start', 'probe', 'restart', 'resume', 'cleanup']);
 const ENV_KEYS = new Set(['PATH', 'HOME', 'TMPDIR', 'TMP', 'TEMP', 'LANG', 'LC_ALL', 'TZ', 'LD_LIBRARY_PATH']);
 const PRIVATE_PEM = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/u;
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -115,6 +116,16 @@ export function assertOwnedSyntheticImage(value, tag, nonce) {
   return value.Id;
 }
 
+export function extractSmokePhase(stderr) {
+  if (!Buffer.isBuffer(stderr) && typeof stderr !== 'string') return undefined;
+  const text = Buffer.isBuffer(stderr) ? stderr.toString('utf8') : stderr;
+  let phase;
+  for (const match of text.matchAll(/^BONNI_CORE_SMOKE_PHASE:([a-z-]+)\r?$/gmu)) {
+    if (SMOKE_PHASES.includes(match[1])) phase = match[1];
+  }
+  return phase;
+}
+
 export function publicFailure(phase, error) {
   // Assertion messages, child output and paths can contain synthetic signing material.
   const result = { schema: 'bonni.core-container-preflight/v1', passed: false,
@@ -122,14 +133,19 @@ export function publicFailure(phase, error) {
   if (['PRIVATE_INPUT_REJECTED', 'COMMAND_FAILED', 'LOCAL_DAEMON_REQUIRED', 'CLEANUP_UNCONFIRMED'].includes(error?.code)) result.error = error.code;
   if (['Error', 'AssertionError', 'TypeError', 'SyntaxError'].includes(error?.name)) result.name = error.name;
   if (Number.isSafeInteger(error?.status) && error.status >= 0 && error.status <= 255) result.status = error.status;
+  if (phase === 'smoke' && SMOKE_PHASES.includes(error?.smokePhase)) result.smokePhase = error.smokePhase;
   return result;
 }
 
-function command(binary, args, env, timeout = 120000) {
+export function command(binary, args, env, timeout = 120000, smokeDiagnostics = false) {
   try { return execFileSync(binary, args, { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 8 * 1024 * 1024, timeout }).trim(); }
   catch (cause) {
     const error = new Error('COMMAND_FAILED'); error.code = 'COMMAND_FAILED';
     if (Number.isSafeInteger(cause.status)) error.status = cause.status;
+    if (smokeDiagnostics === true) {
+      const phase = extractSmokePhase(cause.stderr);
+      if (phase) error.smokePhase = phase;
+    }
     throw error;
   }
 }
@@ -202,7 +218,7 @@ export async function preflight() {
     phase = 'smoke';
     for (const image of [references.database, references.proxy]) docker(['pull', '--platform=linux/amd64', image], 10 * 60000);
     command('sudo', ['--preserve-env=DOCKER_HOST', 'env', 'BONNI_ADDON_ISOLATION_ABI=4', 'bash',
-      join(ROOT, 'deploy/core-x/smoke.sh'), syntheticId, references.database, references.proxy, originalId], env, 30 * 60000);
+      join(ROOT, 'deploy/core-x/smoke.sh'), syntheticId, references.database, references.proxy, originalId], env, 30 * 60000, true);
     phase = 'unchanged';
     assert.equal(inspect(references.unsigned).Id, originalId);
     assert.deepEqual(await publicFile(join(originalRoot, PENDING)), pendingBytes);

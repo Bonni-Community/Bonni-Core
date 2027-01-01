@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { SOURCE_TRUST, BUILT_TRUST, validatePreflightContext, assertRuntimePayloadIsolation,
   publicFile, syntheticDockerfile, writeSyntheticContext, validateSyntheticContext,
-  assertOwnedExport, assertOwnedSyntheticImage, publicFailure } from './core-x-container-preflight.mjs';
+  assertOwnedExport, assertOwnedSyntheticImage, publicFailure, SMOKE_PHASES, extractSmokePhase, command } from './core-x-container-preflight.mjs';
 
 const sha = 'a'.repeat(40), hash = 'b'.repeat(64), nonce = 'c'.repeat(32), id = 'sha256:' + hash;
 const unsigned = 'bonni-core-unsigned:0.1.24-' + sha;
@@ -165,4 +165,55 @@ test('workflow preflight runs only during prepare, before runtime export and sig
   for (const prohibited of ['docker push', 'exportVerification()', 'GITHUB_TOKEN', 'GH_TOKEN', 'docker login']) {
     assert.ok(!source.includes(prohibited));
   }
+});
+
+
+test('smoke diagnostics select only complete allowlisted phase lines and discard arbitrary output', () => {
+  const secret='-----BEGIN '+'PRIVATE KEY-----synthetic-diagnostic-material';
+  for(const phase of SMOKE_PHASES){
+    assert.equal(extractSmokePhase(secret+'\nBONNI_CORE_SMOKE_PHASE:'+phase+'\n'+secret),phase);
+    assert.equal(extractSmokePhase(Buffer.from('BONNI_CORE_SMOKE_PHASE:'+phase+'\r\n')),phase);
+  }
+  assert.equal(extractSmokePhase('BONNI_CORE_SMOKE_PHASE:integrity\nBONNI_CORE_SMOKE_PHASE:bootstrap\n'), 'bootstrap');
+  for(const invalid of [secret,'BONNI_CORE_SMOKE_PHASE:'+secret,'prefix BONNI_CORE_SMOKE_PHASE:bootstrap',
+    'BONNI_CORE_SMOKE_PHASE:bootstrap '+secret,'BONNI_CORE_SMOKE_PHASE:unknown','BONNI_CORE_SMOKE_PHASE:bootstrap\0',
+    'BONNI_CORE_SMOKE_PHASE:BOOTSTRAP',{toString:()=>secret},undefined]){
+    assert.equal(extractSmokePhase(invalid),undefined);
+  }
+  assert.equal(extractSmokePhase('BONNI_CORE_SMOKE_PHASE:probe\nBONNI_CORE_SMOKE_PHASE:'+secret),'probe');
+});
+test('public failure permits a fixed smoke subphase only in the smoke phase', () => {
+  const secret='diagnostic-private-value';
+  for(const phase of SMOKE_PHASES){
+    assert.equal(publicFailure('smoke',{smokePhase:phase,stdout:secret,stderr:secret,message:secret}).smokePhase,phase);
+    for(const outer of ['context','source','fixture','build','integrity','host-policy','unchanged','cleanup']){
+      assert.equal(Object.hasOwn(publicFailure(outer,{smokePhase:phase}), 'smokePhase'),false);
+    }
+  }
+  for(const invalid of [secret,'bootstrap '+secret,{},['bootstrap'],undefined]){
+    const result=publicFailure('smoke',{smokePhase:invalid,stdout:secret,stderr:secret,message:secret});
+    assert.equal(Object.hasOwn(result,'smokePhase'),false);assert.equal(JSON.stringify(result).includes(secret),false);
+  }
+});
+test('actual command failure exposes only the opted-in allowlisted smoke phase', () => {
+  const secret='-----BEGIN '+'PRIVATE KEY-----synthetic-child-material';
+  const args=['--eval','process.stderr.write('+JSON.stringify(secret+'\nBONNI_CORE_SMOKE_PHASE:bootstrap\n'+secret)+');process.stdout.write('+JSON.stringify(secret)+');process.exit(7)'];
+  for(const enabled of [false,true]){
+    assert.throws(()=>command(process.execPath,args,{},5000,enabled),error=>{
+      const result=publicFailure('smoke',error);
+      assert.deepEqual(result,{schema:'bonni.core-container-preflight/v1',passed:false,phase:'smoke',error:'COMMAND_FAILED',
+        name:'Error',status:7,...(enabled?{smokePhase:'bootstrap'}:{})});
+      assert.equal(JSON.stringify(result).includes(secret),false);
+      assert.equal(Object.hasOwn(error,'stdout'),false);assert.equal(Object.hasOwn(error,'stderr'),false);
+      assert.equal(Object.hasOwn(error,'cause'),false);assert.equal(error.message,'COMMAND_FAILED');return true;
+    });
+  }
+});
+test('production smoke phase markers match the fixed preflight allowlist', async () => {
+  const source=await readFile(new URL('../../deploy/core-x/smoke.sh',import.meta.url),'utf8');
+  const calls=[...source.matchAll(/^\s*smoke_phase ([a-z-]+)$/gmu)].map(match=>match[1]);
+  assert.deepEqual([...new Set(calls)].sort(),[...SMOKE_PHASES].sort());
+  assert.ok(source.includes('printf \'BONNI_CORE_SMOKE_PHASE:%s\\n\' "$1" >&2'));
+  const preflight=await readFile(new URL('./core-x-container-preflight.mjs',import.meta.url),'utf8');
+  assert.ok(preflight.includes("join(ROOT, 'deploy/core-x/smoke.sh'), syntheticId, references.database, references.proxy, originalId], env, 30 * 60000, true)"));
 });

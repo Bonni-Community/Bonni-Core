@@ -1,0 +1,35 @@
+{
+  "schema": "bonni.smoke-buildkit-portable-review/v1",
+  "ok": true,
+  "passed": 13,
+  "failed": 0,
+  "dockerExecuted": false,
+  "buildkitExecuted": false,
+  "registryOperations": 0,
+  "repositoryMutationsByTest": 0,
+  "source": {
+    "path": "deploy/core-x/smoke.sh",
+    "sha256": "9195e471997c4f8d7aec3561f41881ea7420cbe8e11be60dc7b276d8e0cf0664"
+  },
+  "test": {
+    "path": ".github/scripts/smoke-buildkit.test.sh",
+    "sha256": "27d8c0764e984e6c90c35f04ffc82edce3a5ee28854a6a39272682635b51fbad",
+    "bashSyntax": "passed"
+  },
+  "log": {
+    "path": "verification/docker-seccomp-20270101/smoke-buildkit-portable-tests.log",
+    "sha256": "588abab6b5a13b193c9556d2e109d663b40a1cdcc320b6b9a87cd79388003954"
+  },
+  "noHistoryFallback": {
+    "tested": true,
+    "passed": 13,
+    "baselineKind": "counterfactual-current-build-argument",
+    "dockerExecuted": false,
+    "sourceSha256": "9195e471997c4f8d7aec3561f41881ea7420cbe8e11be60dc7b276d8e0cf0664",
+    "testScriptSha256": "27d8c0764e984e6c90c35f04ffc82edce3a5ee28854a6a39272682635b51fbad",
+    "logPath": "verification/docker-seccomp-20270101/smoke-buildkit-no-history-tests.log",
+    "logSha256": "af4fe8da0c79e0a4ae84d760c8ac5fdacde27e1b7cd465caa8d19a6e443d10b5"
+  },
+  "scope": "Actual current Bash flow and explicit negative control in temporary tree, mocked local Docker/compose/host-policy/probe dependencies; shell argument, identity and cleanup checks only",
+  "baselineKind": "local-git-head"
+}

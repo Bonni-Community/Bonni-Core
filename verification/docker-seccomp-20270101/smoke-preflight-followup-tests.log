@@ -1,0 +1,27 @@
+✔ preflight binds the real prepare commit, linux/amd64, Node 24 and immutable service images (6.036258ms)
+✔ synthetic inventory permits exactly the two public trust entries and preserves all other records (1.98356ms)
+✔ synthetic inventory rejects drift, extra/missing/reordered files, permissions and schema changes (12.504269ms)
+✔ Dockerfile allows only an exact local unsigned prepare tag and three public overlays (0.846772ms)
+✔ context contains only Dockerfile, two public trust files and the public manifest (29.567414ms)
+✔ public file reader rejects private PEM, symlinks, hardlinks, empty and oversized files (5.199115ms)
+✔ context revalidation rejects changed bytes, links, directories and incomplete expected inventory (8.979787ms)
+✔ owned export cleanup accepts only the unique name, exact unsigned image and session label (0.954678ms)
+✔ synthetic image cleanup rejects foreign tag, label, architecture and image identity (1.259442ms)
+✔ public failures never include assertion messages, stdout/stderr, paths or arbitrary error fields (0.646795ms)
+✔ workflow preflight runs only during prepare, before runtime export and signing handoff (2.873776ms)
+✔ smoke diagnostics select only complete allowlisted phase lines and discard arbitrary output (0.705356ms)
+✔ public failure permits a fixed smoke subphase only in the smoke phase (0.378327ms)
+✔ actual command failure exposes only the opted-in allowlisted smoke phase (91.047954ms)
+✔ production smoke phase markers match the fixed preflight allowlist (3.300652ms)
+✔ prepared transport binds exact repository, architecture, root trust, attempt, immutable images and archives (23.145347ms)
+✔ public approval permits no secret, arbitrary file path, unbound attempt or target version (1.555044ms)
+✔ public signature binding rejects another inventory, signer or runtime profile before full image verification (8.291291ms)
+✔ installable publication requires actual offline completion and binds the exact finish run (1.62053ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 339.739027
