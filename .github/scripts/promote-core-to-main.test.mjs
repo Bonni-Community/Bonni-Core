@@ -147,3 +147,18 @@ test('actual CLI honors workflow dry_run=true and refuses a non-main ref without
  const args=['--import',preload,join(dir,'.github/scripts/promote-core-to-main.mjs')],run=spawnSync(process.execPath,args,{env,encoding:'utf8'});assert.equal(run.status,0,run.stderr);const result=JSON.parse(run.stdout);assert.equal(result.status,'ready');assert.equal(result.readOnly,true);assert.match(await readFile(env.GITHUB_OUTPUT,'utf8'),/status=ready/);assert.match(await readFile(env.GITHUB_STEP_SUMMARY,'utf8'),/main:SYSTEM/);assert.ok(!(run.stdout+run.stderr).includes(env.GH_TOKEN));
  const wrongRef=spawnSync(process.execPath,args,{env:{...env,GITHUB_REF:'refs/heads/x'},encoding:'utf8'});assert.equal(wrongRef.status,1);assert.equal(JSON.parse(wrongRef.stderr).code,'MAIN_PUBLICATION_REF_INVALID');
 });
+
+
+test('supported build-metadata releases advance only with later publication and strict source progress',async()=>{
+ const f=fixture();await f.promote();
+ f.setCandidate('0.1.24+f','c'.repeat(40),{runId:'53186292809'});f.state.release.published_at='2027-01-01T19:40:00Z';
+ const first=await f.promote();assert.equal(first.status,'promoted');assert.equal(first.version,'0.1.24+f');
+ f.setCandidate('0.1.24+g','d'.repeat(40),{runId:'53186292810'});f.state.release.published_at='2027-01-01T19:41:00Z';
+ const next=await f.promote();assert.equal(next.status,'promoted');assert.equal(next.version,'0.1.24+g');assert.equal((await f.promote()).status,'unchanged');
+});
+test('build-metadata release with older or equal publication date is rejected before mutation',async()=>{
+ for(const publishedAt of ['2027-01-01T19:39:04Z','2027-01-01T19:39:05Z']){const f=fixture();await f.promote();f.setCandidate('0.1.24+f','c'.repeat(40),{runId:'53186292809'});f.state.release.published_at=publishedAt;const count=f.writes.length;await assert.rejects(f.promote(),e=>e.code==='MAIN_PUBLICATION_BUILD_METADATA_ORDER');assert.equal(f.writes.length,count);}
+});
+test('build-metadata release without strict source progress is rejected before mutation',async()=>{
+ for(const status of ['behind','identical','diverged']){const f=fixture();await f.promote();f.setCandidate('0.1.24+f','c'.repeat(40),{runId:'53186292809'});f.state.release.published_at='2027-01-01T19:40:00Z';f.state.comparisonStatus=status;const count=f.writes.length;await assert.rejects(f.promote(),e=>e.code==='MAIN_PUBLICATION_SOURCE_NOT_FORWARD');assert.equal(f.writes.length,count);}
+});

@@ -214,8 +214,11 @@ export async function promoteCoreToMain({ runId, policy, event, readOnly = false
     check(hash(Buffer.from(sections.block)) === prior.readmeManagedSha256, 'MAIN_PUBLICATION_README_CHANGED');
     const order = compareVersions(claim.version, prior.version);
     check(order >= 0, 'MAIN_PUBLICATION_OLDER_VERSION');
-    if (order === 0) check(claim.version === prior.version && claim.sourceCommit === prior.sourceCommit && sourceTree === prior.sourceTree && proof.sourceInventorySha256 === prior.sourceInventorySha256 && claim.runId === prior.publicationRunId && claim.runAttempt === prior.publicationRunAttempt, 'MAIN_PUBLICATION_SAME_VERSION_CONFLICT');
-    if (order > 0) { const comparison = await api('/compare/' + prior.sourceCommit + '...' + claim.sourceCommit); check(comparison.status === 'ahead' && comparison.merge_base_commit?.sha === prior.sourceCommit, 'MAIN_PUBLICATION_SOURCE_NOT_FORWARD'); }
+    if (order === 0) {
+      if (claim.version === prior.version) check(claim.sourceCommit === prior.sourceCommit && sourceTree === prior.sourceTree && proof.sourceInventorySha256 === prior.sourceInventorySha256 && claim.runId === prior.publicationRunId && claim.runAttempt === prior.publicationRunAttempt, 'MAIN_PUBLICATION_SAME_VERSION_CONFLICT');
+      else check(claim.version.split('+')[0] === prior.version.split('+')[0] && Date.parse(release.published_at) > Date.parse(prior.releasePublishedAt), 'MAIN_PUBLICATION_BUILD_METADATA_ORDER');
+    }
+    if (order > 0 || claim.version !== prior.version) { const comparison = await api('/compare/' + prior.sourceCommit + '...' + claim.sourceCommit); check(comparison.status === 'ahead' && comparison.merge_base_commit?.sha === prior.sourceCommit, 'MAIN_PUBLICATION_SOURCE_NOT_FORWARD'); }
   } else {
     check(system.sha === policy.bootstrapSystemTree, 'MAIN_PUBLICATION_BOOTSTRAP_SYSTEM_CHANGED');
     check(!existingReadme.includes(README_START) && !existingReadme.includes(README_END), 'MAIN_PUBLICATION_UNTRACKED_README_MARKER');

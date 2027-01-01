@@ -14,7 +14,7 @@ In demselben Commit werden `README.md` und `.github/bonni-main-publication.json`
 
 ## Konflikte und Wiederholung
 
-Die Übernahmen sämtlicher Versionen laufen in einer gemeinsamen Warteschlange. Vor der ersten Übernahme muss der bisherige `SYSTEM`-Tree dem ausdrücklich festgelegten Ausgangsstand entsprechen. Danach muss er dem letzten bestätigten Übernahmebeleg entsprechen. Direkte Änderungen an `SYSTEM`, eine zurückliegende Version oder dieselbe Version mit anderer Quelle werden abgefangen.
+Die Übernahmen sämtlicher Versionen laufen in einer gemeinsamen Warteschlange. Vor der ersten Übernahme muss der bisherige `SYSTEM`-Tree dem ausdrücklich festgelegten Ausgangsstand entsprechen. Danach muss er dem letzten bestätigten Übernahmebeleg entsprechen. Direkte Änderungen an `SYSTEM`, eine zurückliegende Version oder dieselbe Version mit anderer Quelle werden abgefangen. Bereits unterstützte Versionszusätze wie `+f` bleiben zulässig: Bei gleicher SemVer-Rangfolge, aber unterschiedlichem vollständigem Versionsnamen, sind ein echter Quellnachfolger und ein späteres Veröffentlichungsdatum erforderlich; eine alphabetische Rangfolge der Zusätze wird nicht angenommen.
 
 Die Änderung von `main` verwendet den unmittelbar vorher gelesenen Commit als genaue Erwartung und erfolgt ohne Force. Eine gleichzeitige Änderung führt zum Abbruch; es erfolgt kein blindes Überschreiben des neuen Standes. Ein identischer bereits übernommener Stand ist ein erfolgreicher wiederholter Aufruf.
 
