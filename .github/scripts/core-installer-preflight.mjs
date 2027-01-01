@@ -37,7 +37,7 @@ export async function verifyExistingOfflineInstaller(options,deps={}){
  assert.equal(docker(['container','ls','-aq','--filter','label=com.docker.compose.project='+env.COMPOSE_PROJECT_NAME]),'');
  assert.equal(docker(['volume','ls','-q','--filter','label=com.docker.compose.project='+env.COMPOSE_PROJECT_NAME]),'');
  const temporary=await mkdtemp(join(tmpdir(),'bonni-offline-installer-proof-')),bundle=join(temporary,'Bonni-Core'),archive=join(temporary,'installer.zip'),extracted=join(temporary,'extracted');
- let cleanupReady=false,result;
+ let cleanupReady=false,result,step='bundle';
  try{
   await mkdir(join(bundle,'images'),{recursive:true});
   const source=deps.sourceRoot??join(ROOT,'deploy/core-x'),preserved={};
@@ -46,11 +46,13 @@ export async function verifyExistingOfflineInstaller(options,deps={}){
   }
   await cp(join(source,'addon-isolation'),join(bundle,'addon-isolation'),{recursive:true,dereference:false,errorOnExist:true,force:false});
   const signedManifest=await readFile(options.signedManifest);assert.ok(!signedManifest.includes(Buffer.from('PRIVATE KEY')));await writeFile(join(bundle,'CORE-INTEGRITY.json'),signedManifest);
+  step='image-export';
   for(const [role,id]of Object.entries(ids)){
    const tar=join(temporary,role+'.tar');docker(['image','save','--output',tar,id],10*60000);
    run('gzip',['-n',tar],10*60000);await cp(tar+'.gz',join(bundle,'images',role+'.tar.gz'));
   }
   await writeFile(join(bundle,'release.env'),['BONNI_CORE_IMAGE='+ids.core,'BONNI_CORE_IMAGE_ID='+ids.core,'BONNI_DATABASE_IMAGE='+images.database,'BONNI_DATABASE_IMAGE_ID='+ids.database,'BONNI_PROXY_IMAGE='+images.proxy,'BONNI_PROXY_IMAGE_ID='+ids.proxy,'SYSTEM_VERSION='+version,'BONNI_CONTAINER_PLATFORM='+target.platform,''].join('\n'));
+  step='archive';
   const checks=[];for(const name of await files(bundle))checks.push(await fileHash(join(bundle,name))+'  '+name);
   await writeFile(join(bundle,'SHA256SUMS'),checks.join('\n')+'\n');
   run('python3',['-c',`import pathlib,zipfile,sys,stat
@@ -63,6 +65,7 @@ with zipfile.ZipFile(p) as z:
  for n in z.namelist():
   f=r.parent/n;assert z.read(n)==f.read_bytes();assert (z.getinfo(n).external_attr>>16)&0o777==stat.S_IMODE(f.stat().st_mode)
 `,bundle,archive],120000);
+  step='unpack';
   await mkdir(extracted);run('python3',['-c',`import pathlib,zipfile,sys,os
 r=pathlib.Path(sys.argv[2]).resolve()
 with zipfile.ZipFile(sys.argv[1]) as z:
@@ -70,19 +73,30 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   p=r/n;assert p.resolve().is_relative_to(r);assert not pathlib.PurePosixPath(n).is_absolute();p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(z.read(n));os.chmod(p,(z.getinfo(n).external_attr>>16)&0o777)
 `,archive,extracted],120000);
   const directory=join(extracted,'Bonni-Core');for(const[name,hash]of Object.entries(preserved))assert.equal(digest(await readFile(join(directory,name))),hash);
+  step='configuration';
   env.BONNI_ADDON_SECCOMP_FILE=join(directory,'addon-isolation',target.seccompFile);
   await mkdir(join(directory,'.secrets'),{mode:0o700});await writeFile(join(directory,'.secrets/admin-password'),'Synthetic-Offline-Installer!'+randomBytes(12).toString('hex'),{mode:0o600});
   await writeFile(join(directory,'.env'),'BONNI_ADDON_ISOLATION_ABI=4\nBONNI_HTTP_BIND=127.0.0.1\nBONNI_HTTP_PORT=0\nBONNI_SYSTEM_NAME=Synthetic-Offline-Installer\n');
   const compose=['compose','--project-name',env.COMPOSE_PROJECT_NAME,'--project-directory',directory,'--env-file',join(directory,'.env'),'--env-file',join(directory,'release.env'),'--env-file',join(directory,'.resolved-images.env'),'-f',join(directory,'compose.yaml'),'-f',join(directory,'addon-isolation/compose-abi4.yaml')];
   cleanupReady=true;
   // The actual same install.sh is executed. No alternative bootstrap is created.
+  step='install';
   run('sudo',['--preserve-env=DOCKER_HOST,COMPOSE_PROJECT_NAME,BONNI_CONTAINER_PLATFORM','bash','-c','cd -- "$1" && exec bash install.sh offline','installer',directory],30*60000);
+  // Match the existing production smoke: installer-owned private result files
+  // are made readable by this disposable verification owner before Compose.
+  step='ownership';
+  run('sudo',['chown',`${process.getuid()}:${process.getgid()}`,join(directory,'.resolved-images.env'),join(directory,'.addon-host-policy.json')]);
+  step='probe';
   const address=docker([...compose,'port','core','8080']);assert.match(address,/^127\.0\.0\.1:[1-9][0-9]*$/u);
   run(process.execPath,[join(source,'smoke-probe.mjs'),'http://'+address,join(directory,'.secrets/admin-password'),join(temporary,'identity.json'),'create'],120000);
+  step='restart';
   docker([...compose,'restart','core'],120000);docker([...compose,'up','-d','--wait','--wait-timeout','180','core','proxy'],240000);
+  step='resume';
   const resumed=docker([...compose,'port','core','8080']);assert.match(resumed,/^127\.0\.0\.1:[1-9][0-9]*$/u);
   run(process.execPath,[join(source,'smoke-probe.mjs'),'http://'+resumed,join(directory,'.secrets/admin-password'),join(temporary,'identity.json'),'resume'],120000);
   result={schema:'bonni.synthetic-offline-installer-proof/v1',passed:true,version,platform:target.platform,existingInstallerBytesPreserved:true,installerFiles:preserved,archiveReadbackVerified:true,offlineInstallerSmokePassed:true,restartPersistencePassed:true,archiveSha256:await fileHash(archive),imageIds:ids,productionKeyUsed:false,productionPublished:false};
+ }catch(error){
+  error.installerStep=step;throw error;
  }finally{
   try{
    if(cleanupReady){

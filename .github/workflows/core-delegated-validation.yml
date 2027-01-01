@@ -8,7 +8,7 @@ permissions:
   contents: read
 concurrency:
   group: bonni-core-device-validation
-  cancel-in-progress: false
+  cancel-in-progress: true
 defaults:
   run:
     shell: bash

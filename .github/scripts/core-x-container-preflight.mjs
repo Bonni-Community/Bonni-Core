@@ -145,6 +145,7 @@ export function publicFailure(phase, error) {
   if (['Error', 'AssertionError', 'TypeError', 'SyntaxError'].includes(error?.name)) result.name = error.name;
   if (Number.isSafeInteger(error?.status) && error.status >= 0 && error.status <= 255) result.status = error.status;
   if (phase === 'smoke' && SMOKE_PHASES.includes(error?.smokePhase)) result.smokePhase = error.smokePhase;
+  if (phase === 'installer' && ['bundle','image-export','archive','unpack','configuration','install','ownership','probe','restart','resume'].includes(error?.installerStep)) result.installerStep = error.installerStep;
   return result;
 }
 
