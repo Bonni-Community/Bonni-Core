@@ -1,0 +1,54 @@
+name: Veröffentlichten Core nach main übernehmen
+run-name: Core-Quellstand nach main / SYSTEM übernehmen
+
+on:
+  workflow_run:
+    workflows: [Bonni Core veröffentlichen]
+    branches: [x]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      publication_run_id:
+        description: Bereits erfolgreicher Core-Veröffentlichungslauf; baut und veröffentlicht nichts erneut
+        required: true
+        type: string
+      dry_run:
+        description: Nur prüfen, main unverändert lassen
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bonni-core-published-main-SYSTEM
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    if: github.repository == 'Bonni-Community/Bonni-Core' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    name: Freigegebenen Quellstand und Kurzbeschreibung übernehmen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Ausschließlich die Verwaltungshelfer vom geprüften main-Stand laden
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - name: Node.js 24 einrichten
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+      - name: Übernahme-, Versions- und Konfliktschutz prüfen
+        run: node --test .github/scripts/promote-core-to-main.test.mjs
+      - name: Veröffentlichungsbeleg prüfen und SYSTEM sowie README gemeinsam übernehmen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAIN_PUBLICATION_RUN_ID: ${{ github.event.workflow_run.id || inputs.publication_run_id }}
+          MAIN_PUBLICATION_DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+        run: node .github/scripts/promote-core-to-main.mjs

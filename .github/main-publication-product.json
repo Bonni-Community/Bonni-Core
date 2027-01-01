@@ -1,0 +1,8 @@
+{
+  "schema": "bonni.main-publication-product/v1",
+  "repository": "Bonni-Community/Bonni-Core",
+  "name": "Bonni Core",
+  "shortDescription": "Verbindet Apps und Add-ons zu einer gemeinsamen Arbeitsumgebung. Benutzer, Berechtigungen und der Bonni-Desktop werden zentral bereitgestellt.",
+  "keywords": ["Anmeldung", "Benutzer", "Rechte", "Desktop"],
+  "bootstrapSystemTree": "d6e070ad061ef44a24d20e0a0275b5581f2973e5"
+}
