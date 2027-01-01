@@ -30,7 +30,7 @@ pending=false
 validator() {
   docker_local run --rm -i --pull never --network none --read-only --cap-drop ALL \
     --security-opt no-new-privileges:true --entrypoint node "$id" \
-    /opt/bonni/core/apps/backend/scripts/deployment/core-x-container/host-policy.mjs "$1"
+    /opt/bonni/core/apps/backend/scripts/deployment/core-x-container/host-policy.mjs "$@"
 }
 absent() {
   local found
@@ -89,10 +89,10 @@ fi
 if [[ -n "$config" ]]; then
   [[ "$image" =~ ^sha256:[a-f0-9]{64}$ || "$image" =~ @sha256:[a-f0-9]{64}$ ]] || exit 1
   { printf '{"imageId":"%s","imageReference":"%s","config":' "$id" "$image"; cat -- "$config"; printf '}'; } \
-    | validator compose >/dev/null
+    | validator compose --seccomp-file "$here/seccomp-amd64.json" >/dev/null
 fi
 printf '{"imageId":"%s","name":"%s","abi":%s}' "$id" "$name" "$abi" \
-  | validator plan > "$scratch/probe.json"
+  | validator plan --seccomp-file "$here/seccomp-amd64.json" > "$scratch/probe.json"
 # Mark pending before create: even a partially failed create must be cleaned.
 pending=true
 docker_local compose --project-name "$name" -f "$scratch/probe.json" create --no-build --pull never addon-probe >&2

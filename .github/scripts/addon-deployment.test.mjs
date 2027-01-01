@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { PROFILE, PROBE_ENTRY, PROBE_LABEL, CHECKS, TMPFS, probePlan, probeResult, hostProof,
-  ownedContainer, validateInspect, validateCompose } from '../../apps/backend/scripts/deployment/core-x-container/host-policy-contract.mjs';
+  ownedContainer, validateInspect, validateCompose, seccompFileOption } from '../../apps/backend/scripts/deployment/core-x-container/host-policy-contract.mjs';
 import { REQUIRED_CORE_READ_DENIALS, REQUIRED_CORE_WRITE_DENIALS } from '../../deploy/core-x/addon-isolation/policy-definition.mjs';
 // Synthetic daemon data proves validator/control flow only, not Docker/kernel acceptance.
 const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -138,7 +138,7 @@ test('generated policy matches pins, protected bytes, ABI overlays and runtime d
   for (const file of ['apparmor-abi3.profile', 'apparmor-abi4.profile', 'seccomp-amd64.json']) assert.deepEqual(await readFile(path.join(policyRoot, file)), await readFile(path.join(protectedRoot, 'addon-isolation-policy', file)), file);
   for (const abi of [3, 4]) {
     const overlay = JSON.parse(await readFile(path.join(policyRoot, `compose-abi${abi}.yaml`), 'utf8'));
-    for (const service of Object.values(overlay.services)) { assert.equal(service.user, '1000:1000'); assert.equal(service.environment.BONNI_ADDON_DOCKER_PROFILE, PROFILE); assert.deepEqual(service.security_opt, [...security(), 'systempaths=unconfined']); }
+    for (const service of Object.values(overlay.services)) { assert.equal(service.user, '1000:1000'); assert.equal(service.environment.BONNI_ADDON_DOCKER_PROFILE, PROFILE); assert.deepEqual(service.security_opt, ['no-new-privileges:true', 'apparmor=' + PROFILE, 'seccomp=./addon-isolation/seccomp-amd64.json', 'systempaths=unconfined']); }
   }
   const parent = await readFile(path.join(root, 'apps/backend/src/platform/module-manager/external-runtime/parent-policy.ts'), 'utf8');
   assert.deepEqual(declaredStrings(parent, 'REQUIRED_CORE_READ_DENIALS'), REQUIRED_CORE_READ_DENIALS);
@@ -171,10 +171,13 @@ if(args[0]==='context'){
   else if(format==='{{json .Config}}')output(config.imageConfig);
   else process.exit(93);
  }else if(args[0]==='run'){
-  const mode=args.at(-1), result=spawnSync(process.execPath,[path.join(dir,'protected/host-policy.mjs'),mode],{input:fs.readFileSync(0),encoding:'utf8'});
+  const cli=args.slice(args.indexOf('/opt/bonni/core/apps/backend/scripts/deployment/core-x-container/host-policy.mjs')+1);
+  const result=spawnSync(process.execPath,[path.join(dir,'protected/host-policy.mjs'),...cli],{input:fs.readFileSync(0),encoding:'utf8'});
   process.stdout.write(result.stdout||'');process.stderr.write(result.stderr||'');process.exit(result.status??94);
  }else if(args[0]==='compose'){
   const plan=JSON.parse(fs.readFileSync(args[args.indexOf('-f')+1],'utf8'));
+  const file=plan.services['addon-probe'].security_opt.find(x=>x.startsWith('seccomp=')).slice(8);
+  if(file!==path.join(dir,'seccomp-amd64.json')||JSON.stringify(JSON.parse(fs.readFileSync(file,'utf8')))!==JSON.stringify(config.seccomp))process.exit(97);
   const state=load();state.exists=scenario!=='create-none';state.name=plan.services['addon-probe'].container_name;
   state.plan=plan;state.inspect=structuredClone(config.inspect);state.inspect.Name='/'+state.name;
   state.inspect.Config.Labels[config.label]=state.name;save(state);
@@ -232,11 +235,20 @@ async function shellProbe(scenario) {
     assert.ok(cli.includes(importLine));
     await writeFile(path.join(directory, 'protected/host-policy.mjs'), cli.replace(importLine, "const CORE_INTEGRITY_RECEIPT = { version: '0.1.24' };"));
     await writeFile(path.join(directory, 'protected/host-policy-contract.mjs'), await readFile(path.join(protectedRoot, 'host-policy-contract.mjs')));
+    if (scenario === 'host-seccomp-tamper') await writeFile(path.join(directory, 'seccomp-amd64.json'), JSON.stringify({ ...seccomp, defaultAction: 'SCMP_ACT_ALLOW' }));
     await writeFile(path.join(directory, 'fixture.json'), JSON.stringify({ endpoint: scenario === 'remote-endpoint' ? 'tcp://unselected.invalid:2375' : 'unix://' + socket, imageId, containerId,
-      imageConfig, label: PROBE_LABEL, inspect: inspected(), receipt: receipt() }));
+      imageConfig, seccomp, label: PROBE_LABEL, inspect: inspected(), receipt: receipt() }));
     await writeFile(path.join(directory, 'state.json'), JSON.stringify({ exists: false, inspections: 0, removed: 0, removeAttempts: 0, started: false }));
     await writeFile(path.join(directory, 'bin/docker'), fakeDockerSource, { mode: 0o700 });
-    const result = spawnSync('bash', ['--noprofile', '--norc', path.join(directory, 'host-policy.sh'), 'check', imageId, '4'], {
+    const extra = [];
+    if (scenario.startsWith('compose-')) {
+      const config = composeConfig();
+      for (const service of Object.values(config.services)) service.security_opt[2] = 'seccomp=' + path.join(directory, 'seccomp-amd64.json');
+      if (scenario === 'compose-wrong-path') config.services.bootstrap.security_opt[2] = 'seccomp=/foreign/seccomp-amd64.json';
+      const configPath = path.join(directory, 'compose.json');
+      await writeFile(configPath, JSON.stringify(config)); extra.push(configPath);
+    }
+    const result = spawnSync('bash', ['--noprofile', '--norc', path.join(directory, 'host-policy.sh'), 'check', imageId, '4', ...extra], {
       encoding: 'utf8', timeout: 20_000,
       env: { ...process.env, PATH: path.join(directory, 'bin') + path.delimiter + process.env.PATH,
         TMPDIR: directory, DOCKER_CONTEXT: 'selected-local', DOCKER_HOST: 'tcp://unselected.invalid:2375',
@@ -245,19 +257,23 @@ async function shellProbe(scenario) {
     if (result.error) throw result.error;
     const calls = (await readFile(path.join(directory, 'calls.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
     const state = JSON.parse(await readFile(path.join(directory, 'state.json'), 'utf8'));
-    return { result, calls, state };
+    return { result, calls, state, seccompFile: path.join(directory, 'seccomp-amd64.json') };
   } finally { await rm(directory, { recursive: true, force: true }); }
 }
 const shellAvailable = process.platform !== 'win32' && spawnSync('bash', ['-c', 'command -v timeout >/dev/null']).status === 0;
 test('complete host-policy shell and protected CLI accept only after exact owned-container removal', { skip: !shellAvailable }, async () => {
-  const { result, calls, state } = await shellProbe('success');
+  const { result, calls, state, seccompFile } = await shellProbe('success');
   assert.equal(result.status, 0, result.stderr); hostProof(JSON.parse(result.stdout), imageId);
   assert.equal(state.removed, 1); assert.equal(state.exists, false); assert.equal(state.started, true);
-  assert.deepEqual(state.plan, probePlan({ imageId, name: state.name, seccomp, abi: 4 }));
+  assert.deepEqual(state.plan, probePlan({ imageId, name: state.name, seccomp, abi: 4, seccompFile }));
   for (const call of calls.filter(call => call.args[2] === 'run')) {
     assert.deepEqual(call.args.slice(2), ['run', '--rm', '-i', '--pull', 'never', '--network', 'none', '--read-only', '--cap-drop', 'ALL',
       '--security-opt', 'no-new-privileges:true', '--entrypoint', 'node', imageId,
-      '/opt/bonni/core/apps/backend/scripts/deployment/core-x-container/host-policy.mjs', call.args.at(-1)]);
+      '/opt/bonni/core/apps/backend/scripts/deployment/core-x-container/host-policy.mjs',
+      ...call.args.slice(call.args.indexOf('/opt/bonni/core/apps/backend/scripts/deployment/core-x-container/host-policy.mjs') + 1)]);
+    const cli = call.args.slice(call.args.indexOf('/opt/bonni/core/apps/backend/scripts/deployment/core-x-container/host-policy.mjs') + 1);
+    if (cli[0] === 'plan') assert.deepEqual(cli, ['plan', '--seccomp-file', seccompFile]);
+    else assert.equal(cli.length, 1);
   }
   const creation = calls.find(call => call.args[2] === 'compose');
   assert.ok(creation.args.includes('--no-build')); assert.equal(creation.args[creation.args.indexOf('--pull') + 1], 'never');
@@ -271,7 +287,7 @@ test('complete host-policy shell and protected CLI accept only after exact owned
 });
 for (const [scenario, removed, started] of [['create-partial', 1, false], ['create-none', 0, false], ['inspect-early-fails', 1, false],
   ['inspect-always-fails', 0, false], ['foreign-label', 0, false], ['foreign-name', 0, false], ['cleanup-foreign', 0, true],
-  ['cleanup-fails', 0, true], ['secret-env', 1, false], ['id-race', 0, true], ['remote-endpoint', 0, false]]) {
+  ['cleanup-fails', 0, true], ['secret-env', 1, false], ['id-race', 0, true], ['remote-endpoint', 0, false], ['host-seccomp-tamper', 0, false]]) {
   test(`host-policy ${scenario} cannot emit a receipt or remove a foreign container`, { skip: !shellAvailable }, async () => {
     const { result, calls, state } = await shellProbe(scenario);
     assert.notEqual(result.status, 0, result.stderr); assert.equal(result.stdout, '');
@@ -281,3 +297,99 @@ for (const [scenario, removed, started] of [['create-partial', 1, false], ['crea
     if (scenario === 'inspect-always-fails' || scenario.startsWith('foreign') || scenario === 'cleanup-foreign' || scenario === 'id-race' || scenario === 'remote-endpoint') assert.equal(state.removeAttempts, 0);
   });
 }
+
+
+const absolutePolicy = '/reviewed/Bonni Core/addon-isolation/seccomp-amd64.json';
+test('optional seccomp file transport preserves old inline callers and pins the explicit normalized absolute path', () => {
+  assert.equal(seccompFileOption(absolutePolicy), 'seccomp=' + absolutePolicy);
+  for (const abi of [3, 4]) {
+    const old = probePlan({ imageId, name, seccomp, abi });
+    const file = probePlan({ imageId, name, seccomp, abi, seccompFile: absolutePolicy });
+    const expected = copy(old); expected.services['addon-probe'].security_opt[2] = 'seccomp=' + absolutePolicy;
+    assert.deepEqual(file, expected);
+  }
+  for (const invalid of ['', null, 2, {}, '../seccomp-amd64.json', './seccomp-amd64.json', 'seccomp-amd64.json',
+    '//reviewed/seccomp-amd64.json', '/reviewed/../seccomp-amd64.json', '/reviewed//seccomp-amd64.json',
+    '/reviewed/./seccomp-amd64.json', '/reviewed/seccomp-amd64.json/', '/reviewed/other.json',
+    'C:\\reviewed\\seccomp-amd64.json', '/reviewed\\seccomp-amd64.json', '/reviewed\0/seccomp-amd64.json'.replace('\\0', '\0'),
+    '/reviewed\n/seccomp-amd64.json'.replace('\\n', '\n'), '/reviewed\r/seccomp-amd64.json'.replace('\\r', '\r'),
+    '/' + 'a'.repeat(4096) + '/seccomp-amd64.json']) {
+    assert.throws(() => seccompFileOption(invalid), undefined, JSON.stringify(invalid));
+    assert.throws(() => probePlan({ imageId, name, seccomp, abi: 4, seccompFile: invalid }));
+  }
+});
+test('compose file transport checks exactly the same core/bootstrap/app-install envelopes and actual inspect content', () => {
+  const file = composeConfig();
+  for (const service of Object.values(file.services)) service.security_opt[2] = 'seccomp=' + absolutePolicy;
+  assert.equal(validateCompose(file, imageId, seccomp, imageId, absolutePolicy), true);
+  assert.throws(() => validateCompose(file, imageId, seccomp));
+  assert.throws(() => validateCompose(composeConfig(), imageId, seccomp, imageId, absolutePolicy));
+  for (const key of ['core', 'bootstrap', 'app-install']) {
+    for (const bad of ['seccomp=unconfined', 'seccomp=/elsewhere/seccomp-amd64.json', 'seccomp=' + JSON.stringify(seccomp)]) {
+      assert.throws(() => validateCompose(mutate(copy(file), 'services.' + key + '.security_opt',
+        ['no-new-privileges:true', 'apparmor=' + PROFILE, bad, 'systempaths=unconfined']), imageId, seccomp, imageId, absolutePolicy));
+    }
+    assert.throws(() => validateCompose(mutate(copy(file), 'services.' + key + '.privileged', true), imageId, seccomp, imageId, absolutePolicy));
+  }
+  assert.equal(validateInspect(inspected(), imageId, name, seccomp, imageConfig), containerId);
+  assert.throws(() => validateInspect(mutate(inspected(), 'HostConfig.SecurityOpt',
+    ['no-new-privileges:true', 'apparmor=' + PROFILE, 'seccomp=' + absolutePolicy]), imageId, name, seccomp, imageConfig));
+});
+async function isolatedCli(callback) {
+  const { mkdir } = await import('node:fs/promises');
+  const directory = await mkdtemp(path.join(tmpdir(), 'bonni-policy-argv-'));
+  try {
+    await mkdir(path.join(directory, 'addon-isolation-policy'));
+    await writeFile(path.join(directory, 'addon-isolation-policy/seccomp-amd64.json'), JSON.stringify(seccomp));
+    await writeFile(path.join(directory, 'host-policy-contract.mjs'), await readFile(path.join(protectedRoot, 'host-policy-contract.mjs')));
+    const source = await readFile(path.join(protectedRoot, 'host-policy.mjs'), 'utf8');
+    const original = "import { CORE_INTEGRITY_RECEIPT } from '../../../dist/system/integrity/core-integrity-bootstrap.js';";
+    assert.ok(source.includes(original));
+    await writeFile(path.join(directory, 'host-policy.mjs'), source.replace(original, "const CORE_INTEGRITY_RECEIPT = { version: '0.1.24' };"));
+    const run = (args, value) => spawnSync(process.execPath, [path.join(directory, 'host-policy.mjs'), ...args], { input: JSON.stringify(value), encoding: 'utf8' });
+    await callback(run);
+  } finally { await rm(directory, { recursive: true, force: true }); }
+}
+test('protected CLI accepts the explicit file only for plan/compose and preserves omitted-option calls', async () => {
+  await isolatedCli(async run => {
+    const plan = { imageId, name, abi: 4 };
+    const original = run(['plan'], plan); assert.equal(original.status, 0, original.stderr);
+    assert.deepEqual(JSON.parse(original.stdout), probePlan({ ...plan, seccomp }));
+    const explicit = run(['plan', '--seccomp-file', absolutePolicy], plan); assert.equal(explicit.status, 0, explicit.stderr);
+    assert.deepEqual(JSON.parse(explicit.stdout), probePlan({ ...plan, seccomp, seccompFile: absolutePolicy }));
+    const config = composeConfig(); for (const service of Object.values(config.services)) service.security_opt[2] = 'seccomp=' + absolutePolicy;
+    const composed = run(['compose', '--seccomp-file', absolutePolicy], { imageId, config });
+    assert.equal(composed.status, 0, composed.stderr); assert.deepEqual(JSON.parse(composed.stdout), { valid: true });
+    for (const args of [['plan', '--seccomp-file'], ['plan', '--other', absolutePolicy], ['plan', '--seccomp-file', absolutePolicy, 'extra'],
+      ['compose', '--seccomp-file', 'relative/seccomp-amd64.json'], ['profile', '--seccomp-file', absolutePolicy],
+      ['seccomp-check', '--seccomp-file', absolutePolicy], ['inspect', '--seccomp-file', absolutePolicy], ['host-proof', '--seccomp-file', absolutePolicy]]) {
+      const rejected = run(args, plan); assert.notEqual(rejected.status, 0); assert.equal(rejected.stdout, '');
+      assert.equal(rejected.stderr.trim(), 'BONNI_ADDON_HOST_POLICY_REJECTED');
+    }
+  });
+});
+test('smoke uses one project-local policy directory for compose and signed-envelope validation', async () => {
+  const source = await readFile(path.join(root, 'deploy/core-x/smoke.sh'), 'utf8');
+  assert.ok(source.includes('cp -R "$source_directory/addon-isolation" "$workspace/addon-isolation"'));
+  assert.ok(source.includes('-f "$workspace/addon-isolation/compose-abi$abi.yaml"'));
+  assert.ok(source.includes('bash "$workspace/addon-isolation/host-policy.sh" check "$signed_image" "$abi" "$workspace/compose.json"'));
+});
+
+
+test('complete shell passes the exact host seccomp file to the protected compose and probe validators', { skip: !shellAvailable }, async () => {
+  const { result, calls, state, seccompFile } = await shellProbe('compose-valid');
+  assert.equal(result.status, 0, result.stderr); hostProof(JSON.parse(result.stdout), imageId);
+  assert.equal(state.started, true); assert.equal(state.exists, false); assert.equal(state.removed, 1);
+  for (const mode of ['compose', 'plan']) {
+    const call = calls.find(call => call.args.includes(mode) && call.args.includes('--seccomp-file'));
+    assert.ok(call, mode);
+    assert.deepEqual(call.args.slice(-3), [mode, '--seccomp-file', seccompFile]);
+  }
+});
+test('complete shell rejects a compose service with another seccomp file before creating a probe', { skip: !shellAvailable }, async () => {
+  const { result, calls, state } = await shellProbe('compose-wrong-path');
+  assert.notEqual(result.status, 0); assert.equal(result.stdout, '');
+  assert.equal(state.started, false); assert.equal(state.removeAttempts, 0); assert.equal(state.exists, false);
+  assert.equal(calls.some(call => call.args[2] === 'compose'), false);
+  assert.equal(calls.some(call => call.args.at(-1) === 'host-proof'), false);
+});

@@ -121,6 +121,15 @@ jobs:
           set -e
           test "$code" -ne 0
           grep -F 'INTEGRITY_MANIFEST_MISSING' ci-core/unsigned-check.log
+      - name: ABI4-AppArmor für den getrennten synthetischen Docker-Prüflauf vorbereiten
+        run: bash .github/scripts/setup-addon-isolation-host.sh
+      - name: Vollständigen Container vor der lokalen Freigabe mit getrennter Testidentität prüfen
+        env:
+          DATABASE_IMAGE: ${{ steps.bases.outputs.database_image }}
+          PROXY_IMAGE: ${{ steps.bases.outputs.proxy_image }}
+        run: |
+          node --test .github/scripts/core-x-container-preflight.test.mjs
+          node .github/scripts/core-x-container-preflight.mjs
       - name: Exakte Runtime und ursprüngliches Image unverändert exportieren
         run: |
           mkdir -p ci-core/runtime ci-core/signing ci-core/image

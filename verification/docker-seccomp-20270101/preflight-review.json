@@ -1,0 +1,44 @@
+{
+  "schema": "bonni.core-container-preflight-review/v1",
+  "date": "2027-01-01",
+  "version": "0.1.24",
+  "scope": "prepare-only isolated Docker preflight; production image and approval checks unchanged",
+  "targetedTests": {
+    "passed": 15,
+    "failed": 0,
+    "skipped": 0,
+    "newPreflightTests": 11,
+    "existingTransportTests": 4
+  },
+  "nodeSyntaxPassed": true,
+  "gitDiffCheckPassed": true,
+  "actualDockerExecutedLocally": false,
+  "actualDockerExecution": "pending GitHub Linux/amd64 runner",
+  "checks": [
+    "exact unsigned prepare tag and image ID; local Unix daemon only",
+    "existing disposable addon-probe helper creates separate test identity",
+    "synthetic payload differs in exactly two public trust entries",
+    "Docker context whitelist: Dockerfile, trust-source.ts, trust-built.js, CORE-INTEGRITY.json",
+    "private PEM and link inputs rejected",
+    "real image integrity, host-policy and full persistent smoke run before signing handoff",
+    "source pending inventory and trust bytes checked unchanged",
+    "owned cleanup and sanitized public failure receipts"
+  ],
+  "files": [
+    {
+      "path": ".github/scripts/core-x-container-preflight.mjs",
+      "sha256": "43f0c35683d3080788f913239bf2b4f3388aa580b8c9a6d3b7f749b2e0f12abd",
+      "bytes": 15914
+    },
+    {
+      "path": ".github/scripts/core-x-container-preflight.test.mjs",
+      "sha256": "7e8937c9613e06ce290279c075d217c605ce44d22166129085e3494b98473b06",
+      "bytes": 11022
+    },
+    {
+      "path": ".github/workflows/core-x-container.yml",
+      "sha256": "a75d3244ab46f5656a4108ac343757949958c73b038585f9da92e9a75476fa6c",
+      "bytes": 11922
+    }
+  ]
+}

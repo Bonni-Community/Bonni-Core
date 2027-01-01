@@ -13,7 +13,7 @@ env -u DOCKER_CONTEXT DOCKER_HOST="$BONNI_DOCKER_ENDPOINT" bash "$source_directo
 workspace=$(mktemp -d)
 project="bonni-smoke-$RANDOM-$$"
 mutated_image="bonni-smoke-mutated:$RANDOM-$$"
-compose=(docker compose --project-name "$project" --project-directory "$workspace" --env-file "$workspace/.env" -f "$workspace/compose.yaml" -f "$source_directory/addon-isolation/compose-abi$abi.yaml")
+compose=(docker compose --project-name "$project" --project-directory "$workspace" --env-file "$workspace/.env" -f "$workspace/compose.yaml" -f "$workspace/addon-isolation/compose-abi$abi.yaml")
 cleanup() {
   "${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
   docker image rm "$mutated_image" >/dev/null 2>&1 || true
@@ -21,6 +21,7 @@ cleanup() {
 }
 trap cleanup EXIT
 cp "$source_directory/compose.yaml" "$source_directory/nginx.conf" "$workspace/"
+cp -R "$source_directory/addon-isolation" "$workspace/addon-isolation"
 mkdir -m 0700 "$workspace/.secrets"
 for name in database-password master-key; do
   od -An -N32 -tx1 /dev/urandom | tr -d ' \n' > "$workspace/.secrets/$name"
@@ -46,7 +47,7 @@ docker build --network=none --pull=false --build-arg "IMAGE=$signed_image" -t "$
 expect_integrity_rejection "$mutated_image" INTEGRITY_MISMATCH
 
 "${compose[@]}" config --format json > "$workspace/compose.json"
-env -u DOCKER_CONTEXT DOCKER_HOST="$BONNI_DOCKER_ENDPOINT" bash "$source_directory/addon-isolation/host-policy.sh" check "$signed_image" "$abi" "$workspace/compose.json" >/dev/null
+env -u DOCKER_CONTEXT DOCKER_HOST="$BONNI_DOCKER_ENDPOINT" bash "$workspace/addon-isolation/host-policy.sh" check "$signed_image" "$abi" "$workspace/compose.json" >/dev/null
 "${compose[@]}" up -d --wait database
 "${compose[@]}" run --rm bootstrap
 "${compose[@]}" up -d --wait --wait-timeout 180 core proxy

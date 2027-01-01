@@ -2,11 +2,16 @@
 import { CORE_INTEGRITY_RECEIPT } from '../../../dist/system/integrity/core-integrity-bootstrap.js';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { probePlan, probeResult, hostProof, ownedContainer, validateInspect, validateCompose, PROFILE } from './host-policy-contract.mjs';
+import { probePlan, probeResult, hostProof, ownedContainer, validateInspect, validateCompose, seccompFileOption, PROFILE } from './host-policy-contract.mjs';
 try {
   assert.equal(CORE_INTEGRITY_RECEIPT.version, '0.1.24');
-  assert.equal(process.argv.length, 3);
   const mode = process.argv[2];
+  let seccompFile;
+  if (process.argv.length !== 3) {
+    assert.ok(mode === 'plan' || mode === 'compose');
+    assert.equal(process.argv.length, 5); assert.equal(process.argv[3], '--seccomp-file');
+    seccompFile = process.argv[4]; seccompFileOption(seccompFile);
+  }
   assert.ok(['profile', 'profile-check', 'seccomp-check', 'compose', 'plan', 'inspect', 'owned', 'probe-result', 'host-proof', 'profile-3', 'profile-4'].includes(mode));
   let input = Buffer.alloc(0);
   for await (const bytes of process.stdin) {
@@ -26,8 +31,8 @@ try {
     if (mode === 'profile-check') { assert.equal(value.content, expected); result = { valid: true }; }
     else result = { profile: PROFILE, content: expected };
   } else if (mode === 'seccomp-check') { assert.deepEqual(value, seccomp); result = { valid: true }; }
-  else if (mode === 'plan') result = probePlan({ ...value, seccomp });
-  else if (mode === 'compose') { validateCompose(value.config, value.imageId, seccomp, value.imageReference); result = { valid: true }; }
+  else if (mode === 'plan') result = probePlan({ ...value, seccomp, seccompFile });
+  else if (mode === 'compose') { validateCompose(value.config, value.imageId, seccomp, value.imageReference, seccompFile); result = { valid: true }; }
   else if (mode === 'inspect') result = { id: validateInspect(value.inspect, value.imageId, value.name, seccomp, value.imageConfig) };
   else if (mode === 'owned') result = { id: ownedContainer(value.inspect, value.imageId, value.name, value.id) };
   else if (mode === 'probe-result') result = probeResult(value);

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { posix } from 'node:path';
 export const PROFILE = 'bonni-core-addons-v1';
 export const PROBE_ENTRY = '/opt/bonni/core/apps/backend/scripts/deployment/core-x-container/entrypoint.mjs';
 export const PROBE_LABEL = 'bonni.addon-isolation-probe';
@@ -26,7 +27,19 @@ export function hostProof(value, imageId) {
   if (imageId) assert.equal(value.imageId, imageId);
   probeResult(value.runtimeProbe); return value;
 }
-export function probePlan({ imageId, name, seccomp, abi }) {
+// Only the transport representation changes. Host policy bytes and Docker's
+// effective inline profile are still validated independently before execution.
+export function seccompFileOption(value) {
+  assert.equal(typeof value, 'string');
+  assert.ok(value.length > 0 && value.length <= 4096);
+  assert.ok(!/[\\\0\r\n]/u.test(value));
+  assert.ok(posix.isAbsolute(value)); assert.equal(posix.normalize(value), value);
+  assert.equal(posix.basename(value), 'seccomp-amd64.json'); assert.ok(!value.endsWith('/'));
+  return 'seccomp=' + value;
+}
+const seccompOption = (seccomp, file) => file === undefined
+  ? 'seccomp=' + JSON.stringify(seccomp) : seccompFileOption(file);
+export function probePlan({ imageId, name, seccomp, abi, seccompFile }) {
   assert.match(imageId, IMAGE_ID); assert.match(name, NAME); assert.ok(abi === 3 || abi === 4);
   assert.equal(typeof seccomp, 'object');
   return { name: 'bonni-addon-probe', services: { 'addon-probe': {
@@ -34,14 +47,14 @@ export function probePlan({ imageId, name, seccomp, abi }) {
     entrypoint: ['node', PROBE_ENTRY], command: ['addon-probe'], init: true, restart: 'no',
     environment: { BONNI_ADDON_DOCKER_PROFILE: PROFILE },
     read_only: true, cap_drop: ['ALL'], security_opt: ['no-new-privileges:true', `apparmor=${PROFILE}`,
-      'seccomp=' + JSON.stringify(seccomp), 'systempaths=unconfined'],
+      seccompOption(seccomp, seccompFile), 'systempaths=unconfined'],
     network_mode: 'none', ipc: 'private', cgroup: 'private',
     tmpfs: Object.entries(TMPFS).map(([path, options]) => path + ':' + options),
     labels: { [PROBE_LABEL]: name }, healthcheck: { disable: true },
     logging: { driver: 'json-file', options: { 'max-size': '1m', 'max-file': '1' } },
   } } };
 }
-export function validateCompose(value, imageId, seccomp, imageReference = imageId) {
+export function validateCompose(value, imageId, seccomp, imageReference = imageId, seccompFile) {
   for (const key of ['core', 'bootstrap', 'app-install']) {
     const service = value.services[key]; assert.ok(service);
     assert.deepEqual(service.command, [{ core: 'start', bootstrap: 'bootstrap', 'app-install': 'install-app' }[key]]);
@@ -72,7 +85,7 @@ export function validateCompose(value, imageId, seccomp, imageReference = imageI
     assert.ok(noEntries(service.runtime)); assert.ok(noEntries(service.userns_mode));
     assert.equal(service.user ?? '1000:1000', '1000:1000');
     assert.deepEqual(service.security_opt, ['no-new-privileges:true', `apparmor=${PROFILE}`,
-      'seccomp=' + JSON.stringify(seccomp), 'systempaths=unconfined']);
+      seccompOption(seccomp, seccompFile), 'systempaths=unconfined']);
     const values = service.tmpfs;
     assert.ok(Array.isArray(values));
     assert.deepEqual([...values].sort(), Object.entries(TMPFS).map(([p, o]) => p + ':' + o).sort());

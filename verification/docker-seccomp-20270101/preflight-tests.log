@@ -1,0 +1,23 @@
+✔ preflight binds the real prepare commit, linux/amd64, Node 24 and immutable service images (7.125277ms)
+✔ synthetic inventory permits exactly the two public trust entries and preserves all other records (2.291482ms)
+✔ synthetic inventory rejects drift, extra/missing/reordered files, permissions and schema changes (11.842394ms)
+✔ Dockerfile allows only an exact local unsigned prepare tag and three public overlays (0.907254ms)
+✔ context contains only Dockerfile, two public trust files and the public manifest (28.065783ms)
+✔ public file reader rejects private PEM, symlinks, hardlinks, empty and oversized files (10.369883ms)
+✔ context revalidation rejects changed bytes, links, directories and incomplete expected inventory (11.141882ms)
+✔ owned export cleanup accepts only the unique name, exact unsigned image and session label (1.293425ms)
+✔ synthetic image cleanup rejects foreign tag, label, architecture and image identity (0.912619ms)
+✔ public failures never include assertion messages, stdout/stderr, paths or arbitrary error fields (0.454843ms)
+✔ workflow preflight runs only during prepare, before runtime export and signing handoff (2.505326ms)
+✔ prepared transport binds exact repository, architecture, root trust, attempt, immutable images and archives (10.929842ms)
+✔ public approval permits no secret, arbitrary file path, unbound attempt or target version (2.185663ms)
+✔ public signature binding rejects another inventory, signer or runtime profile before full image verification (1.428553ms)
+✔ installable publication requires actual offline completion and binds the exact finish run (1.687921ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 392.160455

@@ -1,0 +1,114 @@
+{
+  "schema": "bonni.core.docker-seccomp-transport-review/v1",
+  "reviewDate": "2027-01-01",
+  "baseCommit": "a4d55d4f6fd7195bf964e1622d933fb7a5b4ff15",
+  "product": "Bonni Core",
+  "version": "0.1.24",
+  "nodeVersion": "v24.24.0",
+  "scope": "Compose seccomp file transport; existing policy contents, integrity checks and isolation envelopes preserved. No application architecture changes.",
+  "tests": {
+    "command": "node --test .github/scripts/addon-deployment.test.mjs",
+    "passed": 28,
+    "failed": 0,
+    "skipped": 0,
+    "log": "transport-tests.log",
+    "logSha256": "5339b255e344881e1ac1b584713f8799bedba9f25ac0b58e4f89b31e4e8d95be",
+    "coverage": [
+      "existing no-option inline contract compatibility",
+      "explicit plan/compose normalized absolute filepath",
+      "invalid path and CLI option rejection",
+      "unchanged protected policy content",
+      "generated ABI3/4 overlays",
+      "actual Docker inspect JSON comparison preserved",
+      "full host shell plus protected CLI with synthetic Docker and kernel fixtures",
+      "host policy tampering rejected before create",
+      "all three Compose service envelopes",
+      "exact host filepath accepted / substituted path rejected before probe",
+      "original foreign ownership, create failure and cleanup failure rejection"
+    ]
+  },
+  "checks": {
+    "shellSyntax": [
+      "deploy/core-x/addon-isolation/host-policy.sh",
+      "deploy/core-x/smoke.sh",
+      "deploy/core-x/install.sh",
+      "deploy/core-x/install-app.sh"
+    ],
+    "nodeSyntax": [
+      "apps/backend/scripts/deployment/core-x-container/host-policy-contract.mjs",
+      "apps/backend/scripts/deployment/core-x-container/host-policy.mjs",
+      ".github/scripts/addon-deployment.test.mjs",
+      "deploy/core-x/addon-isolation/generate.mjs"
+    ],
+    "generatorCheck": "passed",
+    "gitDiffCheck": "passed"
+  },
+  "files": {
+    ".github/scripts/addon-deployment.test.mjs": {
+      "sha256": "2f2a83d9a17b46293fd04ce50daf8e4f9ee2fc70481a9975e0e38f34562fb16f",
+      "sizeBytes": 34791
+    },
+    "apps/backend/scripts/deployment/core-x-container/host-policy-contract.mjs": {
+      "sha256": "cce1217ffce6de7cf2793b017d62f3e26d49a55a80381570944a1e0e55c0d69f",
+      "sizeBytes": 9371
+    },
+    "apps/backend/scripts/deployment/core-x-container/host-policy.mjs": {
+      "sha256": "bdafaf4e95fa769b601ccaa7244cf4d2b92e3340c5163000f783ff9baa8143fe",
+      "sizeBytes": 2809
+    },
+    "deploy/core-x/addon-isolation/compose-abi3.yaml": {
+      "sha256": "a5c19c80a8766c7eff7a139bacac833048fa63742cd60e9be47775bc63cda706",
+      "sizeBytes": 1046
+    },
+    "deploy/core-x/addon-isolation/compose-abi4.yaml": {
+      "sha256": "a5c19c80a8766c7eff7a139bacac833048fa63742cd60e9be47775bc63cda706",
+      "sizeBytes": 1046
+    },
+    "deploy/core-x/addon-isolation/generate.mjs": {
+      "sha256": "126e3582bdccb09eb904c912671138eb7ac5fd61cb98d8dde02246fbaea82615",
+      "sizeBytes": 6470
+    },
+    "deploy/core-x/addon-isolation/host-policy.sh": {
+      "sha256": "e45340ba287a48618aa2900d48ea93990f84329536b753e3deea9d3bf854100a",
+      "sizeBytes": 6545
+    },
+    "deploy/core-x/smoke.sh": {
+      "sha256": "34c45f012137edffc15f1ed7f4e721c4633b2320ed573edb967666adc1e99338",
+      "sizeBytes": 3636
+    },
+    "docs/RELEASE-0.1.24.md": {
+      "sha256": "31ffa5044068dda3427b290f5e169bafc30a3dbf73bc357d1f51d26099ebeaa7",
+      "sizeBytes": 5399
+    }
+  },
+  "unchangedPolicies": {
+    "deploy/core-x/addon-isolation/apparmor-abi3.profile": {
+      "sha256": "bd81e2196c7664ba38ba4cd17f20de07e2b1c1d901e82aad1af716a16d71ecd3",
+      "unchangedFromBase": true
+    },
+    "deploy/core-x/addon-isolation/apparmor-abi4.profile": {
+      "sha256": "cd3ff6c8673ce4dd6e645d566d2ca1f8973efc75eeecabfef5034f9f4cdaf196",
+      "unchangedFromBase": true
+    },
+    "deploy/core-x/addon-isolation/seccomp-amd64.json": {
+      "sha256": "78250581f71624656ff0ec3444f4308e153230bdb65e3af502cd1f64b7dd4d2f",
+      "unchangedFromBase": true
+    },
+    "apps/backend/scripts/deployment/core-x-container/addon-isolation-policy/apparmor-abi3.profile": {
+      "sha256": "bd81e2196c7664ba38ba4cd17f20de07e2b1c1d901e82aad1af716a16d71ecd3",
+      "unchangedFromBase": true
+    },
+    "apps/backend/scripts/deployment/core-x-container/addon-isolation-policy/apparmor-abi4.profile": {
+      "sha256": "cd3ff6c8673ce4dd6e645d566d2ca1f8973efc75eeecabfef5034f9f4cdaf196",
+      "unchangedFromBase": true
+    },
+    "apps/backend/scripts/deployment/core-x-container/addon-isolation-policy/seccomp-amd64.json": {
+      "sha256": "78250581f71624656ff0ec3444f4308e153230bdb65e3af502cd1f64b7dd4d2f",
+      "unchangedFromBase": true
+    }
+  },
+  "limitations": [
+    "No Docker executable/daemon is available in this executor. These tests are portable contract/control-flow tests, not a real Docker or kernel acceptance.",
+    "No production signing key was accessed. The old approval must not be used for the changed protected runtime; fresh prepare and matching Windows signature are required."
+  ]
+}
