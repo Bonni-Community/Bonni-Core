@@ -1,0 +1,89 @@
+name: Bonni Core – isolierte Prüfung der Gerätefreigabe
+run-name: Bonni Core 0.1.24 / synthetische Gerätekette / ${{ github.sha }}
+
+on:
+  push:
+    branches: [verification/core-publication-20270101]
+
+# This exact verification branch cannot publish, access environment secrets,
+# upload a production signature, or modify any source/release/package.
+permissions:
+  contents: read
+
+concurrency:
+  group: bonni-core-device-validation
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  SCARF_ANALYTICS: "false"
+  DO_NOT_TRACK: "1"
+  CHECKPOINT_DISABLE: "1"
+  PRISMA_HIDE_UPDATE_MESSAGE: "1"
+
+jobs:
+  verify:
+    name: Echte isolierte Docker-Abnahme mit synthetischer Master-/Geräte-/Baukette
+    if: github.repository == 'Bonni-Community/Bonni-Core' && github.ref == 'refs/heads/verification/core-publication-20270101'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Version und unveränderte Herkunftsreferenz prüfen
+        run: node .github/scripts/core-x-source.mjs precheck
+      - name: Abhängigkeiten ausschließlich aus dem Lockfile installieren
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Aktuelle gesamte Core-Runtime bauen
+        run: npm run build
+      - name: Bisherige Root-Signatur und neue getrennte Berechtigungsverträge prüfen
+        run: |
+          node --import tsx --test tests/core-integrity.test.ts tests/core-integrity-cli.test.ts tests/core-runtime-delegation.test.ts
+          node --import tsx --test .github/scripts/core-delegated-publish.test.mjs .github/scripts/core-delegated-preflight.test.mjs .github/scripts/core-x-container-preflight.test.mjs
+      - name: Offizielle öffentliche Basisimages auf Digests festlegen
+        id: bases
+        run: node .github/scripts/core-delegated-preflight.mjs resolve-images
+      - name: Original-Runtime ohne jede Produktionssignatur bauen
+        env:
+          NODE_IMAGE: ${{ steps.bases.outputs.node_image }}
+        run: |
+          set -euo pipefail
+          DOCKER_BUILDKIT=1 docker build --platform linux/amd64 --progress plain \
+            --build-arg NODE_IMAGE="$NODE_IMAGE" --file deploy/core-x/Dockerfile \
+            --tag "bonni-core-unsigned:0.1.24-$GITHUB_SHA" .
+      - name: ABI4-AppArmor und native Hostisolation vorbereiten
+        run: bash .github/scripts/setup-addon-isolation-host.sh
+      - name: Bisherigen direkten Root-Signaturweg tatsächlich im Docker prüfen
+        env:
+          DATABASE_IMAGE: ${{ steps.bases.outputs.database_image }}
+          PROXY_IMAGE: ${{ steps.bases.outputs.proxy_image }}
+        run: |
+          set -euo pipefail
+          node .github/scripts/core-x-container-preflight.mjs --verification | tee ci-core/direct-root-preflight.json
+      - name: Master-zu-Gerät-zu-Baukette tatsächlich im Docker prüfen
+        env:
+          DATABASE_IMAGE: ${{ steps.bases.outputs.database_image }}
+          PROXY_IMAGE: ${{ steps.bases.outputs.proxy_image }}
+        run: |
+          set -euo pipefail
+          node .github/scripts/core-x-container-preflight.mjs --delegated --verification | tee ci-core/delegated-preflight.json
+      - name: Ausschließlich öffentliche synthetische Prüfnachweise sichern
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: bonni-core-device-validation-${{ github.sha }}-r${{ github.run_attempt }}
+          path: |
+            ci-core/direct-root-preflight.json
+            ci-core/delegated-preflight.json
+          if-no-files-found: warn
+          retention-days: 14

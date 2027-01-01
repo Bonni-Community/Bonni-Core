@@ -23,6 +23,7 @@ import {
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CORE_INTEGRITY_TRUSTED_KEYS } from './core-integrity-trust.js';
+import { canonicalAuthorization, parseRuntimeAuthorization, verifyBuildAuthorization, verifyRuntimeAuthorization, type CoreRuntimeAuthorization, type CoreBuildAuthorization } from './core-build-authorization.js';
 
 export const CORE_INTEGRITY_FILE = 'CORE-INTEGRITY.json';
 export const CORE_INTEGRITY_PENDING_FILE = 'CORE-INTEGRITY.pending.json';
@@ -125,10 +126,23 @@ export interface CoreIntegrityPayload {
   files: CoreIntegrityEntry[];
 }
 
+export interface CoreIntegrityDelegation {
+  schema: 'bonni.core-runtime-delegation/v1';
+  authorization: CoreRuntimeAuthorization;
+  repository: 'Bonni-Community/Bonni-Core';
+  workflow: '.github/workflows/core-delegated-publish.yml';
+  sourceCommit: string;
+  sourceInventorySha256: string;
+  runId: string;
+  runAttempt: string;
+  requestId: string;
+}
+
 export interface SignedCoreIntegrity {
   payload: CoreIntegrityPayload;
   keyId: string;
   signature: string;
+  delegation?: CoreIntegrityDelegation;
 }
 
 export type CoreIntegritySignedManifest = SignedCoreIntegrity;
@@ -315,6 +329,55 @@ export function coreIntegritySignatureBytes(payload: CoreIntegrityPayload): Buff
   const bytes = Buffer.from(`${SIGNATURE_DOMAIN}${JSON.stringify(canonicalPayload(payload))}`, 'utf8');
   if (bytes.length > MAX_MANIFEST_BYTES) fail('LIMIT', 'Canonical payload exceeds the manifest limit.');
   return bytes;
+}
+
+function canonicalDelegation(value: unknown): CoreIntegrityDelegation {
+  if (!isRecord(value)) fail('AUTHORIZATION', 'A durable runtime delegation is required.');
+  exactKeys(value, ['schema', 'authorization', 'repository', 'workflow', 'sourceCommit', 'sourceInventorySha256', 'runId', 'runAttempt', 'requestId']);
+  if (value.schema !== 'bonni.core-runtime-delegation/v1' || value.repository !== 'Bonni-Community/Bonni-Core'
+    || value.workflow !== '.github/workflows/core-delegated-publish.yml'
+    || typeof value.sourceCommit !== 'string' || !/^[a-f0-9]{40}$/u.test(value.sourceCommit)
+    || typeof value.sourceInventorySha256 !== 'string' || !/^[a-f0-9]{64}$/u.test(value.sourceInventorySha256)
+    || typeof value.runId !== 'string' || !/^[1-9][0-9]{0,19}$/u.test(value.runId)
+    || typeof value.runAttempt !== 'string' || !/^[1-9][0-9]{0,9}$/u.test(value.runAttempt)
+    || typeof value.requestId !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/u.test(value.requestId)) fail('AUTHORIZATION', 'Invalid durable runtime delegation scope.');
+  let authorization: CoreRuntimeAuthorization;
+  try { authorization = parseRuntimeAuthorization(value.authorization); } catch { return fail('AUTHORIZATION', 'Invalid durable runtime certificate.'); }
+  return { schema: 'bonni.core-runtime-delegation/v1', authorization, repository: value.repository, workflow: value.workflow,
+    sourceCommit: value.sourceCommit, sourceInventorySha256: value.sourceInventorySha256, runId: value.runId, runAttempt: value.runAttempt, requestId: value.requestId };
+}
+
+export function coreDelegatedIntegritySignatureBytes(payload: CoreIntegrityPayload, delegation: CoreIntegrityDelegation): Buffer {
+  const bytes = Buffer.from('bonni.core-integrity-delegated/v1\n' + canonicalAuthorization({ payload: canonicalPayload(payload), delegation: canonicalDelegation(delegation) }));
+  if (bytes.length > MAX_MANIFEST_BYTES) fail('LIMIT', 'Canonical delegated payload exceeds the manifest limit.');
+  return bytes;
+}
+
+/** A bounded live CI grant and a separate durable source-scoped artifact authority are both required. */
+export function signDelegatedCoreIntegrity(payload: CoreIntegrityPayload, keyId: string, privateKey: KeyLike,
+  delegation: CoreIntegrityDelegation, liveBuildAuthorization: unknown,
+  options: { trustedKeys?: CoreIntegrityVerifyOptions['trustedKeys']; now?: Date } = {}): SignedCoreIntegrity {
+  validateKeyId(keyId);
+  const canonical = canonicalPayload(payload), durable = canonicalDelegation(delegation);
+  const target = { trustedKeys: options.trustedKeys ?? CORE_INTEGRITY_TRUSTED_KEYS, version: canonical.version,
+    keyId, sourceSha256: durable.sourceInventorySha256, now: options.now };
+  let key: KeyObject;
+  try {
+    key = privateKey instanceof KeyObject ? privateKey : createPrivateKey(privateKey);
+    if (key.type !== 'private' || key.asymmetricKeyType !== 'ed25519') fail('KEY', 'Core integrity requires an Ed25519 private key.');
+    const liveKey = verifyBuildAuthorization(liveBuildAuthorization, target);
+    const runtimeKey = verifyRuntimeAuthorization(durable.authorization, { ...target, mode: 'live' });
+    if (!liveKey.equals(runtimeKey) || !liveKey.equals(createPublicKey(key))) fail('KEY', 'Delegation and runtime signing keys differ.');
+    const liveAuthorization = liveBuildAuthorization as CoreBuildAuthorization;
+    if (liveAuthorization.buildCertificate.issuerKeyId !== durable.authorization.runtimeCertificate.issuerKeyId
+      || canonicalAuthorization(liveAuthorization.coreCertificates) !== canonicalAuthorization(durable.authorization.coreCertificates)) {
+      fail('AUTHORIZATION', 'Live and durable permissions were not issued by the same certified device.');
+    }
+  } catch (error) {
+    if (error instanceof CoreIntegrityError) throw error;
+    return fail('AUTHORIZATION', 'The live CI delegation is invalid, expired or targets another source.');
+  }
+  return { payload: canonical, keyId, signature: sign(null, coreDelegatedIntegritySignatureBytes(canonical, durable), key).toString('base64'), delegation: durable };
 }
 
 function sameStat(before: Stats, after: Stats): boolean {
@@ -562,17 +625,26 @@ export function verifyCoreIntegritySync(root: string, options: CoreIntegrityVeri
     }
     const manifest = parseStrictJson(raw, 'Core integrity manifest');
     if (!isRecord(manifest)) fail('MANIFEST_INVALID', 'Signed manifest must be an object.');
-    exactKeys(manifest, ['payload', 'keyId', 'signature']);
+    exactKeys(manifest, ['payload', 'keyId', 'signature'], ['delegation']);
     const payload = canonicalPayload(manifest.payload);
     validateKeyId(manifest.keyId);
     const trustedKeys = options.trustedKeys ?? CORE_INTEGRITY_TRUSTED_KEYS;
-    const trustedKey = trustedKeys[manifest.keyId];
-    if (!Object.hasOwn(trustedKeys, manifest.keyId) || trustedKey === undefined) fail('KEY', 'The manifest signer is not an allowed publisher.');
-    const key = publicVerificationKey(trustedKey);
+    const delegation = Object.hasOwn(manifest, 'delegation') ? canonicalDelegation(manifest.delegation) : undefined;
+    let key: KeyObject;
+    if (delegation) {
+      try {
+        key = verifyRuntimeAuthorization(delegation.authorization, { trustedKeys, version: payload.version,
+          keyId: manifest.keyId, sourceSha256: delegation.sourceInventorySha256, mode: 'durable' });
+      } catch { return fail('AUTHORIZATION', 'The durable runtime delegation is not authorized by the installed publisher trust.'); }
+    } else {
+      const trustedKey = trustedKeys[manifest.keyId];
+      if (!Object.hasOwn(trustedKeys, manifest.keyId) || trustedKey === undefined) fail('KEY', 'The manifest signer is not an allowed publisher.');
+      key = publicVerificationKey(trustedKey);
+    }
     if (typeof manifest.signature !== 'string' || manifest.signature.length !== 88) fail('SIGNATURE', 'Invalid manifest signature.');
     const signature = Buffer.from(manifest.signature, 'base64');
     if (signature.length !== 64 || signature.toString('base64') !== manifest.signature
-      || !verify(null, coreIntegritySignatureBytes(payload), key, signature)) {
+      || !verify(null, delegation ? coreDelegatedIntegritySignatureBytes(payload, delegation) : coreIntegritySignatureBytes(payload), key, signature)) {
       fail('SIGNATURE', 'Core integrity signature verification failed.');
     }
     if (payload.platform !== process.platform || payload.arch !== process.arch

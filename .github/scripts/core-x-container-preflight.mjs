@@ -6,6 +6,7 @@ import { lstat, readFile, readdir, writeFile, mkdir, mkdtemp, rm, realpath } fro
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createDelegatedPreflightFixture, VERIFICATION_REF } from './core-delegated-preflight.mjs';
 
 export const SOURCE_TRUST = 'apps/backend/src/system/integrity/core-integrity-trust.ts';
 export const BUILT_TRUST = 'apps/backend/dist/system/integrity/core-integrity-trust.js';
@@ -24,10 +25,11 @@ const PRIVATE_PEM = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/u;
 const digest = value => createHash('sha256').update(value).digest('hex');
 const reject = code => { const error = new Error(code); error.code = code; throw error; };
 
-export function validatePreflightContext(env, platform = process.platform, arch = process.arch, nodeMajor = Number(process.versions.node.split('.')[0])) {
+export function validatePreflightContext(env, platform = process.platform, arch = process.arch, nodeMajor = Number(process.versions.node.split('.')[0]), approvedRef = 'refs/heads/x') {
   assert.equal(platform, 'linux'); assert.equal(arch, 'x64'); assert.equal(nodeMajor, 24);
   assert.equal(env.GITHUB_ACTIONS, 'true'); assert.equal(env.GITHUB_REPOSITORY, 'Bonni-Community/Bonni-Core');
-  assert.equal(env.GITHUB_REF, 'refs/heads/x'); assert.match(env.GITHUB_SHA ?? '', /^[a-f0-9]{40}$/u);
+  assert.ok(['refs/heads/x', VERIFICATION_REF].includes(approvedRef));
+  assert.equal(env.GITHUB_REF, approvedRef); assert.match(env.GITHUB_SHA ?? '', /^[a-f0-9]{40}$/u);
   assert.match(env.GITHUB_RUN_ID ?? '', /^[1-9][0-9]*$/u); assert.match(env.GITHUB_RUN_ATTEMPT ?? '', /^[1-9][0-9]*$/u);
   for (const [field, repository] of [['DATABASE_IMAGE', 'postgres'], ['PROXY_IMAGE', 'nginx']]) {
     assert.match(env[field] ?? '', new RegExp('^(?:docker\\.io/library/)?' + repository + '@sha256:[a-f0-9]{64}$', 'u'));
@@ -163,13 +165,13 @@ async function localDocker(env) {
   return endpoint;
 }
 
-export async function preflight() {
+export async function preflight(options = {}) {
   let phase = 'context', failure, temporary, fixture, originalId, exportName, nonce, syntheticTag, docker, env;
   let exportPending = false, imagePending = false;
   let success;
   try {
-    const references = validatePreflightContext(process.env);
-    assert.equal(process.argv.length, 2);
+    const references = validatePreflightContext(process.env, process.platform, process.arch, Number(process.versions.node.split('.')[0]), options.verification === true ? VERIFICATION_REF : 'refs/heads/x');
+    assert.ok(options.delegated === undefined || typeof options.delegated === 'boolean');
     env = Object.fromEntries(Object.entries(process.env).filter(([key]) => ENV_KEYS.has(key)));
     phase = 'daemon'; env.DOCKER_HOST = await localDocker(env);
     docker = (args, timeout) => command('docker', ['--host', env.DOCKER_HOST, ...args], env, timeout);
@@ -195,12 +197,21 @@ export async function preflight() {
     const engine = await import(pathToFileURL(join(originalRoot, ENGINE)).href);
     assert.deepEqual(engine.buildCoreIntegrityPayload(originalRoot), pending);
     phase = 'fixture';
-    const helper = await import(pathToFileURL(join(originalRoot, 'tools/integrity-test-runtime.ts')).href);
-    fixture = await helper.createIntegrityTestRuntime('addon-probe');
+    if (options.delegated === true) {
+      const { inspectCheckoutSource } = await import('./core-delegated-publish.mjs');
+      const source = await inspectCheckoutSource(process.env.GITHUB_SHA, ROOT);
+      fixture = await createDelegatedPreflightFixture(originalRoot, join(temporary, 'delegated-runtime'), {
+        sourceSha256: source.sha256, sourceCommit: process.env.GITHUB_SHA,
+        runId: process.env.GITHUB_RUN_ID, runAttempt: process.env.GITHUB_RUN_ATTEMPT });
+    } else {
+      const helper = await import(pathToFileURL(join(originalRoot, 'tools/integrity-test-runtime.ts')).href);
+      fixture = await helper.createIntegrityTestRuntime('addon-probe');
+      await fixture.startupSmoke();
+    }
     assert.equal(fixture.originalRoot, await realpath(originalRoot));
-    await fixture.startupSmoke();
     const signed = JSON.parse((await publicFile(join(fixture.root, MANIFEST))).toString('utf8'));
-    assert.match(signed.keyId ?? '', /^synthetic-suite-[a-f0-9]{24}$/u);
+    assert.match(signed.keyId ?? '', options.delegated === true ? /^bonni-build-[a-f0-9]{48}$/u : /^synthetic-suite-[a-f0-9]{24}$/u);
+    if (options.delegated === true) assert.equal(signed.delegation.authorization.schema, 'bonni.core-runtime-authorization/v1');
     const protectedFiles = assertRuntimePayloadIsolation(pending, signed.payload);
     const context = join(temporary, 'context'), expected = await writeSyntheticContext(fixture.root, context, references.unsigned);
     phase = 'build'; assert.equal(inspect(references.unsigned).Id, originalId);
@@ -226,8 +237,9 @@ export async function preflight() {
     assert.deepEqual(await publicFile(join(originalRoot, BUILT_TRUST)), originalBuilt);
     assert.deepEqual(engine.buildCoreIntegrityPayload(originalRoot), pending);
     success = { schema: 'bonni.core-container-preflight/v1', passed: true, protectedFiles,
-      originalUnsignedImageUnchanged: true, syntheticPublicTrustEntries: 2, productionKeyUsed: false,
-      productionPublished: false, dockerIsolationPassed: true, containerSmokePassed: true };
+      originalUnsignedImageUnchanged: true, syntheticPublicTrustEntries: options.delegated === true ? 1 : 2, productionKeyUsed: false,
+      productionPublished: false, dockerIsolationPassed: true, containerSmokePassed: true,
+      ...(options.delegated === true ? { authorizationProfile: 'synthetic-Master-device-build-durable/v1', productionSigned: false } : {}) };
   } catch (error) { failure = publicFailure(phase, error); }
   finally {
     let cleanup = true;
@@ -262,6 +274,9 @@ export async function preflight() {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try { if (!await preflight()) process.exitCode = 1; }
+  try {
+    const flags = process.argv.slice(2); assert.equal(new Set(flags).size, flags.length); assert.ok(flags.every(flag => ['--delegated', '--verification'].includes(flag)));
+    if (!await preflight({ delegated: flags.includes('--delegated'), verification: flags.includes('--verification') })) process.exitCode = 1;
+  }
   catch (error) { console.error(JSON.stringify(publicFailure('context', error))); process.exitCode = 1; }
 }

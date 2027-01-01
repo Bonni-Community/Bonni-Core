@@ -1,9 +1,7 @@
-name: Bonni Core x - installierbarer Container
+name: Bonni Core – bisheriger manueller Signaturabschluss
 run-name: Bonni Core v0.1.24 - finale Runtime / ${{ github.sha }}
 
 on:
-  push:
-    branches: [x]
   workflow_dispatch:
     inputs:
       phase:
