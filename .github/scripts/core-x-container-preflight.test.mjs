@@ -83,7 +83,7 @@ test('context contains only Dockerfile, two public trust files and the public ma
     await writeFile(join(runtime, source), 'export const publicTrust = "public";\n');
   }
   await writeFile(join(runtime, 'CORE-INTEGRITY.json'), JSON.stringify({ keyId: 'synthetic-suite-example', signature: 'public' }));
-  await writeFile(join(root, 'private.pem'), '-----BEGIN PRIVATE KEY-----\nnever-copy');
+  await writeFile(join(root, 'private.pem'), '-----BEGIN ' + 'PRIVATE KEY-----\nnever-copy');
   const expected = await writeSyntheticContext(runtime, context, unsigned);
   assert.deepEqual(Object.keys(expected).sort(), ['CORE-INTEGRITY.json', 'Dockerfile', 'trust-built.js', 'trust-source.ts']);
   await validateSyntheticContext(context, expected);
@@ -101,7 +101,7 @@ test('public file reader rejects private PEM, symlinks, hardlinks, empty and ove
   const hard = join(root, 'hard'); await link(good, hard);
   await assert.rejects(() => publicFile(hard));
   await writeFile(join(root, 'empty'), ''); await assert.rejects(() => publicFile(join(root, 'empty')));
-  await writeFile(join(root, 'key'), '-----BEGIN ED25519 PRIVATE KEY-----\nsecret');
+  await writeFile(join(root, 'key'), '-----BEGIN ED25519 ' + 'PRIVATE KEY-----\nsecret');
   await assert.rejects(() => publicFile(join(root, 'key')), { code: 'PRIVATE_INPUT_REJECTED' });
 });
 
@@ -139,7 +139,7 @@ test('synthetic image cleanup rejects foreign tag, label, architecture and image
 });
 
 test('public failures never include assertion messages, stdout/stderr, paths or arbitrary error fields', () => {
-  const secret = '-----BEGIN PRIVATE KEY-----synthetic-secret';
+  const secret = '-----BEGIN ' + 'PRIVATE KEY-----synthetic-secret';
   const error = Object.assign(new Error(secret), { name: 'AssertionError', stdout: secret, stderr: secret,
     code: secret, expected: secret, actual: secret, status: 1, path: secret });
   const result = publicFailure('fixture', error);

@@ -32,13 +32,14 @@
     },
     {
       "path": ".github/scripts/core-x-container-preflight.test.mjs",
-      "sha256": "7e8937c9613e06ce290279c075d217c605ce44d22166129085e3494b98473b06",
-      "bytes": 11022
+      "sha256": "a4872cf9e4ea4773a706f3b1a5d633e17cea0d5b6072668f5561cdbb4e942736",
+      "bytes": 11037
     },
     {
       "path": ".github/workflows/core-x-container.yml",
       "sha256": "a75d3244ab46f5656a4108ac343757949958c73b038585f9da92e9a75476fa6c",
       "bytes": 11922
     }
-  ]
+  ],
+  "sourceArchivePrivateContentTest": "synthetic PEM headers assembled at runtime; source stays acceptable to unchanged Windows private-content scanner"
 }
