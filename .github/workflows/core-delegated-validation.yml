@@ -1,0 +1,118 @@
+name: Bonni Core – isolierte Prüfung der Gerätefreigabe
+run-name: Bonni Core / native Ziele, Version und vorhandener Installer / ${{ github.sha }}
+on:
+  push:
+    branches: [verification/core-publication-20270101]
+# Disposable synthetic images and local verification commits; no publication.
+permissions:
+  contents: read
+concurrency:
+  group: bonni-core-device-validation
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+env:
+  SCARF_ANALYTICS: "false"
+  DO_NOT_TRACK: "1"
+  CHECKPOINT_DISABLE: "1"
+  PRISMA_HIDE_UPDATE_MESSAGE: "1"
+jobs:
+  verify:
+    name: ${{ matrix.profile }} / ${{ matrix.platform }}
+    if: github.repository == 'Bonni-Community/Bonni-Core' && github.ref == 'refs/heads/verification/core-publication-20270101'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: direct-default
+            platform: linux/amd64
+            runner: ubuntu-24.04
+          - profile: delegated-target
+            platform: linux/amd64
+            runner: ubuntu-24.04
+          - profile: delegated-arm64
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    env:
+      BONNI_CONTAINER_PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Unveränderte Quelle und Herkunftsreferenz prüfen
+        run: node .github/scripts/core-x-source.mjs precheck
+      - name: Abhängigkeiten ausschließlich aus dem Lockfile installieren
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Bestehende Runtime und Verträge prüfen
+        run: |
+          set -euo pipefail
+          npm run build
+          node --import tsx --test tests/core-integrity.test.ts tests/core-integrity-cli.test.ts tests/core-runtime-delegation.test.ts
+          node --import tsx --test .github/scripts/core-delegated-publish.test.mjs .github/scripts/core-publication-plan.test.mjs .github/scripts/core-delegated-preflight.test.mjs .github/scripts/core-x-container-preflight.test.mjs .github/scripts/core-container-platform.test.mjs .github/scripts/addon-deployment.test.mjs .github/scripts/core-installer-preflight.test.mjs
+      - name: Öffentliche Version und Text mit demselben Client-Stempler vorbereiten
+        id: source
+        run: node .github/scripts/core-validation-source.mjs prepare '${{ matrix.profile }}'
+      - name: Tatsächlich gestempelten Build 0.1.25 und unveränderte Schnittstellen prüfen
+        if: matrix.profile == 'delegated-target'
+        run: |
+          set -euo pipefail
+          node .github/scripts/core-x-source.mjs precheck
+          npm run build
+          node --import tsx --test tests/stable-core-interface-profiles.test.ts tests/current-build-interface-profile.test.ts
+      - name: Zwei geplante Zielbelege für 0.1.25 ausdrücklich synthetisch prüfen
+        if: matrix.profile == 'delegated-target'
+        run: node .github/scripts/core-validation-source.mjs aggregate
+      - name: Offizielle Basisimages für das native Ziel auf Digests festlegen
+        id: bases
+        run: node .github/scripts/core-delegated-preflight.mjs resolve-images
+      - name: Runtime mit tatsächlicher Zielversion bauen
+        env:
+          NODE_IMAGE: ${{ steps.bases.outputs.node_image }}
+        run: |
+          set -euo pipefail
+          DOCKER_BUILDKIT=1 docker build --platform "$BONNI_CONTAINER_PLATFORM" --progress plain \
+            --build-arg NODE_IMAGE="$NODE_IMAGE" --build-arg BONNI_CORE_VERSION='${{ steps.source.outputs.version }}' --file deploy/core-x/Dockerfile \
+            --tag 'bonni-core-unsigned:${{ steps.source.outputs.image_version }}-${{ steps.source.outputs.source_commit }}' .
+      - name: Unveränderte ABI4-Isolation auf dem nativen Host vorbereiten
+        run: bash .github/scripts/setup-addon-isolation-host.sh
+      - name: Bisherigen direkten Root-Signaturweg tatsächlich im Docker prüfen
+        if: matrix.profile == 'direct-default'
+        env:
+          DATABASE_IMAGE: ${{ steps.bases.outputs.database_image }}
+          PROXY_IMAGE: ${{ steps.bases.outputs.proxy_image }}
+          BONNI_VERIFICATION_BASE_COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          export GITHUB_SHA='${{ steps.source.outputs.source_commit }}'
+          node .github/scripts/core-x-container-preflight.mjs --verification | tee ci-core/direct-root-preflight.json
+      - name: Gerätefreigabe, 17 Isolationsprüfungen und vorhandenen Offline-Installer prüfen
+        if: matrix.profile != 'direct-default'
+        env:
+          DATABASE_IMAGE: ${{ steps.bases.outputs.database_image }}
+          PROXY_IMAGE: ${{ steps.bases.outputs.proxy_image }}
+          BONNI_VERIFICATION_BASE_COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          export GITHUB_SHA='${{ steps.source.outputs.source_commit }}'
+          node .github/scripts/core-x-container-preflight.mjs --delegated --verification | tee ci-core/delegated-preflight.json
+      - name: Ausschließlich öffentliche synthetische Prüfnachweise sichern
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: bonni-core-native-validation-${{ matrix.profile }}-${{ github.sha }}-r${{ github.run_attempt }}
+          path: |
+            ci-core/verification-source.json
+            ci-core/planned-aggregate-simulation.json
+            ci-core/direct-root-preflight.json
+            ci-core/delegated-preflight.json
+          if-no-files-found: warn
+          retention-days: 14

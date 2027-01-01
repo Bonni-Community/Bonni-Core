@@ -1,8 +1,8 @@
-# Bonni Core v0.1.24 installieren
+# Bonni Core installieren
 
-Dieses Paket ist für Docker Engine mit Docker Compose v2 auf Linux gedacht. Es verwendet den Core mit NestJS/Fastify, Node.js 24 und der Version 0.1.24. Programme und Daten bleiben getrennt. Es stellt keinen Umzug einer vorhandenen Express-Installation oder einer älteren Vereinsdatenbank dar.
+Dieses Paket ist für Docker Engine mit Docker Compose v2 auf Linux gedacht. Es verwendet den Core mit NestJS/Fastify, Node.js 24 und der im geprüften Release angegebenen Version. Programme und Daten bleiben getrennt. Es stellt keinen Umzug einer vorhandenen Express-Installation oder einer älteren Vereinsdatenbank dar.
 
-Eine endgültige Auslieferung muss `release.env`, `SHA256SUMS`, das signierte Core-Image und die hier beschriebenen Installationsdateien enthalten. Der reine Quellcode oder das Zwischenimage `unsigned` reicht nicht aus. Der Core startet ausschließlich mit einer gültigen Referenzsignatur des bereits vorhandenen Schlüssels `bonni-release-set-01`. Die Einrichtung erstellt keinen neuen Signierschlüssel.
+Eine endgültige Auslieferung muss `release.env`, `SHA256SUMS`, das signierte Core-Image und die hier beschriebenen Installationsdateien enthalten. Der reine Quellcode oder das Zwischenimage `unsigned` reicht nicht aus. Der Core startet ausschließlich mit einer gültigen Bestandsreferenz aus der vorhandenen Vertrauensbasis `bonni-release-set-01`: entweder mit der bisherigen direkten Root-Signatur oder mit der getrennten dauerhaften Berechtigungskette Master → zertifiziertes Gerät → quell- und versionsgebundener Bauschlüssel. Die Einrichtung erstellt keinen neuen Produktionssignierschlüssel.
 
 Vor der Installation ist die ausdrückliche AppArmor-/Seccomp-Einrichtung nach [Add-on-Isolation](addon-isolation/README-DE.md) erforderlich. Der Installer verlangt danach eine erfolgreiche echte Hostprobe mit allen17Checks.
 
@@ -79,11 +79,11 @@ Vor Änderungen Datenbank, alle drei Volumes und `.secrets` sichern. Die neuen g
 bash install.sh update
 ```
 
-Ein Update einer anderen Produktlinie, eine automatische Rückkehr zu älteren Datenbankschemas und ein Downgrade werden hiermit nicht zugesichert. Die bereits veröffentlichten Dateien von0.1.23 bleiben unverändert. Dieser0.1.24-Kandidat benötigt seinen eigenen frischen Bau und seine reguläre Freigabe.
+Ein Update einer anderen Produktlinie, eine automatische Rückkehr zu älteren Datenbankschemas und ein Downgrade werden hiermit nicht zugesichert. Bereits veröffentlichte Pakete bleiben unverändert. Der gewählte Quellstand benötigt seinen eigenen frischen Bau und seine reguläre Freigabe.
 
 ## Bau und Abnahme
 
-`Dockerfile` baut sämtliche fünf aktiven Workspaces mit dem gemeinsamen Lockfile und Node 24. Nach vollständigem Bau und Lizenzinventar erzeugt erst die endgültige Runtime `CORE-INTEGRITY.pending.json`. Diese konkrete Runtime wird zum Signieren exportiert. `Dockerfile.signed` übernimmt anschließend dasselbe Zwischenimage und ausschließlich die extern erstellte öffentliche `CORE-INTEGRITY.json`. Es installiert keine Pakete nach und baut nichts neu. Sein Bau verweigert eine nicht passende oder ungültige Signatur.
+`Dockerfile` baut sämtliche fünf aktiven Workspaces mit dem gemeinsamen Lockfile und Node 24. Nach vollständigem Bau und Lizenzinventar erzeugt erst die endgültige Runtime `CORE-INTEGRITY.pending.json`. Im normalen Veröffentlichungsweg wird diese konkrete Runtime innerhalb desselben GitHub-Laufs mit einer vorher lokal durch das zertifizierte Gerät autorisierten kurzlebigen CI-Bauberechtigung signiert. Master- und Geräteschlüssel bleiben lokal. Die getrennte dauerhafte Laufzeitberechtigung und ihre zeitlichen Grenzen stehen in [Veröffentlichung durch zertifizierte Geräte](../../docs/release/CORE-DEVICE-PUBLICATION-20270101.md). Der bisherige lokale Signaturabschluss bleibt manuell verfügbar. `Dockerfile.signed` übernimmt anschließend dasselbe Zwischenimage und ausschließlich die öffentliche `CORE-INTEGRITY.json`. Es installiert keine Pakete nach und baut nichts neu. Sein Bau verweigert eine nicht passende oder ungültige Signatur.
 
 Die maßgeblichen Basisimage-Digests und Image-IDs stehen im tatsächlichen CI-Bauergebnis. Der Container-Abnahmelauf `smoke.sh` prüft mit einer wegwerfbaren PostgreSQL-Instanz den signierten Start, Datenbank-Bootstrap, echte Anmeldung, API-Version, bereitgestelltes Frontend, gespeicherte Identität nach Neustart sowie die erwartete Sperre unsignierter oder veränderter Laufzeiten. Ein Quellbuild allein ersetzt diese Abnahme nicht. Eine tatsächliche Kontor-Installation und Laufzeitprüfung ist eine zusätzliche Modulabnahme.
 

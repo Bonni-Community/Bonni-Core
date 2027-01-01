@@ -4,13 +4,15 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
 import { relative, join, resolve } from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {readCorePublicationVersion,readCorePublicationPlan,PUBLICATION_VERSION} from './core-publication-plan.mjs';
 
-const VERSION = '0.1.24';
+const VERSION = await readCorePublicationVersion(fileURLToPath(new URL('../../',import.meta.url)));
 const TAG = 'v' + VERSION;
 const REPOSITORY = 'Bonni-Community/Bonni-Core';
 const MARKER = '<!-- bonni-core-x-verified-source-draft/v1 -->';
 const ARCHIVE = `Bonni-Core-v${VERSION}-Quellcode.zip`;
-const RECEIPT = 'Bonni-Core-v0.1.24-CI-Pruefung.json';
+const RECEIPT = `Bonni-Core-v${VERSION}-CI-Pruefung.json`;
 const OUTPUT = resolve('ci-output/release');
 const CHECKS = ['source-metadata-and-reference', 'locked-dependencies', 'full-workspace-build',
   'workspace-and-test-types', 'unit-frontend-and-mirror', 'http-and-disposable-postgresql',
@@ -56,7 +58,7 @@ export function validateReceipt(receipt, sha, runId, runAttempt) {
   assert.match(receipt.archiveSha256, /^[a-f0-9]{64}$/u);
 }
 
-async function precheck() {
+export async function precheck() {
   const root = await json('package.json');
   const lock = await json('package-lock.json');
   assert.equal(root.version, VERSION);
@@ -80,10 +82,22 @@ async function precheck() {
     }
   }
   const contract = await readFile('packages/contracts/src/index.ts', 'utf8');
-  assert.match(contract, /CORE_X_VERSION\s*=\s*'0\.1\.24'/u);
+  const declaration=/CORE_X_VERSION\s*=\s*(['"])([^'"]+)\1/u.exec(contract);
+  assert.ok(declaration);assert.equal(declaration[2],VERSION);
+  assert.match(contract,/CORE_X_REVIEWED_PROFILE_BASE\s*=\s*'0\.1\.24'/u);
+  assert.equal((await json('packages/sdk/openapi.json')).info.version,VERSION);
   const provenance = await json('RELEASE-PROVENANCE.json');
   assert.equal(provenance.targetVersion, VERSION);
   assert.equal(provenance.sourceVersion, '0.1.22-x-DEV57');
+  const publication=await readCorePublicationPlan(process.cwd());
+  const stamp=provenance.releaseVersionStamp;
+  if(publication.sourceVersion!==VERSION||stamp!==undefined){
+    assert.ok(stamp&&typeof stamp==='object'&&!Array.isArray(stamp));
+    assert.deepEqual(Object.keys(stamp).sort(),['schema','sourceVersion','targetVersion']);
+    assert.equal(stamp.schema,'bonni.core-release-version-stamp/v1');assert.equal(stamp.targetVersion,VERSION);
+    assert.ok(PUBLICATION_VERSION.test(stamp.sourceVersion)&&stamp.sourceVersion.length<=100);
+    if(publication.sourceVersion!==VERSION)assert.equal(stamp.sourceVersion,publication.sourceVersion);
+  }
   assert.equal(provenance.productionSigningPerformed, false);
   assert.equal(provenance.historicalMainSyncAdvanced, false);
   const recovery = await json('docs/release/CORE-RECOVERY-PROVENANCE-20261230.json');

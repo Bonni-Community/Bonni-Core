@@ -23,7 +23,10 @@ fi
 docker_local() { env -u DOCKER_CONTEXT -u DOCKER_HOST docker --host "$endpoint" "$@"; }
 id=$(docker_local image inspect --format '{{.Id}}' "$image")
 [[ "$id" =~ ^sha256:[a-f0-9]{64}$ ]] || exit 1
-[[ $(docker_local image inspect --format '{{.Os}}/{{.Architecture}}' "$id") == linux/amd64 ]] || exit 1
+docker() { docker_local "$@"; }
+source "$here/platform.sh"
+bonni_bind_platform "$id"
+bonni_require_native_platform
 scratch=$(mktemp -d)
 name="bonni-addon-probe-$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')"
 pending=false
@@ -66,7 +69,7 @@ trap 'exit 143' TERM
 # Compare host policy bytes against the original signature-protected image.
 validator "profile-$abi" </dev/null > "$scratch/signed.profile"
 cmp -- "$here/apparmor-abi$abi.profile" "$scratch/signed.profile"
-validator seccomp-check < "$here/seccomp-amd64.json" >/dev/null
+validator seccomp-check < "$here/$BONNI_SECCOMP_BASENAME" >/dev/null
 [[ $(cat /sys/module/apparmor/parameters/enabled) == Y ]] || exit 1
 mount_features=$(cat /sys/kernel/security/apparmor/features/mount/mask)
 for feature in mount umount pivot_root; do [[ " $mount_features " == *" $feature "* ]] || exit 1; done
@@ -89,10 +92,10 @@ fi
 if [[ -n "$config" ]]; then
   [[ "$image" =~ ^sha256:[a-f0-9]{64}$ || "$image" =~ @sha256:[a-f0-9]{64}$ ]] || exit 1
   { printf '{"imageId":"%s","imageReference":"%s","config":' "$id" "$image"; cat -- "$config"; printf '}'; } \
-    | validator compose --seccomp-file "$here/seccomp-amd64.json" >/dev/null
+    | validator compose --seccomp-file "$here/$BONNI_SECCOMP_BASENAME" >/dev/null
 fi
 printf '{"imageId":"%s","name":"%s","abi":%s}' "$id" "$name" "$abi" \
-  | validator plan --seccomp-file "$here/seccomp-amd64.json" > "$scratch/probe.json"
+  | validator plan --seccomp-file "$here/$BONNI_SECCOMP_BASENAME" > "$scratch/probe.json"
 # Mark pending before create: even a partially failed create must be cleaned.
 pending=true
 docker_local compose --project-name "$name" -f "$scratch/probe.json" create --no-build --pull never addon-probe >&2

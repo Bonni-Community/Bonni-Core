@@ -29,21 +29,27 @@ export function hostProof(value, imageId) {
 }
 // Only the transport representation changes. Host policy bytes and Docker's
 // effective inline profile are still validated independently before execution.
-export function seccompFileOption(value) {
+export function seccompPlatform(seccomp) {
+  assert.ok(seccomp && Array.isArray(seccomp.architectures) && seccomp.architectures.length === 1);
+  const platform = { SCMP_ARCH_X86_64: 'linux/amd64', SCMP_ARCH_AARCH64: 'linux/arm64' }[seccomp.architectures[0]];
+  assert.ok(platform); return platform;
+}
+export function seccompFileOption(value, platform = 'linux/amd64') {
   assert.equal(typeof value, 'string');
   assert.ok(value.length > 0 && value.length <= 4096);
   assert.ok(!/[\\\0\r\n]/u.test(value));
   assert.ok(posix.isAbsolute(value)); assert.equal(posix.normalize(value), value);
-  assert.equal(posix.basename(value), 'seccomp-amd64.json'); assert.ok(!value.endsWith('/'));
+  assert.ok(['linux/amd64', 'linux/arm64'].includes(platform));
+  assert.equal(posix.basename(value), platform === 'linux/arm64' ? 'seccomp-arm64.json' : 'seccomp-amd64.json'); assert.ok(!value.endsWith('/'));
   return 'seccomp=' + value;
 }
 const seccompOption = (seccomp, file) => file === undefined
-  ? 'seccomp=' + JSON.stringify(seccomp) : seccompFileOption(file);
+  ? 'seccomp=' + JSON.stringify(seccomp) : seccompFileOption(file, seccompPlatform(seccomp));
 export function probePlan({ imageId, name, seccomp, abi, seccompFile }) {
   assert.match(imageId, IMAGE_ID); assert.match(name, NAME); assert.ok(abi === 3 || abi === 4);
   assert.equal(typeof seccomp, 'object');
   return { name: 'bonni-addon-probe', services: { 'addon-probe': {
-    image: imageId, pull_policy: 'never', container_name: name, platform: 'linux/amd64', user: '1000:1000',
+    image: imageId, pull_policy: 'never', container_name: name, platform: seccompPlatform(seccomp), user: '1000:1000',
     entrypoint: ['node', PROBE_ENTRY], command: ['addon-probe'], init: true, restart: 'no',
     environment: { BONNI_ADDON_DOCKER_PROFILE: PROFILE },
     read_only: true, cap_drop: ['ALL'], security_opt: ['no-new-privileges:true', `apparmor=${PROFILE}`,
@@ -57,6 +63,7 @@ export function probePlan({ imageId, name, seccomp, abi, seccompFile }) {
 export function validateCompose(value, imageId, seccomp, imageReference = imageId, seccompFile) {
   for (const key of ['core', 'bootstrap', 'app-install']) {
     const service = value.services[key]; assert.ok(service);
+    if (service.platform !== undefined) assert.equal(service.platform, seccompPlatform(seccomp));
     assert.deepEqual(service.command, [{ core: 'start', bootstrap: 'bootstrap', 'app-install': 'install-app' }[key]]);
     assert.ok(service.entrypoint == null);
     const envKeys = ['BONNI_SYSTEM_NAME', 'BONNI_ADDON_DOCKER_PROFILE'];

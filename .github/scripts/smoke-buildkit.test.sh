@@ -43,6 +43,7 @@ if a[:2]==['image','inspect']:
    s['images'][image]=foreign if s['scenario']=='collision' else expected
  if image not in s['images']:rc=1
  elif fmt=='{{.Id}}':out=s['images'][image]
+ elif fmt=='{{.Os}}/{{.Architecture}}':out='linux/amd64'
  elif fmt=='{{range .RepoTags}}{{println .}}{{end}}':out='\n'.join(k for k,v in s['images'].items() if v==expected and not k.startswith('sha256:'))
  elif fmt is None:out='[{}]'
  else:die('unexpected image inspect format '+str(fmt))
@@ -105,6 +106,7 @@ with tempfile.TemporaryDirectory(prefix='bonni-smoke-buildkit-control-flow-') as
  policy=script.parent/'addon-isolation';policy.mkdir()
  (policy/'local-daemon.sh').write_text('BONNI_DOCKER_ENDPOINT=unix:///synthetic/never-connected.sock\n')
  (policy/'host-policy.sh').write_text('#!/usr/bin/env bash\nexit 0\n')
+ (policy/'platform.sh').write_bytes((source.parent/'addon-isolation/platform.sh').read_bytes())
  for name in ('compose.yaml','nginx.conf','smoke-probe.mjs'):(script.parent/name).write_text('synthetic test dependency\n')
  (policy/'compose-abi4.yaml').write_text('synthetic compose overlay\n')
  bins=t/'bin';bins.mkdir();(bins/'docker').write_text(mock);(bins/'docker').chmod(0o755)

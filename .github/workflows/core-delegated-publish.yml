@@ -1,0 +1,355 @@
+name: Bonni Core veröffentlichen
+run-name: Bonni Core ${{ inputs.version }} / ${{ inputs.request_id }} / ${{ inputs.source_commit }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Tatsächliche Version der ausgewählten vollständigen Core-Quelle
+        required: true
+        type: string
+      source_commit:
+        description: Exakter unveränderlicher Quellcommit
+        required: true
+        type: string
+      source_inventory_sha256:
+        description: SHA-256 des kanonischen freigegebenen Quellinventars
+        required: true
+        type: string
+      build_secret:
+        description: Name der befristeten zertifizierten CI-Baufreigabe
+        required: true
+        type: string
+      request_id:
+        description: Eindeutiger lokaler Veröffentlichungsauftrag
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bonni-core-x-installable-${{ inputs.version }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  INPUT_VERSION: ${{ inputs.version }}
+  INPUT_SOURCE_COMMIT: ${{ inputs.source_commit }}
+  INPUT_SOURCE_INVENTORY_SHA256: ${{ inputs.source_inventory_sha256 }}
+  INPUT_BUILD_SECRET: ${{ inputs.build_secret }}
+  INPUT_REQUEST_ID: ${{ inputs.request_id }}
+  BONNI_WORKFLOW_SHA: ${{ github.workflow_sha }}
+  SCARF_ANALYTICS: "false"
+  DO_NOT_TRACK: "1"
+  CHECKPOINT_DISABLE: "1"
+  PRISMA_HIDE_UPDATE_MESSAGE: "1"
+
+jobs:
+  guard:
+    name: Auftrag und unveränderliche Workflow-Herkunft prüfen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Exakten Auftrag vor Checkout und vor Zugriff auf Bauschlüssel prüfen
+        env:
+          ACTUAL_WORKFLOW_REF: ${{ github.workflow_ref }}
+        run: |
+          node --input-type=module <<'BONNI_IMMUTABLE_REQUEST'
+          import assert from 'node:assert/strict';
+          const e = process.env;
+          assert.equal(e.GITHUB_REPOSITORY, 'Bonni-Community/Bonni-Core');
+          assert.equal(e.GITHUB_EVENT_NAME, 'workflow_dispatch');
+          assert.equal(e.GITHUB_REF, 'refs/heads/x');
+          assert.match(e.INPUT_SOURCE_COMMIT ?? '', /^[a-f0-9]{40}$/u);
+          assert.equal(e.GITHUB_SHA, e.INPUT_SOURCE_COMMIT);
+          assert.equal(e.BONNI_WORKFLOW_SHA, e.INPUT_SOURCE_COMMIT);
+          assert.equal(e.ACTUAL_WORKFLOW_REF, 'Bonni-Community/Bonni-Core/.github/workflows/core-delegated-publish.yml@refs/heads/x');
+          assert.ok(e.INPUT_VERSION?.length<=100);
+          assert.match(e.INPUT_VERSION??'',/^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:[-+][0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$/u);
+          assert.match(e.INPUT_SOURCE_INVENTORY_SHA256 ?? '', /^[a-f0-9]{64}$/u);
+          assert.match(e.INPUT_REQUEST_ID ?? '', /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/u);
+          assert.match(e.INPUT_BUILD_SECRET ?? '', /^BONNI_CORE_BUILD_[A-F0-9]{48}$/u);
+          console.log('Exakter Quellcommit und registrierte Veröffentlichungsanweisung bestätigt.');
+          BONNI_IMMUTABLE_REQUEST
+
+  verify:
+    needs: guard
+    name: Bau, Typen, Unit-, Frontend- und PostgreSQL-Prüfung
+    if: github.repository == 'Bonni-Community/Bonni-Core' && github.ref == 'refs/heads/x'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      matrix: ${{ steps.publication.outputs.matrix }}
+      image_version: ${{ steps.publication.outputs.image_version }}
+    steps:
+      - name: Exakten Quellstand auschecken
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ inputs.source_commit }}
+          persist-credentials: false
+
+      - name: Node.js 24 einrichten
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Quellgebundene Zielversion, Veröffentlichungstext und native Bauziele prüfen
+        id: publication
+        run: node .github/scripts/core-delegated-publish.mjs plan
+
+      - name: Versionen und unveränderte Herkunftsreferenz prüfen
+        run: |
+          mkdir -p ci-output/logs ci-output/release
+          node .github/scripts/core-x-source.mjs precheck | tee ci-output/logs/source-precheck.log
+          node --test .github/scripts/core-x-source.test.mjs | tee ci-output/logs/release-helper-tests.log
+          # Old reports belong to the imported DEV source, not this CI run.
+          # Remove only the reports this run may export, in the disposable checkout.
+          rm -f -- docs/verification/integrity-startup-result.json \
+            docs/verification/integration-result.json \
+            docs/verification/full-core-http-result.json \
+            docs/verification/rights-integrations-result.json \
+            docs/verification/type-audit.json
+
+      - name: Abhängigkeiten aus dem Lockfile installieren
+        run: npm ci --ignore-scripts --no-audit --no-fund 2>&1 | tee ci-output/logs/npm-ci.log
+
+      - name: Gepinnte native Add-on-Isolation mit ABI4-Enforce vorbereiten
+        run: bash .github/scripts/setup-addon-isolation-host.sh
+
+      - name: Portable Docker-Isolationsverträge prüfen
+        run: node --test .github/scripts/addon-deployment.test.mjs .github/scripts/core-container-platform.test.mjs
+
+      - name: Alle aktiven Workspaces bauen
+        run: npm run build 2>&1 | tee ci-output/logs/build.log
+
+      - name: Bisherige Root-Verträge und neue Geräte-/Bau-/Laufzeitfreigaben prüfen
+        run: |
+          node --import tsx --test tests/core-integrity.test.ts tests/core-integrity-cli.test.ts tests/core-runtime-delegation.test.ts
+          node --import tsx --test .github/scripts/core-delegated-publish.test.mjs .github/scripts/core-publication-plan.test.mjs .github/scripts/core-delegated-preflight.test.mjs .github/scripts/core-x-container-preflight.test.mjs
+
+      - name: Workspace- und Testtypen prüfen
+        run: npm run typecheck:workspaces 2>&1 | tee ci-output/logs/typecheck.log
+
+      - name: Tatsächliche native Linux-Isolation und geschützte Runtime-Probe prüfen
+        run: |
+          aa-exec -p bonni-core-addons-v1 -- npm run test:addons:isolation 2>&1 | tee ci-output/logs/addon-linux-isolation.log
+          aa-exec -p bonni-core-addons-v1 -- node tools/test-with-integrity.ts addon-probe 2>&1 | tee ci-output/logs/addon-runtime-probe.log
+
+      - name: Vereinsadapter am isolierten PostgreSQL und Hostmodell prüfen
+        run: |
+          node --import tsx --test tests/verein-dev43-domain-adapter.test.mjs 2>&1 | tee ci-output/logs/verein-domain-adapter.log
+          node --import tsx --test tests/verein-native-phase-request.test.mjs 2>&1 | tee ci-output/logs/verein-native-phase-requests.log
+          python3 -I tests/verein-host-supervisor-offline.py 2>&1 | tee ci-output/logs/verein-host-boundaries.log
+          python3 -I tests/verein-host-transaction.test.py 2>&1 | tee ci-output/logs/verein-host-transactions.log
+
+      - name: Unit-, Frontend- und Mirror-Journal-Tests ausführen
+        run: aa-exec -p bonni-core-addons-v1 -- npm test 2>&1 | tee ci-output/logs/unit-frontend-mirror.log
+
+      - name: Bisherige öffentliche Schnittstellen und unabhängige Verbraucher prüfen
+        run: npm run test:compatibility 2>&1 | tee ci-output/logs/public-compatibility.log
+
+      - name: Vollständige HTTP- und PostgreSQL-Integration prüfen
+        # The existing suite provisions and removes its own local database.
+        # It never uses a production database or production signing key.
+        run: aa-exec -p bonni-core-addons-v1 -- npm run test:integration 2>&1 | tee ci-output/logs/postgresql-integration.log
+
+      - name: Quellinventar und Typabdeckung prüfen
+        run: |
+          npm run inventory 2>&1 | tee ci-output/logs/inventory.log
+          npm run types:audit 2>&1 | tee ci-output/logs/types-audit.log
+
+      - name: Geprüften Commit als Quellpaket vorbereiten
+        run: node .github/scripts/core-x-source.mjs package
+
+      - name: Geprüftes Quellpaket für den Folgejob sichern
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: bonni-core-${{ inputs.version }}-source-${{ github.sha }}-r${{ github.run_attempt }}
+          path: ci-output/release/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+      - name: Begrenzte AppArmor-Ablehnungen des Prüfhosts erfassen
+        if: failure()
+        continue-on-error: true
+        run: bash .github/scripts/report-addon-isolation-host.sh ci-output/logs/addon-host-denials.log
+
+      - name: Tatsächliche Prüfprotokolle sichern
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: bonni-core-${{ inputs.version }}-checks-${{ github.sha }}-r${{ github.run_attempt }}
+          path: |
+            ci-output/logs/
+            docs/verification/integrity-startup-result.json
+            docs/verification/integration-result.json
+            docs/verification/full-core-http-result.json
+            docs/verification/rights-integrations-result.json
+            docs/verification/type-audit.json
+          if-no-files-found: warn
+          retention-days: 14
+
+
+  publish:
+    name: ${{ matrix.platform }} – vorhandenen Installer vollständig bauen und prüfen
+    needs: [guard, verify]
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.verify.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 240
+    environment: bonni-core-release
+    permissions:
+      contents: read
+      packages: write
+      actions: read
+    env:
+      BONNI_CONTAINER_PLATFORM: ${{ matrix.platform }}
+      BONNI_IMAGE_VERSION: ${{ needs.verify.outputs.image_version }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ inputs.source_commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - name: Tatsächlichen Checkout gegen den freigegebenen Quellstand prüfen
+        run: node .github/scripts/core-delegated-publish.mjs source-check
+      - name: Vorhandene Master-/Gerätekette und aktuelle CI-Baufreigabe prüfen
+        env:
+          BUILD_SIGNING_BUNDLE: ${{ secrets[inputs.build_secret] }}
+        run: node .github/scripts/core-delegated-publish.mjs authorize
+      - name: Öffentliche Quell-Prüfnachweise aus demselben Lauf übernehmen
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: bonni-core-${{ inputs.version }}-source-${{ github.sha }}-r${{ github.run_attempt }}
+          path: ci-output/release/
+      - name: Zielarchitektur und offizielle Basisimages an unveränderliche Digests binden
+        id: bases
+        run: node .github/scripts/core-delegated-publish.mjs resolve-images
+      - name: Finale native Runtime bauen und unsignierten Start ablehnen
+        env:
+          NODE_IMAGE: ${{ steps.bases.outputs.node_image }}
+          POSTGRES_IMAGE: ${{ steps.bases.outputs.database_image }}
+        run: |
+          set -euo pipefail
+          unsigned_tag="bonni-core-unsigned:$BONNI_IMAGE_VERSION-$GITHUB_SHA"
+          DOCKER_BUILDKIT=1 docker build --platform "$BONNI_CONTAINER_PLATFORM" --progress plain \
+            --build-arg NODE_IMAGE="$NODE_IMAGE" --build-arg POSTGRES_IMAGE="$POSTGRES_IMAGE" \
+            --build-arg BONNI_CORE_VERSION="$INPUT_VERSION" \
+            --file deploy/core-x/Dockerfile --tag "$unsigned_tag" .
+          docker image inspect "$unsigned_tag" >/dev/null
+          mkdir -p ci-core
+          set +e
+          docker run --rm --network none --read-only --entrypoint node \
+            "$unsigned_tag" tools/core-integrity.ts verify >ci-core/unsigned-check.log 2>&1
+          unsigned_status=$?
+          set -e
+          test "$unsigned_status" -ne 0
+      - name: ABI4-AppArmor für den getrennten synthetischen Docker-Prüflauf vorbereiten
+        run: bash .github/scripts/setup-addon-isolation-host.sh
+      - name: Bestehenden und delegierten Containerweg mit getrennter Testidentität prüfen
+        env:
+          DATABASE_IMAGE: ${{ steps.bases.outputs.database_image }}
+          PROXY_IMAGE: ${{ steps.bases.outputs.proxy_image }}
+        run: |
+          node --test .github/scripts/core-x-container-preflight.test.mjs
+          node .github/scripts/core-x-container-preflight.mjs
+          node .github/scripts/core-x-container-preflight.mjs --delegated
+      - name: Unveränderte finale Runtime lokal innerhalb dieses CI-Laufs prüfen
+        run: |
+          set -euo pipefail
+          mkdir -p ci-core/runtime
+          unsigned_tag="bonni-core-unsigned:$BONNI_IMAGE_VERSION-$GITHUB_SHA"
+          unsigned_id=$(docker image inspect --format '{{.Id}}' "$unsigned_tag")
+          printf '%s\n' "$unsigned_id" > ci-core/unsigned-image-id
+          container=$(docker create "$unsigned_tag")
+          test "$(docker inspect --format '{{.Image}}' "$container")" = "$unsigned_id"
+          trap 'docker rm "$container" >/dev/null 2>&1 || true' EXIT
+          docker cp "$container:/opt/bonni/core/." "$PWD/ci-core/runtime/"
+      - name: Exakte Runtime mit der aktuell gültigen zertifizierten CI-Baufreigabe signieren
+        env:
+          BUILD_SIGNING_BUNDLE: ${{ secrets[inputs.build_secret] }}
+        run: node .github/scripts/core-delegated-publish.mjs sign
+      - name: Ausschließlich die öffentliche Signatur an dasselbe ursprüngliche Image ergänzen
+        run: |
+          set -euo pipefail
+          unsigned_tag="bonni-core-unsigned:$BONNI_IMAGE_VERSION-$GITHUB_SHA"
+          signed_tag="bonni-core:$BONNI_IMAGE_VERSION-${{ matrix.architecture }}"
+          unsigned_id=$(cat ci-core/unsigned-image-id)
+          test "$(docker image inspect --format '{{.Id}}' "$unsigned_tag")" = "$unsigned_id"
+          DOCKER_BUILDKIT=1 docker build --platform "$BONNI_CONTAINER_PLATFORM" --progress plain \
+            --build-arg BONNI_UNSIGNED_IMAGE="$unsigned_tag" \
+            --file ci-core/signed-context/Dockerfile --tag "$signed_tag" ci-core/signed-context/
+          test "$(docker image inspect --format '{{.Id}}' "$unsigned_tag")" = "$unsigned_id"
+          docker run --rm --network none --read-only --entrypoint node "$signed_tag" tools/core-integrity.ts verify
+      - name: Tatsächliche native Docker-Isolation vor Registryaktionen prüfen
+        run: sudo --preserve-env=DOCKER_CONTEXT,DOCKER_HOST bash deploy/core-x/addon-isolation/host-policy.sh check "bonni-core:$BONNI_IMAGE_VERSION-${{ matrix.architecture }}" 4 > ci-core/addon-host-policy.json
+      - name: Vorhandenen signierten Container mit Einrichtung, Datenbank, Anmeldung und Neustart prüfen
+        env:
+          DATABASE_IMAGE: ${{ steps.bases.outputs.database_image }}
+          PROXY_IMAGE: ${{ steps.bases.outputs.proxy_image }}
+        run: |
+          set -euo pipefail
+          unsigned_id=$(cat ci-core/unsigned-image-id)
+          sudo --preserve-env=DOCKER_CONTEXT,DOCKER_HOST env BONNI_ADDON_ISOLATION_ABI=4 BONNI_CONTAINER_PLATFORM="$BONNI_CONTAINER_PLATFORM" \
+            bash deploy/core-x/smoke.sh "bonni-core:$BONNI_IMAGE_VERSION-${{ matrix.architecture }}" "$DATABASE_IMAGE" "$PROXY_IMAGE" "$unsigned_id"
+      - name: Vorhandenes vollständiges Online-/Offline-Installationspaket vorbereiten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/core-delegated-publish.mjs package
+      - name: Tatsächlichen vorhandenen Offline-Installer mit seinen enthaltenen Images prüfen
+        run: node .github/scripts/core-delegated-publish.mjs smoke-offline
+      - name: Ausschließlich öffentliche architekturspezifische Installationsnachweise sichern
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: bonni-core-${{ inputs.version }}-installers-${{ matrix.suffix }}-${{ github.sha }}-r${{ github.run_attempt }}
+          path: ci-core/release/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Alle gewählten geprüften Installationspakete gemeinsam veröffentlichen
+    needs: [guard, verify, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ inputs.source_commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - name: Exakte öffentliche Verifikationsverträge aus dem Lockfile bereitstellen
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: bonni-core-${{ inputs.version }}-source-${{ github.sha }}-r${{ github.run_attempt }}
+          path: ci-output/release/
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          pattern: bonni-core-${{ inputs.version }}-installers-*-${{ github.sha }}-r${{ github.run_attempt }}
+          path: ci-core/release/
+          merge-multiple: true
+      - name: Vollständigkeit sämtlicher gewählter Installer und ihrer Signaturen erneut prüfen
+        run: node --import tsx .github/scripts/core-delegated-publish.mjs aggregate
+      - name: Aktuelle Berechtigung erneut prüfen und alle gewählten geprüften Pakete veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node --import tsx .github/scripts/core-delegated-publish.mjs release

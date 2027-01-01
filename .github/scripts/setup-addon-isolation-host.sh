@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
-# Disposable GitHub Linux-x64 runner only. Not a production installer.
+# Disposable native GitHub Linux runner only. Not a production installer.
 set -euo pipefail
-[[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_OS:-} == Linux && ${RUNNER_ARCH:-} == X64 && $EUID != 0 ]] || exit 1
+[[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_OS:-} == Linux && $EUID != 0 ]] || exit 1
+case ${BONNI_CONTAINER_PLATFORM:-linux/amd64} in
+  linux/amd64) [[ ${RUNNER_ARCH:-} == X64 && $(uname -m) == x86_64 ]] ;;
+  linux/arm64) [[ ${RUNNER_ARCH:-} == ARM64 && $(uname -m) == aarch64 ]] ;;
+  *) echo CORE_CONTAINER_NATIVE_HOST_REQUIRED >&2; exit 1 ;;
+esac
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 cd -- "$root"
 sudo apt-get update

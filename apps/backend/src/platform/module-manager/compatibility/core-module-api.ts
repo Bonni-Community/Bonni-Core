@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { CORE_X_VERSION, CORE_X_REVIEWED_PROFILE_BASE } from "@bonni/core-contracts";
 import { HUB_INVENTORY_VERSION } from "../../../core/hub/hub-inventory-contract.js";
 import { HUB_PRODUCTS_VERSION } from "../../../core/hub/hub-products-contract.js";
 
@@ -98,4 +99,16 @@ export function reviewedCoreProfile(
     return "Core x 0.1.22";
   }
   return null;
+}
+
+// The published selector above remains unchanged. Only the exact compiled
+// current build can reuse the same reviewed declarations and ranges; an
+// arbitrary requested future version cannot gain this profile.
+export function reviewedCurrentBuildCoreProfile(
+  source: Record<string, any>, target: string, minimum: string | null, maximum: string | null,
+): string | null {
+  const previous = reviewedCoreProfile(source, target, minimum, maximum);
+  if (previous) return previous;
+  if (target !== CORE_X_VERSION || CORE_X_REVIEWED_PROFILE_BASE !== "0.1.24") return null;
+  return reviewedCoreProfile(source, CORE_X_REVIEWED_PROFILE_BASE, minimum, maximum);
 }

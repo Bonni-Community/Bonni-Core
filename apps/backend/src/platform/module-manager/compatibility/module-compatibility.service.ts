@@ -1,6 +1,6 @@
 import { publicContractIssues } from "./public-contract.js";
 import { isDeepStrictEqual } from "node:util";
-import { checkCoreInterfaces, reviewedCoreProfile } from "./core-module-api.js";
+import { checkCoreInterfaces, reviewedCurrentBuildCoreProfile } from "./core-module-api.js";
 import { gourmetCompatibilityIssues } from "./gourmet-compatibility.js";
 import { hubInstallationPolicy, usesHubProducts } from "../../../core/hub/hub-installation-policy.js";
 import { getSystemRuntimeConfig } from "../../../system/runtime/runtime.config.js";
@@ -164,7 +164,7 @@ export function evaluateModuleCompatibility(
   if (prior?.installed && published && published !== source) {
     reasons.push(...publicContractIssues(published, source).slice(0, 12));
   }
-  const compatibilityProfile = reviewedCoreProfile(source, coreVersion, minimumCoreVersion, maximumCoreVersion);
+  const compatibilityProfile = reviewedCurrentBuildCoreProfile(source, coreVersion, minimumCoreVersion, maximumCoreVersion);
   if (source?.key === 'app.stueberlapp' && source?.metadata?.coreLine !== 'x') {
     reasons.push('Bonni-Core-x benötigt StüberlApp-x (metadata.coreLine=x); die reguläre TS-StüberlApp ist kein Kompatibilitätsziel.');
   }

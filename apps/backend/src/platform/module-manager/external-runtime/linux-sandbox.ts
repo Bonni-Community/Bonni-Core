@@ -140,7 +140,7 @@ async function binary(name: string): Promise<string> {
 type Runtime = { unshare: string; bwrap: string; prlimit: string; node: string; libraries: string[] };
 let runtime: Promise<Runtime> | undefined;
 async function discoverRuntime(): Promise<Runtime> {
-  if (process.platform !== 'linux' || process.arch !== 'x64') return unavailable();
+  if (process.platform !== 'linux' || !['x64', 'arm64'].includes(process.arch)) return unavailable();
   const [unshare, bwrap, prlimit, ldd, node] = await Promise.all([
     binary('unshare'), binary('bwrap'), binary('prlimit'), binary('ldd'), realpath(process.execPath),
   ]);
@@ -171,19 +171,30 @@ async function inputs(options: AddonSandboxOptions) {
     || !bootstrapInfo.isFile() || bootstrapInfo.nlink !== 1 || contained(root, bootstrap)) return unavailable();
   return { root, relative, bootstrap };
 }
-// Linux x86-64 classic BPF. The architecture/x32 checks precede every rule.
+// Native Linux classic BPF. Audit-architecture checks precede every rule.
+// The AArch64 syscall numbers use Linux UAPI asm-generic/unistd.h; the x64
+// instruction stream and all existing denials remain unchanged.
 // clone3 deliberately returns ENOSYS so pthreads may use filtered clone;
 // clone without CLONE_THREAD is always forbidden, including child_process.
-function seccompRules(): Buffer {
+function seccompRules(architecture: string = process.arch): Buffer {
+  if (!['x64', 'arm64'].includes(architecture)) return unavailable();
+  const arm64 = architecture === 'arm64';
   const rules: number[][] = [], add = (code: number, jt: number, jf: number, k: number) => { rules.push([code, jt, jf, k]); };
   const allow = 0x7fff0000, denied = 0x00050001;
-  add(0x20, 0, 0, 4); add(0x15, 1, 0, 0xc000003e); add(0x06, 0, 0, 0x80000000);
+  add(0x20, 0, 0, 4); add(0x15, 1, 0, arm64 ? 0xc00000b7 : 0xc000003e); add(0x06, 0, 0, 0x80000000);
   add(0x20, 0, 0, 0); add(0x35, 0, 1, 0x40000000); add(0x06, 0, 0, denied);
   add(0x15, 0, 1, 435); add(0x06, 0, 0, 0x00050026);
-  add(0x15, 0, 4, 56); add(0x20, 0, 0, 16); add(0x45, 1, 0, 0x10000); add(0x06, 0, 0, denied); add(0x06, 0, 0, allow);
+  add(0x15, 0, 4, arm64 ? 220 : 56); add(0x20, 0, 0, 16); add(0x45, 1, 0, 0x10000); add(0x06, 0, 0, denied); add(0x06, 0, 0, allow);
   // Anonymous/shared mappings, memfd and SysV IPC must not bypass RLIMIT_DATA.
-  add(0x15, 0, 4, 9); add(0x20, 0, 0, 40); add(0x45, 0, 1, 1); add(0x06, 0, 0, denied); add(0x06, 0, 0, allow);
-  const forbidden = [29, 30, 31, 41, 42, 43, 44, 45, 46, 47, 49, 50, 53, 57, 58, 64, 65, 66, 67, 68, 69, 70, 71,
+  add(0x15, 0, 4, arm64 ? 222 : 9); add(0x20, 0, 0, 40); add(0x45, 0, 1, 1); add(0x06, 0, 0, denied); add(0x06, 0, 0, allow);
+  const forbidden = arm64 ? [
+    // Same named IPC/network/process/namespace/kernel denials as x64.
+    // AArch64 has no separate fork/vfork syscalls; non-thread clone is denied above.
+    194, 196, 195, 198, 203, 202, 206, 207, 211, 212, 200, 201, 199,
+    190, 193, 191, 197, 186, 189, 188, 187, 117, 41, 51, 40, 39, 192,
+    217, 218, 219, 97, 242, 241, 243, 265, 269, 268, 270, 271, 279, 280, 282,
+    425, 426, 427, 428, 429, 430, 431, 432, 438, 442,
+  ] : [29, 30, 31, 41, 42, 43, 44, 45, 46, 47, 49, 50, 53, 57, 58, 64, 65, 66, 67, 68, 69, 70, 71,
     101, 155, 161, 165, 166, 220, 248, 249, 250, 272, 288, 298, 299, 304, 307, 308, 310, 311, 319, 321, 323,
     425, 426, 427, 428, 429, 430, 431, 432, 438, 442];
   for (const syscall of forbidden) { add(0x15, 0, 1, syscall); add(0x06, 0, 0, denied); }

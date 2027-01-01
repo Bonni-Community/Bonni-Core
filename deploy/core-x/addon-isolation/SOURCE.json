@@ -6,6 +6,6 @@
     "upstream/moby-seccomp.json": "536529b665dd0972c37bfb569f5d4ac8a53592e7b00752bc39ff063ca9864c74",
     "upstream/moby-apparmor.go": "2e9f9780a9b64d4f547f8563399d1147b22d810d973701688b5eb4cb0ec46168"
   },
-  "target": "linux/amd64, Linux>=5.15, UID/GID1000, no capabilities, enforced AppArmor",
+  "target": "linux/amd64 and linux/arm64 on native matching hosts, Linux>=5.15, UID/GID1000, no capabilities, enforced AppArmor",
   "generation": "node deploy/core-x/addon-isolation/generate.mjs --check"
 }

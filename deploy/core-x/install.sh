@@ -2,7 +2,6 @@
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 # Bind interpolation to the bundled policy, ignoring inherited overrides.
-export BONNI_ADDON_SECCOMP_FILE="$(cd -- addon-isolation && pwd -P)/seccomp-amd64.json"
 
 mode=${1:-install}
 if [[ "$mode" != install && "$mode" != update && "$mode" != offline ]]; then
@@ -10,6 +9,7 @@ if [[ "$mode" != install && "$mode" != update && "$mode" != offline ]]; then
   exit 2
 fi
 source addon-isolation/local-daemon.sh
+source addon-isolation/platform.sh
 docker compose version >/dev/null
 [[ -f release.env && -f SHA256SUMS ]] || { echo 'Vollständiges geprüftes Release-Paket erforderlich.' >&2; exit 1; }
 sha256sum --check SHA256SUMS
@@ -25,6 +25,8 @@ if ! docker image inspect "$identity" >/dev/null 2>&1; then
   gzip -dc images/core.tar.gz | docker load
 fi
 [[ $(docker image inspect --format '{{.Id}}' "$identity") == "$identity" ]]
+bonni_bind_platform "$identity"
+export BONNI_ADDON_SECCOMP_FILE="$(cd -- addon-isolation && pwd -P)/$BONNI_SECCOMP_BASENAME"
 env -u DOCKER_CONTEXT DOCKER_HOST="$BONNI_DOCKER_ENDPOINT" bash addon-isolation/host-policy.sh check "$identity" "$abi" > .addon-host-policy.json
 chmod 0600 .addon-host-policy.json
 mkdir -p .secrets
@@ -90,6 +92,6 @@ rm -f -- .addon-compose.json
 "${compose[@]}" up -d --wait database
 "${compose[@]}" run --rm bootstrap
 "${compose[@]}" up -d --wait core proxy
-printf 'Bonni Core v0.1.24 ist gestartet. Benutzer: admin.\n'
+printf 'Bonni Core ist gestartet. Benutzer: admin.\n'
 printf 'Für App-Wartung und Updates die mitgelieferten Hostskripte install-app.sh und install.sh verwenden.\n'
 printf 'Die Ordner .secrets und die Docker-Volumes bei Sicherung und Updates erhalten.\n'
