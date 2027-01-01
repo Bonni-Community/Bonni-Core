@@ -1,0 +1,57 @@
+{
+  "schema": "bonni.core.seccomp-transport-managed-test-followup/v1",
+  "reviewDate": "2027-01-01",
+  "baseCommit": "2136a5429f8d27af0c3bb174b226bbd1d3edb393",
+  "failureEvidence": {
+    "repository": "Bonni-Community/Bonni-Core",
+    "runId": 53068996417,
+    "runAttempt": 1,
+    "headCommit": "c50b0a0d39b4b99f13eb5f87d9b2ede313591733",
+    "url": "https://github.com/Bonni-Community/Bonni-Core/actions/runs/53068996417",
+    "jobId": 164331907812,
+    "jobConclusion": "failure",
+    "stepNumber": 12,
+    "stepName": "Unit-, Frontend- und Mirror-Journal-Tests ausführen",
+    "observedFailure": "deepStrictEqual compared managed inline seccomp JSON to direct Compose overlay file reference. Docker prepare had not run.",
+    "affectedTest": "tests/core-x-managed-updates.test.ts: Core app policy exactly retains the existing isolation options",
+    "rawLogsIncluded": false
+  },
+  "change": "Only the test normalizes the one seccomp transport option to the same existing policy. Other options and ordering remain exact. Managed Compose and source admission remain unchanged. Rejects policy changes, unknown file paths, unconfined AppArmor/seccomp, missing or duplicate seccomp.",
+  "testFile": {
+    "path": "tests/core-x-managed-updates.test.ts",
+    "sha256": "8b4a7b5b6c978088cfbb665edea6d1f952b41bf575723cd5f95b9693512675a8"
+  },
+  "verification": {
+    "nodeVersion": "v24.24.0",
+    "tsxVersion": "4.22.0",
+    "managed": {
+      "command": "node --import /workspace/scratch/48db0e0d1865/bonni-core/SYSTEM/backend/node_modules/tsx/dist/loader.mjs --test tests/core-x-managed-updates.test.ts",
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0,
+      "log": "managed-test-transport-tests.log",
+      "logSha256": "d26cd4eca9ae44312bfdc3ea973033b7391a72278d554bb8b4c971edb30a992b"
+    },
+    "transport": {
+      "command": "node --test .github/scripts/addon-deployment.test.mjs",
+      "passed": 28,
+      "failed": 0,
+      "skipped": 0,
+      "log": "managed-test-transport-contract-tests.log",
+      "logSha256": "efff3c7d34f32548b193682e1469c607cefe17c66c69d6c414731cee3172d29a"
+    },
+    "gitDiffCheck": "passed"
+  },
+  "unchangedProductFiles": {
+    "deploy/core-x/update/compose.yaml": "4e0ad3dc6f82347391ad8794cdaa1ce17cca61f5cd332c4979ad8f064e65d3c3",
+    "deploy/core-x/update/compose.pg18.yaml": "3d6c1406fc2622395058f5221deca786ab0d79436512285af0db33dcac77da8d",
+    "deploy/core-x/update/profile-contract.mjs": "d64e7e3c0d3060f45f4a2480a09746a9694561d46d313cd754b24a81d36c0313",
+    "apps/backend/src/system/update-runner/deployment-profile.mjs": "09dd812fbc849f9708cb473ac53fc4f6106c4ca6e52ae810063df952b436c271",
+    "deploy/core-x/addon-isolation/seccomp-amd64.json": "78250581f71624656ff0ec3444f4308e153230bdb65e3af502cd1f64b7dd4d2f",
+    "apps/backend/scripts/deployment/core-x-container/addon-isolation-policy/seccomp-amd64.json": "78250581f71624656ff0ec3444f4308e153230bdb65e3af502cd1f64b7dd4d2f"
+  },
+  "limitations": [
+    "Portable targeted tests; no Docker daemon or actual CI rerun executed by this agent.",
+    "No product, policy or admission source changes. No GitHub writes."
+  ]
+}

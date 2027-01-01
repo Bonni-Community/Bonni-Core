@@ -100,10 +100,32 @@ test('Passive candidate is isolated; production mounts and socket ownership rema
 
 test('Core app policy exactly retains the existing isolation options', async () => {
   const original=JSON.parse(await readFile(new URL('../deploy/core-x/addon-isolation/compose-abi4.yaml',import.meta.url),'utf8')).services.core;
+  const pinnedSeccomp=JSON.parse(await readFile(new URL('../deploy/core-x/addon-isolation/seccomp-amd64.json',import.meta.url),'utf8'));
+  // The inactive managed profile keeps its published inline representation.
+  // The direct Compose overlay now carries the same policy by a fixed file.
+  // Normalize only this transport; every other option and its order stay exact.
+  const normalizeSeccompTransport=(options:readonly string[])=>{
+    assert.equal(options.filter(option=>option.startsWith('seccomp=')).length,1);
+    return options.map(option=>{
+      if(!option.startsWith('seccomp='))return option;
+      const value=option.slice('seccomp='.length);
+      const policy=value==='./addon-isolation/seccomp-amd64.json'?pinnedSeccomp:JSON.parse(value);
+      assert.deepEqual(policy,pinnedSeccomp);
+      return {seccomp:policy};
+    });
+  };
+  const expected=normalizeSeccompTransport(original.security_opt);
   for (const name of ['backend-active','backend-emergency','backend-candidate','database-bootstrap','app-install']) {
-    const s=compose.services[name];assert.deepEqual(s.security_opt,original.security_opt);
+    const s=compose.services[name];assert.deepEqual(normalizeSeccompTransport(s.security_opt),expected);
     assert.equal(s.user,'1000:1000');assert.deepEqual(s.cap_drop,['ALL']);assert.equal(s.cap_add,undefined);assert.equal(s.read_only,true);
   }
+  for(const changed of ['seccomp=unconfined','seccomp=/foreign/seccomp-amd64.json',
+    'seccomp='+JSON.stringify({...pinnedSeccomp,defaultAction:'SCMP_ACT_ALLOW'})]){
+    assert.throws(()=>normalizeSeccompTransport(original.security_opt.map((option:string)=>option.startsWith('seccomp=')?changed:option)));
+  }
+  assert.throws(()=>assert.deepEqual(normalizeSeccompTransport(original.security_opt.map((option:string)=>option==='apparmor=bonni-core-addons-v1'?'apparmor=unconfined':option)),expected));
+  assert.throws(()=>normalizeSeccompTransport(original.security_opt.filter((option:string)=>!option.startsWith('seccomp='))));
+  assert.throws(()=>normalizeSeccompTransport([...original.security_opt,'seccomp=./addon-isolation/seccomp-amd64.json']));
 });
 
 test('Installer blocks before Docker, secrets or host mutations and has no override', async t => {
