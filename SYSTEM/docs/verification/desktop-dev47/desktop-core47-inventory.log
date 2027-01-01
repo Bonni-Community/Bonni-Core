@@ -1,0 +1,6 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV47 inventory
+> node tools/inventory.ts
+
+{"sourceFiles":431,"expressImportFiles":96,"routeOrControllerFiles":66,"inventoryMatches":true}

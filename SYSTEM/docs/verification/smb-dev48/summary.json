@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "bonni.smb-nas-verification/v1",
+  "date": "2026-12-19",
+  "version": "0.1.22-x-DEV48",
+  "build": true,
+  "workspaceTypecheck": true,
+  "unitTests": {
+    "passed": 151,
+    "failed": 0,
+    "skipped": 0
+  },
+  "frontendTests": {
+    "passed": 159,
+    "failed": 0,
+    "skipped": 0
+  },
+  "focusedSmbBackendTests": 37,
+  "focusedSmbFormTests": 15,
+  "focusedSmbBrowserTests": 9,
+  "browserScenarioGroups": 5,
+  "browserPageErrors": 0,
+  "postgresql": {
+    "disposable": true,
+    "smbChecks": [
+      "smb-real-pg-encrypted-storage-and-http-owner-isolation",
+      "smb-real-pg-json-revision-cas-rejects-concurrent-and-stale-writes",
+      "smb-real-pg-erasure-rollback-commit-and-other-owner-retention"
+    ],
+    "coreIntegration": true
+  },
+  "defaultSmbLiveExecutionEnabled": false,
+  "nasOrBoCoContacted": false,
+  "realSambaClientExecuted": false,
+  "productionSigningPerformed": false,
+  "productionDeploymentPerformed": false,
+  "dockerImageBuilt": false,
+  "mainGitHistoryAvailable": false,
+  "frozenMigrationReferenceUnchanged": true,
+  "scope": "Configurable SMB candidate. NAS transport is fake in local tests. Actual execution requires operator opt-in for trusted NAS/DFS namespace. Portal design remains separately open."
+}

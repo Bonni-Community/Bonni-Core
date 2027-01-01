@@ -1,0 +1,42 @@
+✔ real Webdav router, service, repository and private-data port compose for CUID owners without exposing or crossing credentials (148.773741ms)
+✔ personal Webdav erasure removes only exact selected owner scopes and preserves similar prefixes (9.536292ms)
+✔ personal Webdav erasure is idempotent and never changes other account settings (1.585396ms)
+✔ empty erasure scope issues no delete or verification query (0.314212ms)
+✔ every personal Webdav scope is validated before deleting or checking any rows (1.01611ms)
+✔ personal Webdav erasure verification detects remaining selected records without mutating them (1.273426ms)
+✔ personal Webdav deletion uses the enclosing transaction and rolls back after a later participant failure (1.219666ms)
+✔ Webdav routes require req.auth.accountId before parsing or calling any service, with no req.user fallback (311.076958ms)
+✔ Webdav connection routes forward only the authenticated actor and explicit revision (24.991532ms)
+✔ Webdav update and disconnect reject missing, weak or noninteger If-Match revisions before service work (36.50439ms)
+✔ Webdav file routes preserve relative paths and exact binary download/upload bytes (25.069289ms)
+✔ Webdav folder creation, rename and deletion pass authenticated ownership and exact paths (15.690334ms)
+✔ Webdav file operations reject unknown fields, ownership parameters and ambiguous paths before service work (47.187202ms)
+✔ Webdav upload accepts only bounded uncompressed octet-stream data (287.114299ms)
+✔ Webdav unexpected service errors never expose remote credentials or host paths (10.623178ms)
+✔ Webdav directory deletion reports the explicit unsupported operation safely (8.343306ms)
+✔ real CUID accounts own separate encrypted per-connection records; public DTOs never contain passwords or ciphertext (8.696439ms)
+✔ existing privateData binds encrypted credentials to both account and connection (1.432977ms)
+✔ create requires a successful probe and a functioning sealed store; failed persistence never reports an assignment (1.837195ms)
+✔ transient tests do not persist and wrong accounts, terminals, inactive accounts and body owner overrides cannot connect (1.327518ms)
+✔ updates retain omitted passwords only for the same target identity and require a fresh successful probe (3.604605ms)
+✔ equivalent normalized URL spelling does not require retyping a stored password (1.181098ms)
+✔ revision CAS rejects an update racing another committed edit and a stale disconnect (2.034642ms)
+✔ account deactivation during probe prevents persistence and leaves the previous record intact (1.10302ms)
+✔ content operations enforce readOnly before remote access and respect exact-name collision checks (3.00949ms)
+✔ invalid paths and injected persisted config cannot escape the owner scope or leak through public metadata (1.777585ms)
+✔ a busy transport is an honest capability and probe failure, never a successful connection (0.530468ms)
+✔ switching a manual connection to automatic mode preserves its explicit HTTPS WebDAV address and folder (0.955949ms)
+✔ only listing permits the empty connection root; file and directory mutations never operate on that root (2.255724ms)
+✔ generic automatic and empty-manual configurations use the exact collection URL without a Nextcloud or username suffix (0.725682ms)
+✔ directory deletion is unsupported and never reaches the transport, while listing advertises that limit (1.222981ms)
+✔ serializable admission permits only one of two already-probed creations at 99 and preserves all 100 visible records (153.251063ms)
+✔ existing over-limit rows remain listable and serialization retries are bounded without repeating the remote probe (18.35167ms)
+✔ all credential-bearing writes require a transaction and persistence failures never change the previous row (1.131152ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1327.257886

@@ -1,0 +1,60 @@
+{
+  "version": "0.1.22-x-DEV51",
+  "date": "2026-12-19",
+  "build": {
+    "fullExit": 0,
+    "backendFinalExit": 0,
+    "frontendFinalExit": 0,
+    "workspaceTypesExit": 0
+  },
+  "unit": {
+    "passed": 255,
+    "failed": 0,
+    "skipped": 0
+  },
+  "frontend": {
+    "passed": 214,
+    "failed": 0,
+    "skipped": 0
+  },
+  "focused": {
+    "backend": 36,
+    "ftpFtpsWire": 10,
+    "sftpWire": 11,
+    "commonSecurity": 8,
+    "transferForm": 16,
+    "transferBrowser": 12,
+    "browserRegressionsIncludingOtherProviders": 52
+  },
+  "chromium": {
+    "checks": 7,
+    "pageErrors": 0,
+    "unmockedRequests": 0,
+    "screenshots": 0
+  },
+  "integration": {
+    "exitCode": 0,
+    "database": "disposable PostgreSQL",
+    "transferChecks": [
+      "transfer-real-pg-encrypted-storage-and-http-owner-isolation",
+      "transfer-real-pg-json-revision-cas-rejects-concurrent-and-stale-writes",
+      "transfer-real-pg-erasure-rollback-commit-and-other-owner-retention"
+    ]
+  },
+  "unchangedFrozenReferenceFiles": 1727,
+  "mainBaselineAdvanced": false,
+  "productionCertified": false,
+  "productionInstalled": false,
+  "liveCustomerServerTested": false,
+  "nasChanged": false,
+  "bocoChanged": false,
+  "limits": [
+    "25 MiB per file",
+    "empty directories only",
+    "symlinks visible but not opened",
+    "no cross-provider copy/cut/paste yet",
+    "FTP/FTPS RNTO does not provide portable atomic no-replace",
+    "configured folder is navigation scope; remote-account rights/jail authoritative",
+    "full approved Portal redesign remains separate"
+  ]
+}

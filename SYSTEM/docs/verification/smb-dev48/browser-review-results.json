@@ -1,0 +1,67 @@
+{
+  "ok": true,
+  "scope": "Actual Core48 SMB form, provider chooser and CSS bundled locally. Every API response is a synthetic fixture; no real NAS, BoCo, production token or external service is contacted.",
+  "browser": "158.0.8127.0",
+  "checks": [
+    "The real chooser opens the SMB setup form with initial automatic settings",
+    "An automatic test failure opens manual settings and preserves every basic input",
+    "Manual port, SMB3, encryption and path constraints survive an automatic retry on the wire",
+    "A successful manual test leaves Save explicit and the screenshot shows only masked fixture credentials",
+    "Save runs the separate server check, clears the password and publishes exactly one public connection"
+  ],
+  "pageErrors": [],
+  "blockedRequests": [],
+  "screenshot": "/workspace/scratch/3284daed1955/smb-manual-ui-preview.png",
+  "requestEvidence": [
+    {
+      "path": "/api/system/explorer/workspace/connections/test",
+      "method": "POST",
+      "mode": "auto",
+      "port": 445,
+      "protocol": "auto",
+      "protection": "sign",
+      "folder": "",
+      "domain": "",
+      "hasPassword": true
+    },
+    {
+      "path": "/api/system/explorer/workspace/connections/test",
+      "method": "POST",
+      "mode": "auto",
+      "port": 1445,
+      "protocol": "smb3",
+      "protection": "encrypt",
+      "folder": "Belege/2026",
+      "domain": "TEST",
+      "hasPassword": true
+    },
+    {
+      "path": "/api/system/explorer/workspace/connections/test",
+      "method": "POST",
+      "mode": "manual",
+      "port": 1445,
+      "protocol": "smb3",
+      "protection": "encrypt",
+      "folder": "Belege/2026",
+      "domain": "TEST",
+      "hasPassword": true
+    },
+    {
+      "path": "/api/system/explorer/workspace/connections",
+      "method": "POST",
+      "mode": "manual",
+      "port": 1445,
+      "protocol": "smb3",
+      "protection": "encrypt",
+      "folder": "Belege/2026",
+      "domain": "TEST",
+      "hasPassword": true
+    }
+  ],
+  "publicCallback": {
+    "count": 1,
+    "id": "00112233-4455-6677-8899-aabbccddeeff",
+    "revision": 1,
+    "passwordPresent": false
+  }
+}

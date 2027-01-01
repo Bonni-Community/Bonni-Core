@@ -1,0 +1,330 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV26 check
+> npm run build && npm run typecheck && npm test && npm run test:integration && npm run verify:baseline && npm run inventory && npm run sync:check && npm run verify:port
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV26 build
+> npm run build -w @bonni/core-contracts && npm run build:http && npm run build:backend && npm run build -w @bonni/core-api-x && npm run build:frontend && node tools/stage-frontend.ts
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-contracts@0.1.22-x-DEV26 build
+> tsc -b
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV26 build:http
+> npm run build -w @bonni/core-http
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-http@0.1.22-x-DEV26 build
+> tsc -b
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV26 build:backend
+> npm run build -w @bonni/core-backend-x
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-backend-x@0.1.22-x-DEV26 build
+> npm run prisma:generate && npm run build:code
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-backend-x@0.1.22-x-DEV26 prisma:generate
+> npm run prisma:assemble-modules && prisma generate
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-backend-x@0.1.22-x-DEV26 prisma:assemble-modules
+> node --import tsx scripts/modules/assemble-module-prisma.ts
+
+[prisma-assembly] app.stueberlapp: 18 Prisma-Datei(en) -> backend/prisma/domains/assembled/app/stueberlapp
+[prisma-assembly] 1 Modul(e), 18 Prisma-Datei(en) assembliert.
+Loaded Prisma config from prisma.config.ts.
+
+Prisma config detected, skipping environment variable loading.
+Prisma schema loaded from prisma
+
+✔ Generated Prisma Client (v6.19.3) to ./../../node_modules/@prisma/client in 2.54s
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Interested in query caching in just a few lines of code? Try Accelerate today! https://pris.ly/tip-3-accelerate
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-backend-x@0.1.22-x-DEV26 build:code
+> tsc && npm run seed:typecheck && node ../../tools/copy-runtime-resources.ts
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-backend-x@0.1.22-x-DEV26 seed:typecheck
+> tsc -p tsconfig.seed.json
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-api-x@0.1.22-x-DEV26 build
+> tsc -b
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV26 build:frontend
+> npm run build -w @bonni/core-frontend-x
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-frontend-x@0.1.22-x-DEV26 build
+> vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 263 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                      0.40 kB │ gzip:   0.27 kB
+dist/assets/gourmet-logo-Dm8oWyJ8.jpg               53.94 kB
+dist/assets/stueberlapp-logo-CGfUNAlk.jpg           56.60 kB
+dist/assets/gourmet-rezept-Bg6guLBC.jpg             87.38 kB
+dist/assets/gourmet-vorraete-XCiS0-p8.jpg          114.66 kB
+dist/assets/kassenbuch-BGUyWM8c.jpg                115.98 kB
+dist/assets/lager-BOuVl087.jpg                     122.38 kB
+dist/assets/gourmet-speisekalender-DDUcO83r.jpg    123.95 kB
+dist/assets/meetapp-logo-DSB4AFNq.png              127.41 kB
+dist/assets/barkeeper-DW36THA2.jpg                 167.95 kB
+dist/assets/index-B_9ISENl.css                     344.53 kB │ gzip:  59.14 kB
+dist/assets/index-7IoaNvgU.js                    1,153.12 kB │ gzip: 331.55 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 5.38s
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV26 typecheck
+> tsc -b packages/contracts packages/http apps/api && tsc -p tsconfig.tests.json
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV26 test
+> node --import tsx --test tests/*.test.ts && node tools/test-mirror-journal.ts && npm test -w @bonni/core-frontend-x
+
+✔ native Nest method routes use Fastify and preserve HTTP 200 on existing POST handlers (267.102714ms)
+✔ nested groups preserve verified asynchronous request context and explicit parameter inheritance (22.364304ms)
+✔ guards on root mounts execute before the bounded parser and stop the handler (18.071751ms)
+✔ original origin guard rejects foreign websites and exposes only approved origins to CORS (17.654076ms)
+✔ bounded JSON rejects chunked excess, malformed JSON, compressed JSON and prototype pollution (26.874077ms)
+✔ raw binary uploads are preserved and do not pass through the JSON parser (18.847153ms)
+✔ original authentication rate limits run on native requests before credential work (32.887055ms)
+✔ native static files reject traversal and escaping symbolic links (40.025359ms)
+✔ protected cookies keep HttpOnly, SameSite Strict and independent paths (11.82548ms)
+✔ existing UUID fields are accepted by the constrained schema contract (2.186451ms)
+✔ UUID support does not allow injected SQL (0.847969ms)
+✔ app schema contracts still cannot target Core data (0.189209ms)
+✔ x has a separate local development port and ignores production Core variables (1.676329ms)
+✔ invalid ports fail before binding (1.178335ms)
+✔ development entry binds to loopback independently of production Core variables (0.411696ms)
+✔ Web bridge signs the exact destination, method, site, nonce and request body (17.473239ms)
+✔ Web bridge rejects forged or replayed response signatures (7.811247ms)
+✔ Web bridge rejects redirects and non-JSON responses without following destinations (0.905043ms)
+✔ Web bridge rejects oversized and malformed signed responses (8.211615ms)
+✔ Web bridge accepts HTTPS configuration and rejects credentials, queries and loopback (0.538854ms)
+✔ Orders are acknowledged after durable storage; duplicates remain idempotent (5.013005ms)
+✔ Orders are never acknowledged on local storage failure (0.338989ms)
+✔ Orders reject acknowledgements for another event (0.356195ms)
+✔ Matrix manager signs requests and verifies signed responses for its installation (2.496477ms)
+✔ Matrix manager rejects forged responses and signed responses for a different installation (1.355056ms)
+✔ Matrix manager keeps status, lifecycle, configuration and update grants separate (0.189629ms)
+✔ enabled feature module routes produce native Nest metadata and disappear on deactivation (2.197647ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2038.695839
+TAP version 13
+# Subtest: installing and reinstalling technical journals preserves every historical business value
+ok 1 - installing and reinstalling technical journals preserves every historical business value
+  ---
+  duration_ms: 186.89819
+  type: 'test'
+  ...
+# Subtest: a committed transaction mirrors related rows, IDs, exact decimals, binary data and defaults
+ok 2 - a committed transaction mirrors related rows, IDs, exact decimals, binary data and defaults
+  ---
+  duration_ms: 120.065952
+  type: 'test'
+  ...
+# Subtest: rolled-back source transactions never expose partial rows or queue entries
+ok 3 - rolled-back source transactions never expose partial rows or queue entries
+  ---
+  duration_ms: 89.571137
+  type: 'test'
+  ...
+# Subtest: concurrent increments replay in commit order without lost or duplicated values
+ok 4 - concurrent increments replay in commit order without lost or duplicated values
+  ---
+  duration_ms: 467.429156
+  type: 'test'
+  ...
+# Subtest: unavailable target retains the committed queue and recovers without losing existing data
+ok 5 - unavailable target retains the committed queue and recovers without losing existing data
+  ---
+  duration_ms: 101.443576
+  type: 'test'
+  ...
+# Subtest: lost acknowledgement is retried using a durable receipt and never duplicates a booking
+ok 6 - lost acknowledgement is retried using a durable receipt and never duplicates a booking
+  ---
+  duration_ms: 86.992289
+  type: 'test'
+  ...
+# Subtest: divergent target values are preserved and reported instead of overwritten
+ok 7 - divergent target values are preserved and reported instead of overwritten
+  ---
+  duration_ms: 61.190197
+  type: 'test'
+  ...
+# Subtest: a target constraint failure rolls back the complete batch and its receipt
+ok 8 - a target constraint failure rolls back the complete batch and its receipt
+  ---
+  duration_ms: 87.688514
+  type: 'test'
+  ...
+# Subtest: a fresh worker process resumes the durable journal
+ok 9 - a fresh worker process resumes the durable journal
+  ---
+  duration_ms: 415.004015
+  type: 'test'
+  ...
+# Subtest: timestamps compare by normalized UTC row images across different database session time zones
+ok 10 - timestamps compare by normalized UTC row images across different database session time zones
+  ---
+  duration_ms: 101.902527
+  type: 'test'
+  ...
+# Subtest: new unprepared business tables are detected before routed writes can silently escape replication
+ok 11 - new unprepared business tables are detected before routed writes can silently escape replication
+  ---
+  duration_ms: 80.592988
+  type: 'test'
+  ...
+# Subtest: ambiguous nullable unique keys are rejected without changing historical rows
+ok 12 - ambiguous nullable unique keys are rejected without changing historical rows
+  ---
+  duration_ms: 589.0359
+  type: 'test'
+  ...
+# Subtest: bulk changes and cascading deletes preserve complete related state
+ok 13 - bulk changes and cascading deletes preserve complete related state
+  ---
+  duration_ms: 374.375629
+  type: 'test'
+  ...
+# Subtest: local app migration ledgers do not block or overwrite mirrored business data
+ok 14 - local app migration ledgers do not block or overwrite mirrored business data
+  ---
+  duration_ms: 173.660236
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3218.140054
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-frontend-x@0.1.22-x-DEV26 test
+> node --test
+
+✔ live search changes the large plus into a clear button and restores the list (84.951914ms)
+✔ the contact view shows filled first and last names below its group, with only edit on the right (8.133793ms)
+✔ field changes stay in the draft until saving and cancel does not change the group template (20.750627ms)
+✔ saving sends contact values and the shared template in one request after the group-wide notice (17.917594ms)
+✔ deleting the last contact explicitly names the group and uses the confirmed revisions (18.07769ms)
+✔ the large plus offers both manual contact creation and CSV import, while search keeps its clear action (8.425092ms)
+✔ CSV import previews a selected file and sends only the explicitly selected, valid rows (41.893484ms)
+✔ QR is created against selected existing identity and shown as downloadable image (132.466329ms)
+✔ rapid duplicate submits create one credential (29.441656ms)
+✔ changing identity never displays an old delayed QR against the new person (41.088669ms)
+✔ failure retains user form without fabricating a QR (33.308667ms)
+✔ revocation targets correct identity and removes its visible QR (40.818ms)
+✔ personal identity does not require membership or login account (26.732329ms)
+✔ a technical account without a Person has no code issuance (11.952978ms)
+✔ manual or keyboard-scanner code is passed once, without interpreting a role (27.922924ms)
+✔ camera feature detection provides usable fallback without runtime exception (19.716386ms)
+✔ registry new person remains selected after list refresh and has no exclusive category field (46.636961ms)
+✔ existing QR is retrieved rather than replaced when displayed again (43.962813ms)
+✔ token change clears a pending creation and never reloads an old session into the new view (50.555092ms)
+✔ pagination uses the submitted filter even when a new search is still being typed (30.489445ms)
+✔ QR expiry does not silently shift an impossible local clock time at the spring DST transition (39.197863ms)
+✔ a stale camera error cannot close a newer active camera session (160.498884ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1712.206553
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV26 test:integration
+> node tools/test-integration.ts
+
+Disposable PostgreSQL ready.
+database-bootstrap: passed
+backend-regressions: passed
+full-core-http: passed
+rights-integrations-http: passed
+mirror-prepare-existing: passed
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV26 verify:baseline
+> node tools/verify-baseline.ts
+
+{
+  "branch": "x",
+  "baselineCommit": "4e6b5fc33834d8944d944cd0505bd5d03583040f",
+  "referenceFiles": 1727,
+  "referenceMatches": true,
+  "legacyRuntimeImports": false,
+  "expressInstalled": false
+}
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV26 inventory
+> node tools/inventory.ts
+
+{"sourceFiles":431,"expressImportFiles":96,"routeOrControllerFiles":66,"inventoryMatches":true}
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV26 sync:check
+> node tools/check-typescript-sync.ts
+
+{
+  "sourceBranch": "main",
+  "targetBranch": "x",
+  "reviewedMainCommit": "c288d5733e406db0cd56e802661e227fcd02bd84",
+  "pendingNewCommits": 0,
+  "initialMigrationComplete": true,
+  "scope": "committed-local-main-changes-since-review"
+}
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV26 verify:port
+> node tools/verify-port.ts
+
+{"release":"Bonni-Core-0.1.22-x-DEV26","mappedSourceFiles":451,"changedSourceFiles":107,"expressRuntimeInstalled":false}
+{"requiredOriginalRuntimeResources":1239,"deliveryTracked":true}

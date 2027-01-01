@@ -1,0 +1,63 @@
+ARG BOCO_BASE_IMAGE=bonni-core:0.1.22-amd64-fa4cc15a074a95cef4c3971a55571a63faf0cf71c116aae296637c3f5f582a02
+FROM ${BOCO_BASE_IMAGE} AS revision2-frontend
+WORKDIR /app/SYSTEM/frontend
+ENV NODE_ENV=development
+ENV NODE_OPTIONS=--max-old-space-size=1280
+COPY SYSTEM/frontend/package*.json ./
+RUN npm ci --include=dev --no-audit --no-fund
+COPY SYSTEM/frontend ./
+COPY SYSTEM/backend/scripts/runtime/operation-catalog.json /app/SYSTEM/backend/scripts/runtime/operation-catalog.json
+RUN npm test && npm run build
+COPY SYSTEM/backend/scripts/licenses /app/license-scripts
+RUN node /app/license-scripts/build-core-license-component.mjs --package-root /app/SYSTEM/frontend --output-root /app/core-licenses/frontend --component frontend --version 0.1.22
+
+FROM ${BOCO_BASE_IMAGE} AS revision2-backend
+WORKDIR /app/backend
+ENV NODE_OPTIONS=--max-old-space-size=1280
+RUN rm -rf dist src scripts prisma config legal ops bundled-modules public
+COPY SYSTEM/backend/package*.json ./
+RUN npm ci --include=dev --no-audit --no-fund
+COPY SYSTEM/backend ./
+COPY --from=revision2-frontend /app/SYSTEM/frontend/dist ./public/system
+COPY --from=revision2-frontend /app/core-licenses/frontend /app/licenses/platform/bonni-core/0.1.22/frontend
+ENV NODE_ENV=production
+ENV BONNI_PROJECT_ROOT=/app
+RUN node scripts/deployment/create-runtime-template.mjs && npm run build
+RUN node --import tsx --test tests/*.test.mjs
+RUN node scripts/licenses/build-core-license-component.mjs --package-root /app/backend --output-root /app/licenses/platform/bonni-core/0.1.22/backend --component backend --version 0.1.22
+RUN node scripts/licenses/finalize-core-license-payload.mjs --license-root /app/licenses --version 0.1.22 --notice /app/backend/legal/BONNI_CORE_LICENSE_NOTICE.md
+RUN node scripts/setup/prebuilt-frontend.mjs --write public/system && node scripts/setup/prebuilt-frontend.mjs --verify public/system
+RUN npm prune --omit=dev --no-audit --no-fund
+
+FROM ${BOCO_BASE_IMAGE} AS revision2-runtime
+ARG BOCO_SOURCE_SHA256
+LABEL org.opencontainers.image.revision=${BOCO_SOURCE_SHA256}
+LABEL org.bonni.structure.revision="2"
+LABEL org.bonni.build.kind="boco-local-development"
+WORKDIR /app/backend
+RUN rm -rf dist src scripts prisma config legal ops/migrations bundled-modules node_modules /app/public/system
+COPY --from=revision2-backend /app/backend/dist ./dist
+COPY SYSTEM/backend/src/system/update-runner ./dist/system/update-runner
+COPY --from=revision2-backend /app/backend/node_modules ./node_modules
+COPY --from=revision2-backend /app/backend/package.json /app/backend/package-lock.json ./
+COPY --from=revision2-backend /app/backend/prisma ./prisma
+COPY --from=revision2-backend /app/backend/prisma.config.ts ./prisma.config.ts
+COPY --from=revision2-backend /app/backend/config ./config
+COPY --from=revision2-backend /app/backend/scripts ./scripts
+COPY --from=revision2-backend /app/backend/legal ./legal
+COPY --from=revision2-backend /app/backend/ops/migrations ./ops/migrations
+COPY --from=revision2-backend /app/backend/bundled-modules ./bundled-modules
+COPY SYSTEM/backend/src/system/update-runner/build-authorization.mjs ./src/system/update-runner/build-authorization.mjs
+COPY SYSTEM/backend/src/system/update-runner/trusted-keys.mjs ./src/system/update-runner/trusted-keys.mjs
+COPY SYSTEM/backend/src/system/update-runner /runner/SYSTEM/backend/src/system/update-runner
+COPY SYSTEM/backend/ops/update-runner /runner/SYSTEM/backend/ops/update-runner
+COPY SYSTEM/backend/scripts/backup /runner/SYSTEM/backend/scripts/backup
+COPY SYSTEM/backend/scripts/runtime/runtime-mode-exclusion.mjs /runner/SYSTEM/backend/scripts/runtime/runtime-mode-exclusion.mjs
+COPY SYSTEM/backend/scripts/runtime /opt/bonni-deployment/backend/scripts/runtime
+COPY --from=revision2-backend /app/backend/docker-compose.deployment.yml /opt/bonni-deployment/backend/docker-compose.runtime.yml
+COPY --from=revision2-backend /app/backend/public/system /app/public/system
+COPY --from=revision2-backend /app/licenses /app/licenses
+COPY SYSTEM/backend/legal/core-license-predecessors /app/license-predecessors
+COPY SYSTEM/APP-INSTALL-TRUST.json /app/APP-INSTALL-TRUST.json
+COPY BOCO-BUILD.json /app/BOCO-BUILD.json
+RUN node --check dist/system/server/run-server.js && node --check scripts/deployment/unraid-runtime.mjs

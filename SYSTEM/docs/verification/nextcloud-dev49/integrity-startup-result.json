@@ -1,0 +1,13 @@
+{
+  "mode": "integration",
+  "signed": true,
+  "changedDistBlocked": true,
+  "testEnvironmentBlocked": true,
+  "restored": true,
+  "unsignedPendingBlocked": true,
+  "restoredAfterUnsigned": true,
+  "disposableRuntime": true,
+  "productionKeyUsed": false,
+  "originalRuntimeModified": false,
+  "publicKeyFingerprint": "a81d04dd63736018db3d04a44e9f08a458c7f4043b39087cd8949d6504a7f876"
+}

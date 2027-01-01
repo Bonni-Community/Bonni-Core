@@ -1,0 +1,9 @@
+import type {HostRestoreContext,RestoreAuthority} from './restore-host-runtime.mjs';
+export interface AppRealtimeAdmissionScope {moduleKey:'app.stueberlapp';scope:'stueberl.bar.open-tabs';streamId:string;revision:string;clusterId:string;databaseOid:string;databaseName:string;canonicalKey:string;target:'normal'|'redundant'|'local';endpointSha256:string}
+export interface AppRealtimeAdmission {schema:'bonni.app-realtime-admission/v1';operation:'initial'|'restore';operationId:string;planHash:string;profileSha256:string;routingHashes:readonly {path:string;sha256:string|null}[];programSha256:string;allowedProgramSha256:readonly string[];scopes:readonly AppRealtimeAdmissionScope[]}
+export const APP_REALTIME_ADMISSION_SCHEMA:'bonni.app-realtime-admission/v1';
+export function appRealtimeAdmissionPath(context:Pick<HostRestoreContext,'gateFile'>):string;
+export function buildRestoreAppRealtimeAdmission(options:{authority:RestoreAuthority;plan:Readonly<Record<string,unknown>>;proof:Readonly<Record<string,unknown>>;cohorts:Readonly<Record<string,unknown>>;programSha256:string;allowedProgramSha256:readonly string[]}):AppRealtimeAdmission;
+export function publishAppRealtimeAdmission(context:HostRestoreContext,authority:RestoreAuthority,value:AppRealtimeAdmission):Promise<{published:true;file:string}>;
+export function readInitialAppRealtimeScope(authority:RestoreAuthority,canonicalKey:string,target:{database:string;clusterId:string;originalOid:number},options?:{allowRestoreHistory?:boolean}):Promise<AppRealtimeAdmissionScope[]>;
+export function prepareInitialAppRealtimeAdmission(options:{context:HostRestoreContext;authority:RestoreAuthority;participants:{preparePlan(operationId:string,targets:readonly unknown[]):readonly {canonicalKey:string;replicaKeys:readonly string[]}[]};operationId:string;programSha256:string;verifyWritersStopped:(plan?:unknown)=>Promise<void>}):Promise<AppRealtimeAdmission>;

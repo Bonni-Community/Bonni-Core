@@ -1,0 +1,28 @@
+Command: npm run build:frontend && node tools/stage-frontend.ts && npm run typecheck:workspaces
+Exit: 0
+Output after the initial command header:
+✓ 327 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                      0.40 kB │ gzip:   0.27 kB
+dist/assets/gourmet-logo-Dm8oWyJ8.jpg               53.94 kB
+dist/assets/stueberlapp-logo-CGfUNAlk.jpg           56.60 kB
+dist/assets/gourmet-rezept-Bg6guLBC.jpg             87.38 kB
+dist/assets/gourmet-vorraete-XCiS0-p8.jpg          114.66 kB
+dist/assets/kassenbuch-BGUyWM8c.jpg                115.98 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+dist/assets/lager-BOuVl087.jpg                     122.38 kB
+dist/assets/gourmet-speisekalender-DDUcO83r.jpg    123.95 kB
+dist/assets/meetapp-logo-DSB4AFNq.png              127.41 kB
+dist/assets/barkeeper-DW36THA2.jpg                 167.95 kB
+dist/assets/index-D21LGuDL.css                     451.98 kB │ gzip:  78.71 kB
+dist/assets/index-CeInw5sw.js                    1,407.44 kB │ gzip: 408.25 kB
+✓ built in 3.61s
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV49 typecheck:workspaces
+> tsc -b apps/api && tsc -p apps/frontend/tsconfig.json && tsc -p tsconfig.tests.json

@@ -1,0 +1,32 @@
+[
+  {
+    "check": "build",
+    "exitCode": 0,
+    "seconds": 30.69,
+    "log": "/workspace/scratch/94428a54939a/completion-stueberl-final-build.log"
+  },
+  {
+    "check": "typecheck",
+    "exitCode": 0,
+    "seconds": 23.69,
+    "log": "/workspace/scratch/94428a54939a/completion-stueberl-final-typecheck.log"
+  },
+  {
+    "check": "test",
+    "exitCode": 0,
+    "seconds": 2.16,
+    "log": "/workspace/scratch/94428a54939a/completion-stueberl-final-test.log"
+  },
+  {
+    "check": "frontend",
+    "exitCode": 0,
+    "seconds": 68.06,
+    "log": "/workspace/scratch/94428a54939a/completion-stueberl-final-frontend.log"
+  },
+  {
+    "check": "desktop",
+    "exitCode": 0,
+    "seconds": 2.85,
+    "log": "/workspace/scratch/94428a54939a/completion-stueberl-final-desktop.log"
+  }
+]

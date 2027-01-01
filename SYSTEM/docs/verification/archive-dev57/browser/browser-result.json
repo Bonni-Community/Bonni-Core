@@ -1,0 +1,176 @@
+{
+  "source": "Actual Core React components; synthetic personal Store/worker responses; no Docker daemon or production catalog",
+  "checks": [
+    "Archive opens an installation offer without invoking archive inspection or auto-installing; personal Store install works without VNC and native Open navigates to the archive",
+    "Selected files remain inert; partial extraction confirms the saved prefix and retries only pending files with the same operation ID",
+    "A second personal account still has an uninstalled 7-Zip card after the first account installs it"
+  ],
+  "pageErrors": [],
+  "calls": [
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/connections"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/nextcloud-connections"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/transfer-connections"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/webdav-connections"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/usb-connections"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/cloud-connections"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/folders/caaaaaaaaaaaaaaaaaaaaaaa1"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/files/3b1f5a46-f0a0-4b9d-9cb9-8c6824b5519a/download"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/archive-tools"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/addons/docker/overview"
+    },
+    {
+      "owner": "a",
+      "method": "POST",
+      "route": "/api/addons/docker/programs/sevenzip/install",
+      "body": {}
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/addons/docker/overview"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/addons/docker/overview"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/document-archive?path="
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/addons/docker/overview"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/document-archive?path=archives"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/document-archive?path=archives%2Fy-2026"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/files/3b1f5a46-f0a0-4b9d-9cb9-8c6824b5519a/download"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/archive-tools"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/files/3b1f5a46-f0a0-4b9d-9cb9-8c6824b5519a/archive"
+    },
+    {
+      "owner": "a",
+      "method": "POST",
+      "route": "/api/system/explorer/workspace/files/3b1f5a46-f0a0-4b9d-9cb9-8c6824b5519a/archive/extract",
+      "body": {
+        "operationId": "96f86506-d08b-4d85-a4c6-c0c5c3effd50",
+        "entryIds": [
+          "report",
+          "photo"
+        ]
+      }
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/document-archive?path=archives%2Fy-2026"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/document-archive?path="
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/document-archive?path="
+    },
+    {
+      "owner": "a",
+      "method": "POST",
+      "route": "/api/system/explorer/workspace/files/3b1f5a46-f0a0-4b9d-9cb9-8c6824b5519a/archive/extract",
+      "body": {
+        "operationId": "96f86506-d08b-4d85-a4c6-c0c5c3effd50",
+        "entryIds": [
+          "photo"
+        ]
+      }
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/document-archive?path=archives%2Fy-2026"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/document-archive?path="
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/document-archive?path="
+    }
+  ],
+  "ok": true
+}

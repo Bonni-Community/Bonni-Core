@@ -1,0 +1,39 @@
+✔ FirstParty frontend commits with routes after authorization, preparation and registration (12.495917ms)
+✔ FirstParty hub failure leaves no previous or new frontend grant (4.25731ms)
+✔ FirstParty database failure leaves no previous or new frontend grant (3.400339ms)
+✔ FirstParty recheck failure leaves no previous or new frontend grant (3.465483ms)
+✔ FirstParty register failure leaves no previous or new frontend grant (5.178758ms)
+✔ FirstParty activation failure leaves no previous or new frontend grant (4.494048ms)
+✔ FirstParty publish failure leaves no previous or new frontend grant (4.467868ms)
+✔ discovery failure revokes an old grant before manifest IO (2.655408ms)
+✔ late cancellation never renews the previous live-file grant (5.57144ms)
+✔ frontend-only FirstParty packages publish after successful authorization (3.968566ms)
+✔ old runtime cleanup cannot revoke a newer separately published frontend generation (7.806966ms)
+✔ cancellation during database preparation stops reauthorization, import and registration (2.69686ms)
+✔ manifest package-path policy rejects traversal, absolute and portable/encoded aliases while preserving normal entries (150.447202ms)
+✔ normal bundles and safe historical registry fallbacks resolve within the actual package (18.52869ms)
+✔ real file redirection cannot become a module entry (4.67531ms)
+✔ real directory redirection cannot become a module entry (3.783186ms)
+✔ real package redirection cannot become a module entry (3.16117ms)
+✔ real inside-link redirection cannot become a module entry (3.43389ms)
+✔ real hardlink redirection cannot become a module entry (3.555574ms)
+✔ a denied execution authority stops the loader before preparation or any main-process import (191.016451ms)
+✔ the production loader blocks an escaping entry before database preparation or top-level module execution (98.559535ms)
+✔ the production loader rechecks paths after awaited preparation and never imports a newly redirected entry (78.205977ms)
+✔ a late fallback change is rejected, while an unchanged real backend bundle still reaches its import (115.192365ms)
+✔ lifecycle seal closes admission synchronously and drains previously queued operations after rejection (2.106582ms)
+✔ once cleanup revokes synchronously, shares the barrier under reentrancy, and retains rejection (0.545601ms)
+✔ runtime stop immediately invalidates admitted loads and waits for unpublished cleanup (5.097667ms)
+✔ failed drain reports error and never records unloaded (1.4677ms)
+✔ failed FirstParty cleanup fences retry before and after a deactivation barrier (1.345255ms)
+✔ supervisor shutdown seals admission synchronously and retains images until runtime and Prisma drain (3.950319ms)
+✔ unconfirmed runtime drain blocks Prisma, image deletion and supervisor acknowledgement (1.629143ms)
+✔ route removal retains an unconfirmed cleanup and retries it before admitting replacement (1.894102ms)
+ℹ tests 31
+ℹ suites 0
+ℹ pass 31
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2451.769718

@@ -1,0 +1,15 @@
+✔ all eleven NFC/presence SDK operations preserve wire URLs, methods, normalized bodies, tokens and cancellation (75.132029ms)
+✔ invalid management input is rejected before Core token lookup or network access (23.992561ms)
+✔ bridge calls require their explicit token and cannot fall back to a Core session (1.644302ms)
+✔ opaque references remain single encoded URL segments while exact dot segments cannot redirect endpoints (1.663124ms)
+✔ each SDK operation rejects private response additions and invalid date projections (4.954987ms)
+✔ HTTP errors preserve status without copying private bodies and AbortError identity stays intact (21.065215ms)
+✔ OpenAPI contains every native operation, opaque parameters and a separate bridge security scheme (45.045178ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1156.908092

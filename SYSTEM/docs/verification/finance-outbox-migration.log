@@ -1,0 +1,20 @@
+✔ finance expand is repeatable, preserves historical public evidence and the PDF FK, and grants only Core (1693.746693ms)
+✔ old and new writers share one atomic intent; intent failure rolls the message back (83.914083ms)
+✔ backfill uses bounded anti-join pages, skips locked rows, and leaves expired or terminal evidence untouched (356.006609ms)
+✔ legacy reactivation preserves event identity and active leases without reviving temporary terminal work (82.720505ms)
+✔ technical attempts use separate identities and preserve public attempt decisions and FK cleanup (69.9008ms)
+✔ DDL lock and separate backfill statement deadlines are enforced without partial work (2168.946589ms)
+✔ mirror replay keeps parent-child ordering and never derives an independent secondary writer (330.6175ms)
+✔ SQL policy matches all twenty existing protocol owners and keeps only history temporary (81.435375ms)
+✔ UTC timestamps keep native publish, trigger, backfill, age and legacy delays correct in UTC (84.981518ms)
+✔ UTC timestamps keep native publish, trigger, backfill, age and legacy delays correct in Europe/Berlin (111.955511ms)
+✔ UTC timestamps keep native publish, trigger, backfill, age and legacy delays correct in America/New_York (454.701334ms)
+✔ real PrismaPush after the applied Ops migration preserves all six UTC defaults and the bridge (2601.473206ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8785.747746

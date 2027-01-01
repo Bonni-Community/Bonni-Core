@@ -1,0 +1,58 @@
+{
+  "schema": "bonni.originals-purchasing-delta/v1",
+  "sourceArchive": "Bonni-Core-Update-Werkzeug-Managed-Quellstand-20261226.zip",
+  "sourceArchiveSha256": "2d56a6a1de8497ba249aea5fd0a82a500bde790d090148d3f6e6fd24b85de176",
+  "scope": "Original archive capabilities, purchasing Capture registry package and five proven baseline optional-object fields; native port and domain-message policy have their separate parent manifests",
+  "files": [
+    {
+      "path": "apps/backend/src/core/archive/module-archive-runtime.ts",
+      "beforeSha256": "62b6ce9a7a4ac9de6e87835fedf5024e5152de117b5ef327aeb8a61be33e4c7a",
+      "afterSha256": "e40391136e18781801831e0dbb50faafeacbda381b583ff0d1d9b695f9f33e43",
+      "bytes": 11584
+    },
+    {
+      "path": "apps/backend/src/core/module-services/module-services-runtime.ts",
+      "beforeSha256": "c3c175d2121cae86ea6b13864227a7d43217285c1f071654b0920695cc8cfd7c",
+      "afterSha256": "9dd64633eb4760611c5b1068624a41b1b89a4b851b27bd9bd76ba6b6c09ea0b5",
+      "bytes": 22080
+    },
+    {
+      "path": "apps/backend/src/platform/module-manager/registry/installed-module.repository.ts",
+      "beforeSha256": "42871286541bfacb3694b88488488522021e429c456dc597d0c356d73a2bccb6",
+      "afterSha256": "a684998e00c9e24310fb7eb06fbe21a969d930836b9ee751709b77b55bf35fb8",
+      "bytes": 8097
+    },
+    {
+      "path": "apps/backend/package.json",
+      "beforeSha256": "723ff78f59fef69fdd138fe3c5369316610dc302867fe5c605591a20ce965f85",
+      "afterSha256": "0f07f59a9023b224b242693420cc12cef13fcf92c5c03a3f8e31c4664173315e",
+      "bytes": 6957
+    },
+    {
+      "path": "package-lock.json",
+      "beforeSha256": "93824b07fc65332b6e1d9c5001b2b4c2ebec071d65c3a52e1660305a9cab946f",
+      "afterSha256": "0db950d9fa76aee5f09829acc3b6539600665516dede8dacf01f8684cbfc95a0",
+      "bytes": 198879
+    },
+    {
+      "path": "vendor/capture/bonni-capture-contracts-0.1.0-purchasing-20261229.tgz",
+      "beforeSha256": null,
+      "afterSha256": "abd3bf1dc0482b9b6ee6c3ba8bfe95a4e036cd4b77ef9b4cb93b5adc11c7d442",
+      "bytes": 12564
+    },
+    {
+      "path": "tests/module-archive-originals.test.ts",
+      "beforeSha256": null,
+      "afterSha256": "99c25deb2766c7eab2baf543efee5c04bafeee52b22d792ae1dab5fda241024b",
+      "bytes": 3509
+    },
+    {
+      "path": "tests/purchasing-capture-authority.test.ts",
+      "beforeSha256": null,
+      "afterSha256": "26da253e6f67b66d7aab331130c2514af5434b4c9d029a9c16ebdf131aefb5e0",
+      "bytes": 3753
+    }
+  ],
+  "published": false,
+  "trustResigned": false
+}

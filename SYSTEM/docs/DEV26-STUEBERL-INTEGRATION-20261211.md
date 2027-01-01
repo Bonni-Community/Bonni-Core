@@ -1,0 +1,19 @@
+# Bonni Core x DEV26: aktuelle Redundanz und StüberlApp-x
+
+DEV26 übernimmt den vollständigen gelieferten DEV25-Commit `069b4dee1fdf5b41ff5d8d0a0c2f38dc8fa37b1c` einschließlich der bestandserhaltenden dauerhaften Zeilenjournale. Die früheren offenen DEV24-Redundanzbefunde wurden damit bereits in DEV25 behoben. Die Reparatur wird hier nicht durch einen älteren Core-Stand ersetzt.
+
+Für StüberlApp-x DEV3 ergänzt dieser kombinierte Stand:
+
+1. Der eingeschränkte deklarative App-Schemavertrag erlaubt ausdrücklich den schon vorhandenen Typ UUID. SQL-Injektion und ein App-Vertrag für Core-Daten bleiben verboten.
+2. Beim Start aktivierte Fachmodule liefern native Nest-Routenmetadaten. Die Ausführung bleibt an die Lebenszyklusprüfung gebunden; deaktivierte oder ersetzte Module werden nicht durch alte Metadaten wieder freigegeben.
+3. Die genau bezeichneten lokalen Nachweistabellen `_BonniRuntimeMigration` und `_bonni_app_schema` werden wie `_prisma_migrations` lokal geführt. Ihr Anlegen durch die App-Aktivierung blockiert die Journalbereitschaft nicht. Ein erneutes Vorbereiten entfernt ausschließlich eventuell vorhandene Journaltrigger von diesen zwei technischen Tabellen. Geschäftszeilen und bereits offene Journalpakete werden nicht gelöscht oder zurückgesetzt. Nicht vorbereitete Geschäftstabellen werden weiterhin abgewiesen. Dieser Unterschied wurde durch die zuvor fehlschlagende echte Stüberl-Aktivierung in `both` nachgewiesen.
+
+UUID-Validator und Journalgrenze sind in regulärem main und x übernommen. Der kompilierte main-Journaldienst wurde aktualisiert. Dieselben 14 isolierten PostgreSQL-Journalregressionen bestehen auf main und x; darunter ein neuer Fall mit unterschiedlichen lokalen Migrationsnachweisen, identisch gespiegelten Geschäftszeilen und weiterhin abgewiesener neuer Geschäftstabelle.
+
+Die tatsächliche StüberlApp wurde über normale Core-Modulendpunkte installiert/aktiviert. Manager-/Lager-/Kassenprofile und das zentral verwaltete Barkeeperkonto wurden getrennt verwendet. Produktanlage, Wareneingang, Kreditprüfung, Kauf und identische Wiederholung funktionieren. Nach Eingang 10 und Verbrauch 2 beträgt der Bestand auf beiden Datenbanken 8. Ein vollständiger Zeilenvergleich aller **87 Core- und 249 Stüberl-Geschäftstabellen** findet keine Abweichung. Chromium lädt nach echter Core-Anmeldung die eingebettete App ohne abgewiesene getestete RPC-Aufrufe; das Produktbild wird dekodiert. Ein neuer Prozess registriert 532 App-Routen, insgesamt 869 native Routen, und erhält den Bestand.
+
+Der vollständige Core-Check umfasst Bau, Typprüfung, 27 API-/Transport-/Verbindungstests, 14 PostgreSQL-Journalfälle, 22 Frontendfälle, 69 bestehende Backendfälle sowie die zusätzliche HTTP-/Browser-/Rechte-/Bestandserhaltungs-Prüfkette. Die Stüberl-Nachweise liegen separat im App-Paket. Protokolle dieses kombinierten Stands liegen unter `docs/verification/dev26`. Dateien unter `pre-core25-merge` sind ausdrücklich historische, unveröffentlichte Vorprüfungen.
+
+Es wurden ausschließlich temporäre Datenbanken mit synthetischen Daten benutzt. Keine produktiven Datensätze oder BoCo wurden verändert. Infrastrukturabnahme, realer Zwei-Host-Stromausfall, automatische Katastrophenumschaltung, vorhandene auseinanderlaufende Altbestände, externe Zahlungsanbieter und produktive Ablösung sind nicht Gegenstand dieser Lieferung. Für Bestandsinstallationen bleiben die DEV25-Anweisungen zur bestandserhaltenden technischen Journalvorbereitung maßgeblich.
+
+Der fertige kombinierte DEV26-Quellstand wurde nochmals in einen neuen Ordner entpackt, frisch installiert, ohne und mit App-Schema vollständig gebaut und typgeprüft. Die direkt aus dem gebauten App-Modularchiv entpackte StüberlApp bestand dort den echten PostgreSQL-/Chromium-/Wiederanlauftest in `both`. Alle 511 Moduldateien blieben bytegleich zum Archiv. Die vollständigen Zeilen aller 336 geprüften Geschäftstabellen stimmten auf beiden Datenbanken überein.

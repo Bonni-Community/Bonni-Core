@@ -1,0 +1,11 @@
+PASS: Nest + actual Core scoped database/provider registries + PostgreSQL: cross-app decimal stock 74.875, idempotent finish, unchanged persisted records after reload, authorization preserved and disposed provider unavailable
+PASS: Hub starts headlessly without consumer-owned data or an additional listener
+PASS: the actual Stueberl wrapper retains restore, Core readiness and invalidation semantics
+PASS: the versioned SDK preserves actual Core capability subsets and legacy inventory consumers
+PASS: the actual Hocket catalog reads multiple pages, exact quantities and change epochs
+PASS: actual Works product and tree gateways retain physical identity and idempotent structural moves
+PASS: committed inventory survives response loss, authenticated retry and userless Core recovery exactly once
+PASS: cross-app reservations and Core authorization prevent unauthorized or duplicate stock writes
+PASS: new Hub provider generation preserves PostgreSQL records and retained consumer ports after restart
+PASS: deactivation drains an admitted real PostgreSQL transaction without committing or publishing it
+PASS: all 9 real Core/Hub/PostgreSQL interop cases; cleanup confirmed; no production systems contacted

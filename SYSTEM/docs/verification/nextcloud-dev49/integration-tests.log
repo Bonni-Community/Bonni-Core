@@ -1,0 +1,6 @@
+Disposable PostgreSQL ready.
+database-bootstrap: passed
+backend-regressions: passed
+full-core-http: passed
+rights-integrations-http: passed
+mirror-prepare-existing: passed

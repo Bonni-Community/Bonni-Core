@@ -1,0 +1,126 @@
+{
+  "schema": "bonni.database-restore-acceptance/v1",
+  "date": "2026-12-25",
+  "basis": "84d1b4aa46101462f9834b4885d4c815d39f49ce",
+  "scope": "Configured PostgreSQL full database cohorts and existing HTTP frontend contracts; local acceptance, no live installation",
+  "core": {
+    "build": true,
+    "buildCommands": [
+      "CHECKPOINT_DISABLE=1 npm run build",
+      "CHECKPOINT_DISABLE=1 npm run build:code -w @bonni/core-backend-x"
+    ],
+    "typecheck": true,
+    "unit": {
+      "tests": 642,
+      "pass": 641,
+      "fail": 0,
+      "skipped": 1,
+      "cancelled": 0,
+      "todo": 0,
+      "passed": true
+    },
+    "mirror": {
+      "tests": 15,
+      "pass": 15,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "passed": true
+    },
+    "frontend": {
+      "tests": 337,
+      "pass": 337,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "passed": true
+    },
+    "integration": {
+      "passed": true,
+      "backendRegressions": {
+        "tests": 70,
+        "pass": 70,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "passed": true
+      },
+      "httpChecks": 131,
+      "rightsChecks": 65,
+      "emergencyChecks": 14,
+      "metadata": {
+        "database": "disposable-local-postgresql",
+        "bootstrap": true,
+        "opsMigrations": true,
+        "backendRegressions": true,
+        "fullCoreHttp": true,
+        "rightsAndIntegrations": true,
+        "emergencyAdministration": true,
+        "productionDataAccessed": false
+      }
+    },
+    "financeMigration": 12,
+    "financeUpgrade": 27,
+    "typeAudit": {
+      "exitCode": 0,
+      "fullyTyped": false,
+      "typescriptSourceCoverageComplete": true,
+      "totalExplicitAny": 570
+    },
+    "inventory": {
+      "activeSourceFiles": 515,
+      "adapterFiles": 58,
+      "adapterDeclarations": 347,
+      "nativeDeclarations": 54
+    },
+    "portVerification": {
+      "passed": true,
+      "mappedSourceFiles": 451,
+      "changedSourceFiles": 147,
+      "requiredOriginalRuntimeResources": 1237,
+      "deliveryTracked": true
+    }
+  },
+  "restore": {
+    "tests": 108,
+    "pass": 108,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "todo": 0,
+    "passed": true
+  },
+  "stueberl": {
+    "commit": "a3a3ac4a089fb35ab9953521db6e02ac9080d944",
+    "tree": "b14e4290b384671264b9c821d5c5ef28e8a149aa",
+    "frontendFilesPreserved": 631,
+    "assetsPreserved": 21,
+    "appPostgresChecks": 13,
+    "existingSourceChecks": 11,
+    "restoreSqlSha256": "3071463be74b89b04ea8e759e5caba917e57a9b36b888f61d569ae55b827c089",
+    "generationReady": false
+  },
+  "archivePermissions": {
+    "explicitRuntimeGroupOnly": true,
+    "directories": "0750",
+    "files": "0640",
+    "privateAuthority": "0600",
+    "crossUidProcessExecuted": false,
+    "dockerDaemonExecuted": false
+  },
+  "limitations": [
+    "No live Linux/Windows/Docker deployment or operational acceptance",
+    "No push, production signing or release",
+    "Private complete maintenance profile and matching topology/program proofs required",
+    "Unknown schemas/divergent journals/current erasure conflicts fail closed",
+    "Legacy main-only backup accepted only for one physical target",
+    "Existing synchronous manual backup API retained; full cohort capture belongs to the independent host/cutover path",
+    "External OS/filesystem writers and generic external addon isolation not claimed",
+    "Existing update migration is not a global PostgreSQL fence against unknown external writers",
+    "Historical baseline/sync tools still need missing old Git objects",
+    "Bonni Core Bauplan and complete native migration are not finished"
+  ]
+}

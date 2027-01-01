@@ -1,0 +1,168 @@
+{
+  "ok": true,
+  "scope": "Actual Core53 chooser, Cloud OAuth/configuration form, server-USB form, fixed API helpers and CSS bundled locally. API and popup transport are synthetic fixtures. All nonlocal network is aborted. No real cloud, NAS, BoCo, production session, credentials or USB was used.",
+  "browser": "158.0.8127.0",
+  "checks": [
+    "Approved tab order, twelve providers and Mobilgeräte remain reachable with only the upper X",
+    "All four genuine Cloud forms report missing setup without a fake login or provider-password field",
+    "System administrator can configure an existing app with a masked secret, CAS and no member-connected callback",
+    "Popup starts inside user activation and forged origin/source/state messages cannot complete",
+    "One exact public callback saves the checked Cloud connection and appears in Meine Verbindungen",
+    "Native same-origin BroadcastChannel recovers a closed COOP-style popup without storage or duplicate completion",
+    "Owner change closes and cancels pending OAuth with no late connected callback",
+    "USB is a server/NAS volume, gives an honest unconfigured state and requires Test before Save",
+    "iPad portrait and narrow forms keep controls reachable without horizontal overflow",
+    "Popup codes and configuration secrets never enter browser storage or evidence"
+  ],
+  "pageErrors": [],
+  "blockedRequests": [],
+  "screenshots": [],
+  "storageEvidence": {
+    "localKeys": [
+      "runtimeEndpoint"
+    ],
+    "sessionKeys": [],
+    "oauthSecretsPresent": false
+  },
+  "requestEvidence": [
+    {
+      "path": "/api/system/explorer/workspace/cloud-connections/providers/onedrive/config",
+      "method": "GET",
+      "hasSecret": false,
+      "hasCode": false
+    },
+    {
+      "path": "/api/system/explorer/workspace/cloud-connections/providers/google/config",
+      "method": "GET",
+      "hasSecret": false,
+      "hasCode": false
+    },
+    {
+      "path": "/api/system/explorer/workspace/cloud-connections/providers/dropbox/config",
+      "method": "GET",
+      "hasSecret": false,
+      "hasCode": false
+    },
+    {
+      "path": "/api/system/explorer/workspace/cloud-connections/providers/box/config",
+      "method": "GET",
+      "hasSecret": false,
+      "hasCode": false
+    },
+    {
+      "path": "/api/system/explorer/workspace/cloud-connections/providers/onedrive/config",
+      "method": "GET",
+      "hasSecret": false,
+      "hasCode": false
+    },
+    {
+      "path": "/api/system/explorer/workspace/cloud-connections/providers/onedrive/config",
+      "method": "PUT",
+      "hasSecret": true,
+      "hasCode": false,
+      "revision": "\"0\""
+    },
+    {
+      "path": "/api/system/explorer/workspace/cloud-connections/oauth/start",
+      "method": "POST",
+      "provider": "onedrive",
+      "hasSecret": false,
+      "hasCode": false,
+      "readOnly": false
+    },
+    {
+      "path": "/api/system/explorer/workspace/cloud-connections/oauth/complete",
+      "method": "POST",
+      "provider": "onedrive",
+      "hasSecret": false,
+      "hasCode": true
+    },
+    {
+      "path": "/api/system/explorer/workspace/cloud-connections/providers/onedrive/config",
+      "method": "GET",
+      "hasSecret": false,
+      "hasCode": false
+    },
+    {
+      "path": "/api/system/explorer/workspace/cloud-connections/oauth/start",
+      "method": "POST",
+      "provider": "onedrive",
+      "hasSecret": false,
+      "hasCode": false,
+      "readOnly": false
+    },
+    {
+      "path": "/api/system/explorer/workspace/cloud-connections/oauth/complete",
+      "method": "POST",
+      "provider": "onedrive",
+      "hasSecret": false,
+      "hasCode": true
+    },
+    {
+      "path": "/api/system/explorer/workspace/cloud-connections/providers/onedrive/config",
+      "method": "GET",
+      "hasSecret": false,
+      "hasCode": false
+    },
+    {
+      "path": "/api/system/explorer/workspace/cloud-connections/oauth/start",
+      "method": "POST",
+      "provider": "onedrive",
+      "hasSecret": false,
+      "hasCode": false,
+      "readOnly": false
+    },
+    {
+      "path": "/api/system/explorer/workspace/cloud-connections/oauth/grants/00112233-4455-6677-8899-aabbccddeeff",
+      "method": "DELETE",
+      "hasSecret": false,
+      "hasCode": false
+    },
+    {
+      "path": "/api/system/explorer/workspace/cloud-connections/providers/onedrive/config",
+      "method": "GET",
+      "hasSecret": false,
+      "hasCode": false
+    },
+    {
+      "path": "/api/system/explorer/workspace/usb-connections/volumes",
+      "method": "GET",
+      "hasSecret": false,
+      "hasCode": false
+    },
+    {
+      "path": "/api/system/explorer/workspace/usb-connections/volumes",
+      "method": "GET",
+      "hasSecret": false,
+      "hasCode": false
+    },
+    {
+      "path": "/api/system/explorer/workspace/usb-connections/test",
+      "method": "POST",
+      "hasSecret": false,
+      "hasCode": false,
+      "volumeId": "published-usb",
+      "readOnly": false
+    },
+    {
+      "path": "/api/system/explorer/workspace/usb-connections",
+      "method": "POST",
+      "hasSecret": false,
+      "hasCode": false,
+      "volumeId": "published-usb",
+      "readOnly": false
+    },
+    {
+      "path": "/api/system/explorer/workspace/cloud-connections/providers/onedrive/config",
+      "method": "GET",
+      "hasSecret": false,
+      "hasCode": false
+    },
+    {
+      "path": "/api/system/explorer/workspace/cloud-connections/providers/onedrive/config",
+      "method": "GET",
+      "hasSecret": false,
+      "hasCode": false
+    }
+  ]
+}

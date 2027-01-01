@@ -1,0 +1,30 @@
+{
+  "schema": "bonni.smoke-buildkit-portable-tests/v1",
+  "ok": true,
+  "passed": 13,
+  "failed": 0,
+  "dockerExecuted": false,
+  "buildkitExecuted": false,
+  "registryOperations": 0,
+  "repositoryPatchApplied": false,
+  "sourceSha256": "1d0ff724d94e2cf56d3ab66843ec35fae621d8e012c84ab10b5e3f5491f9f1f7",
+  "testScriptSha256": "7ec41947ddf4f1954a8dffed4c2d40a4e5458fd0886ea86bbc69ac6482857bcc",
+  "baselineKind": "counterfactual-current-build-argument",
+  "baselineSourceSha256": "59366272fb27eb655683ac72297c36c7d703f931fa9101e6b30743adbd4c1fe0",
+  "scope": "Actual current Bash flow and explicit negative control in temporary tree, mocked local Docker/compose/host-policy/probe dependencies; shell argument, identity and cleanup checks only",
+  "checks": [
+    "normal",
+    "collision",
+    "same-id-collision",
+    "tag-failure",
+    "changed-before-build",
+    "build-failure",
+    "changed-during-build",
+    "removed-during-build",
+    "mutation-accepted",
+    "bare-id-input",
+    "original-tag-removed",
+    "cleanup-rm-failure",
+    "counterfactual-bare-ID-FROM-observed"
+  ]
+}

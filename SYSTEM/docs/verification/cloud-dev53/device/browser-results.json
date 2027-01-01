@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "scope": "Actual Core53 local-folder form and shared browser. Only synthetic picker handles and ephemeral OPFS test files; no user files, NAS, Apple login or external network.",
+  "browser": "158.0.8127.0",
+  "checks": [
+    "App Folder opens a real per-owner OPFS directory with an explicit browser-only label",
+    "Actual OPFS upload, folder create and empty-folder removal work through the shared browser",
+    "Account change clears device capabilities and does not display previous account files",
+    "Missing picker gives iCloud an actionable import fallback without Apple credentials or fake connection",
+    "A direct user click invokes the native picker contract, with a synthetic folder result only"
+  ],
+  "pageErrors": [],
+  "blockedRequests": []
+}

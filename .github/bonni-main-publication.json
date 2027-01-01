@@ -1,0 +1,17 @@
+{
+  "schema": "bonni.core-main-publication/v1",
+  "repository": "Bonni-Community/Bonni-Core",
+  "version": "0.1.24",
+  "sourceCommit": "802eb6913b796fc1687df67aaff72ba5a2dee5ad",
+  "sourceTree": "25872224c7e96c13d8945626c4a1deb29c829f25",
+  "sourceInventorySha256": "7019cb8f4ae3b2b3482c53f4cd33576b47176ec9d4df8b5dd8baf96ef55aa0f3",
+  "publicationRunId": "53186292808",
+  "publicationRunAttempt": "1",
+  "releaseId": 505231423,
+  "releasePublishedAt": "2027-01-01T19:39:05Z",
+  "releaseUrl": "https://github.com/Bonni-Community/Bonni-Core/releases/tag/v0.1.24",
+  "sourceRoot": "/",
+  "destinationRoot": "SYSTEM/",
+  "previousMainCommit": "c099959b121ff9ec7acc4e425335e8f19c147fe5",
+  "readmeManagedSha256": "4e2f241baa4cebcea320d9094323344106dc7098f4d78a32cb38f2d7c3334f78"
+}

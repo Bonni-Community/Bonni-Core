@@ -1,0 +1,8 @@
+{
+  "schema": "bonni.finance-test-fixture/v1",
+  "modelsSha256": "c75dce0e8dbba8672fd679881dbb269e9b6346d1dfc800cd3183328824da2b82",
+  "separateDatabases": true,
+  "separateRuntimeRoles": true,
+  "generatedClientIsDisposable": true,
+  "status": 0
+}

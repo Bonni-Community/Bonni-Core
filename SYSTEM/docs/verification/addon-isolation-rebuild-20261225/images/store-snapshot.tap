@@ -1,0 +1,21 @@
+✔ approved inventory is copied privately without evaluating code; later source changes cannot change the image (20.882251ms)
+✔ an unchanged entry never hides a changed imported dependency (7.745196ms)
+✔ snapshot refuses actual file-symlink redirection (6.767443ms)
+✔ snapshot refuses actual directory-symlink redirection (7.29293ms)
+✔ snapshot refuses actual hardlink redirection (9.179017ms)
+✔ forged inventories, aliases, duplicate files, missing entry and oversized files fail before execution (11.114959ms)
+✔ runtime build helper cannot execute package scripts, including with the old auto-build flag (6.363449ms)
+✔ shutdown seals new hosts immediately, retries failed disposal and refuses an unverified drain (0.820025ms)
+✔ image reservations are synchronous, separate by kind, and stay charged until confirmed deletion (11.802454ms)
+✔ failed or falsely successful deletion retains its lease and can be retried (13.166153ms)
+✔ only the store own inode is removed; foreign generations and dependency aliases survive (11.122374ms)
+✔ replacement inode is retained and cleanup refuses to pretend the old lease has drained (3.62508ms)
+✔ configured roots require canonical private owned directories; final disposal requires seal (1.667452ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 392.143539

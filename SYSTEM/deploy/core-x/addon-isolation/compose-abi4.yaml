@@ -1,0 +1,37 @@
+{
+  "services": {
+    "core": {
+      "user": "1000:1000",
+      "environment": {
+        "BONNI_ADDON_DOCKER_PROFILE": "bonni-core-addons-v1"
+      },
+      "security_opt": [
+        "apparmor=bonni-core-addons-v1",
+        "seccomp=${BONNI_ADDON_SECCOMP_FILE:?Verified policy path missing}",
+        "systempaths=unconfined"
+      ]
+    },
+    "bootstrap": {
+      "user": "1000:1000",
+      "environment": {
+        "BONNI_ADDON_DOCKER_PROFILE": "bonni-core-addons-v1"
+      },
+      "security_opt": [
+        "apparmor=bonni-core-addons-v1",
+        "seccomp=${BONNI_ADDON_SECCOMP_FILE:?Verified policy path missing}",
+        "systempaths=unconfined"
+      ]
+    },
+    "app-install": {
+      "user": "1000:1000",
+      "environment": {
+        "BONNI_ADDON_DOCKER_PROFILE": "bonni-core-addons-v1"
+      },
+      "security_opt": [
+        "apparmor=bonni-core-addons-v1",
+        "seccomp=${BONNI_ADDON_SECCOMP_FILE:?Verified policy path missing}",
+        "systempaths=unconfined"
+      ]
+    }
+  }
+}

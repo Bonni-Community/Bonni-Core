@@ -1,0 +1,12 @@
+{
+  "command": [
+    "npm",
+    "run",
+    "verify:baseline"
+  ],
+  "cwd": "bonni-core",
+  "exitCode": 1,
+  "log": "verify-baseline.log",
+  "generatedEvidence": null,
+  "repositoryReportRestored": false
+}

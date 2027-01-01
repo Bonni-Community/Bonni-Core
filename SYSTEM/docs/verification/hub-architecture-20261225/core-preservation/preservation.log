@@ -1,0 +1,93 @@
+{
+  "output": "/workspace/scratch/fba65833f95f/verification/core-preservation/preservation.json",
+  "allSelectedGroupsPreserved": true,
+  "groups": {
+    "frontend": {
+      "description": "All original tracked frontend files",
+      "originalFiles": 418,
+      "checkedFiles": 418,
+      "byteAndModeIdentical": true,
+      "noNonignoredAdditions": true,
+      "preserved": true,
+      "additions": [],
+      "failures": [],
+      "manifestSha256": "1fe3212bd4ad40c913927c02f5d298cda381f015cfcf3116d3513f300d757d1a"
+    },
+    "prisma": {
+      "description": "Prisma schema fragments and configuration",
+      "originalFiles": 31,
+      "checkedFiles": 31,
+      "byteAndModeIdentical": true,
+      "noNonignoredAdditions": true,
+      "preserved": true,
+      "additions": [],
+      "failures": [],
+      "manifestSha256": "ead961ac8a2a289ad1d78177b36b951ed4d44cac356a67ec15b4e686a18f44b8"
+    },
+    "activeNamedSchemas": {
+      "description": "Active named schema files and schema directories; includes Prisma, excludes inline schemas in edited API contracts",
+      "originalFiles": 37,
+      "checkedFiles": 37,
+      "byteAndModeIdentical": true,
+      "noNonignoredAdditions": true,
+      "preserved": true,
+      "additions": [],
+      "failures": [],
+      "manifestSha256": "cd68814f96832d4f81d37bc8510dc860688d104cde5c3b0d2d99a8b81a3f57bf"
+    },
+    "databaseMigrations": {
+      "description": "Active migration directories, including apps/backend/ops/migrations",
+      "originalFiles": 17,
+      "checkedFiles": 17,
+      "byteAndModeIdentical": true,
+      "noNonignoredAdditions": true,
+      "preserved": true,
+      "additions": [],
+      "failures": [],
+      "manifestSha256": "470c9ee60cee212b1b591b2b595e3025cdd4ddda579460b94275be87a01ccada"
+    },
+    "legacyTypeScriptReference": {
+      "description": "Complete immutable migration/typescript source reference",
+      "originalFiles": 1727,
+      "checkedFiles": 1727,
+      "byteAndModeIdentical": true,
+      "noNonignoredAdditions": true,
+      "preserved": true,
+      "additions": [],
+      "failures": [],
+      "manifestSha256": "b77594be6240c4adfe3c6f12d8b8d3014f667e7e29f56f248851dccdf26a6a84"
+    },
+    "historicalVerificationMetadata": {
+      "description": "Historical baseline and reviewed-main metadata remain unchanged",
+      "originalFiles": 2,
+      "checkedFiles": 2,
+      "byteAndModeIdentical": true,
+      "noNonignoredAdditions": true,
+      "preserved": true,
+      "additions": [],
+      "failures": [],
+      "manifestSha256": "0d8c82c6b38fa672c03518e995285221419f72ccbba6b1b8e00eca735f2d85c7"
+    }
+  },
+  "intentionalDependencyLockChange": {
+    "path": "package-lock.json",
+    "preservationClaim": false,
+    "changed": true,
+    "baseSha256": "e06b923c16419bef530573f36c8a24e6685b2769995f56a1edf327403fa50f4d",
+    "currentSha256": "93824b07fc65332b6e1d9c5001b2b4c2ebec071d65c3a52e1660305a9cab946f",
+    "reason": "Versioned Hub contracts and local vendor dependencies added for the authorized architecture migration"
+  },
+  "localMain": {
+    "present": true,
+    "commit": "f61da73603ead2cf90f4bcb4d2b82d09ed9eabdc"
+  },
+  "historicalVerificationLimitation": {
+    "missingCommits": [
+      "4e6b5fc33834d8944d944cd0505bd5d03583040f",
+      "bb2affd65fa8d95c5e6c928b9ce1f8c11c4005af"
+    ],
+    "metadataPreservedAgainstBase": true,
+    "networkRecoveryAttempted": false,
+    "note": "Historical verify:baseline/sync:check references remain unchanged. This source-preservation proof uses the available saved isolation baseline, not missing historical commits."
+  }
+}

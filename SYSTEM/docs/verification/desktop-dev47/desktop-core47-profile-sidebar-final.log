@@ -1,0 +1,20 @@
+✔ shared desktop bookmarks preserve the existing login/launcher and application start policies (1.247818ms)
+✔ program shortcuts use the intersection of real active modules and assigned application access (0.974477ms)
+✔ personal desktop storage is scoped to account, organization and Core origin rather than application (0.173982ms)
+✔ a global Dashboard entry appears in the actual user panel and invokes the supplied host action (85.915908ms)
+✔ the desktop profile menu groups settings and documents above the Portal separator and logs out directly (29.094962ms)
+✔ the actual Core shell opens one shared desktop from every authorized app and returns to that app (83.054117ms)
+✔ a dashboard deep link remains behind authentication and does not replace ordinary application startup (38.502645ms)
+✔ the actual wrapper cancels stale program registries and separates document providers when accounts change (29.317706ms)
+✔ opaque app frames advertise desktop navigation without exposing credentials and reject unrelated senders (43.729283ms)
+✔ all three sidebar controls change rendered layout, preserve preferences and restore a hidden sidebar (127.378815ms)
+✔ sidebar state is isolated across accounts, organizations and Core IDs without leaking the previous layout (37.807375ms)
+✔ blocked browser storage leaves the three sidebar controls and restore button usable (29.541404ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 630.289717

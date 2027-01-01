@@ -1,0 +1,40 @@
+{
+  "schema": "bonni.managed-emergency-boundary-acceptance/v1",
+  "ok": true,
+  "actualDockerDaemon": false,
+  "productionDataAccessed": false,
+  "productionKeysUsed": false,
+  "published": false,
+  "managedLegacyProcessGuard": {
+    "tests": 5,
+    "passed": 5,
+    "skipped": 0,
+    "actualDeclarationsAndSchedulerCallback": true,
+    "managedCannotSpawnLegacy": true,
+    "legacyBehaviorPreserved": true,
+    "unknownProfileRejected": true
+  },
+  "receiptPermissions": {
+    "actualPostgreSQLMajors": [
+      16,
+      18
+    ],
+    "actualRedundantServer": true,
+    "activeMode": "0640",
+    "activeGroup": 1000,
+    "pendingMode": "0600",
+    "separateRootWriterToContainerReaderBoundaryTested": false
+  },
+  "backendBuildPassed": true,
+  "testTypecheckPassed": true,
+  "files": {
+    "apps/backend/src/platform/security/control/emergency-backend/emergency-backend-control.service.ts": "0795a2e8e7e8bae6e32049c456b8fecc428e6b80a44dad1673fe088bf403bd5c",
+    "apps/backend/dist/platform/security/control/emergency-backend/emergency-backend-control.service.js": "96e303f182380458e4aed065eadf0f6819a8fb15c4f7119f9c12621522117c80",
+    "apps/backend/scripts/runtime/core-x-emergency-lib.mjs": "aaf4c39974485091debcda71697ead72bdb171e8a7c527e623f9a2544f2ae713",
+    "tests/managed-emergency-autostart.test.ts": "a8ba4bd4d609dada427a1ab44c20bdbf62c88f747fa025da0f1050a71f782b36",
+    "tests/core-x-emergency.integration.ts": "90d005f7a240621bc5586409044954a97c118149ec09ca6f2b3709d1a00ad120",
+    "docs/verification/managed-emergency-autostart.log": "1a45b4e6a3d98f0e2bc81d4ccc65c984248aa4e8d7a76767038293ade2a8ec0d",
+    "docs/verification/core-x-emergency-16.log": "c9c235cb9199fb888b22a509f776ce13b4e726c5aab63eedae2790b26c83eae1",
+    "docs/verification/core-x-emergency-18.log": "389d53c868614e71d99dffd21082689ac9ca2cf7e15dc69534c40385facdb8f6"
+  }
+}

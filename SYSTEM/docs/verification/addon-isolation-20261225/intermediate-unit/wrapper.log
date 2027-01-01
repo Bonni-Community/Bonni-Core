@@ -1,0 +1,100 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.23 test
+> node tools/test-with-integrity.ts unit
+
+Signed runtime startup and fail-closed checks: passed
+unit-tests: starting
+unit-tests: FAILED
+e failure, never a successful connection (1.592621ms)
+✔ switching a manual connection to automatic mode preserves its explicit protocol, port, TLS mode and host key (1.863704ms)
+✔ only listing permits the empty connection root; file and directory mutations never operate on that root (3.724435ms)
+✔ empty directory deletion is delegated to the bounded transport and capabilities distinguish SFTP and FTP atomicity (1.803878ms)
+✔ an unpinned SFTP test may return a host-key challenge but no unverified connection can be persisted (0.991533ms)
+✔ plaintext FTP requires explicit consent and cannot persist an unacknowledged downgrade (0.240811ms)
+✔ retention serialization preserves deterministic hashes and typed database values (68.261352ms)
+✔ retention decisions cannot delete mandatory records, duplicate choices or omit approval reasons (15.20692ms)
+✔ retention anonymization keeps financial values and owned relations while removing personal fields (16.223306ms)
+✔ typed media contracts remain bound to the selected module (8.241115ms)
+✔ uploads require matching receipts and rejected RPC responses never pass as successful uploads (16.687491ms)
+✔ USB paths and published volume policies reject host-path injection; absent policy publishes nothing (2.771593ms)
+✔ actual signed USB worker reads, creates, downloads and renames files without following symlinks (62382.871607ms)
+✔ USB fd traversal rejects an outside symlink and keeps a concurrent exclusive-upload winner intact (29130.966438ms)
+✔ USB production mount gate, readonly, file size and nonrecursive deletion fail closed (24762.985253ms)
+✔ USB owned selections keep host paths private, enforce ACLs, serializable quota and local-only erasure (12.326775ms)
+✔ real USB HTTP surface authenticates before input and serves only public metadata with safe binary download (351.194206ms)
+✔ USB pinned mount identity rejects a remounted path and same-device bind mounts (0.92281ms)
+✔ USB timeout keeps a live worker slot until actual close and never inherits secrets or invokes a shell (9907.894011ms)
+✔ generic WebDAV auto uses the supplied collection and preserves explicit endpoints across mode changes (13.705873ms)
+✔ real localhost TLS wire requests retain root and UTF-8 collection URLs without adding username or provider paths (164.612766ms)
+✔ real generic WebDAV operations preserve conditional writes, exact bytes and root confinement (1033.781795ms)
+✔ generic wrapper inherits strict TLS, default host policy and no redirect credential forwarding (195.879381ms)
+✔ DAV XML/root guards and missing source ETags become generic WebDAV failures (358.478362ms)
+✔ generic mapped errors retain size/deadline/read-only protections without secrets or provider branding (482.437456ms)
+✔ real Webdav router, service, repository and private-data port compose for CUID owners without exposing or crossing credentials (482.293625ms)
+✔ personal Webdav erasure removes only exact selected owner scopes and preserves similar prefixes (15.364699ms)
+✔ personal Webdav erasure is idempotent and never changes other account settings (5.345861ms)
+✔ empty erasure scope issues no delete or verification query (0.279321ms)
+✔ every personal Webdav scope is validated before deleting or checking any rows (2.208129ms)
+✔ personal Webdav erasure verification detects remaining selected records without mutating them (1.29038ms)
+✔ personal Webdav deletion uses the enclosing transaction and rolls back after a later participant failure (1.431534ms)
+✔ Webdav routes require req.auth.accountId before parsing or calling any service, with no req.user fallback (403.104456ms)
+✔ Webdav connection routes forward only the authenticated actor and explicit revision (48.958599ms)
+✔ Webdav update and disconnect reject missing, weak or noninteger If-Match revisions before service work (52.770385ms)
+✔ Webdav file routes preserve relative paths and exact binary download/upload bytes (93.188993ms)
+✔ Webdav folder creation, rename and deletion pass authenticated ownership and exact paths (48.319106ms)
+✔ Webdav file operations reject unknown fields, ownership parameters and ambiguous paths before service work (72.477671ms)
+✔ Webdav upload accepts only bounded uncompressed octet-stream data (276.225621ms)
+✔ Webdav unexpected service errors never expose remote credentials or host paths (14.528183ms)
+✔ Webdav directory deletion reports the explicit unsupported operation safely (16.733026ms)
+✔ real CUID accounts own separate encrypted per-connection records; public DTOs never contain passwords or ciphertext (78.920488ms)
+✔ existing privateData binds encrypted credentials to both account and connection (141.345011ms)
+✔ create requires a successful probe and a functioning sealed store; failed persistence never reports an assignment (23.208332ms)
+✔ transient tests do not persist and wrong accounts, terminals, inactive accounts and body owner overrides cannot connect (17.918172ms)
+✔ updates retain omitted passwords only for the same target identity and require a fresh successful probe (32.543255ms)
+✔ equivalent normalized URL spelling does not require retyping a stored password (12.02333ms)
+✔ revision CAS rejects an update racing another committed edit and a stale disconnect (23.828682ms)
+✔ account deactivation during probe prevents persistence and leaves the previous record intact (2.346211ms)
+✔ content operations enforce readOnly before remote access and respect exact-name collision checks (44.335989ms)
+✔ invalid paths and injected persisted config cannot escape the owner scope or leak through public metadata (10.692142ms)
+✔ a busy transport is an honest capability and probe failure, never a successful connection (1.282932ms)
+✔ switching a manual connection to automatic mode preserves its explicit HTTPS WebDAV address and folder (9.431874ms)
+✔ only listing permits the empty connection root; file and directory mutations never operate on that root (12.813895ms)
+✔ generic automatic and empty-manual configurations use the exact collection URL without a Nextcloud or username suffix (4.759138ms)
+✔ directory deletion is unsupported and never reaches the transport, while listing advertises that limit (12.693868ms)
+✔ serializable admission permits only one of two already-probed creations at 99 and preserves all 100 visible records (1010.588821ms)
+✔ existing over-limit rows remain listable and serialization retries are bounded without repeating the remote probe (102.756751ms)
+✔ all credential-bearing writes require a transaction and persistence failures never change the previous row (9.734215ms)
+ℹ tests 763
+ℹ suites 0
+ℹ pass 760
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 173040.580234
+
+✖ failing tests:
+
+test at tests/external-addon-host.test.ts:1:5801
+✖ concurrency, abort, timeout and disposal revoke jobs and await worker termination (756.56462ms)
+  Error: EXTERNAL_ADDON_CALL_REVOKED
+      at externalAddonError (/tmp/bonni-core-integrity-suite-mlN7FQ/runtime/packages/contracts/src/external-addons.ts:90:24)
+      at fail (/tmp/bonni-core-integrity-suite-mlN7FQ/runtime/apps/backend/src/platform/module-manager/external-runtime/host.ts:89:117)
+      at AbortSignal.abort (/tmp/bonni-core-integrity-suite-mlN7FQ/runtime/apps/backend/src/platform/module-manager/external-runtime/host.ts:96:29)
+      at [nodejs.internal.kHybridDispatch] (node:internal/event_target:869:20)
+      at AbortSignal.dispatchEvent (node:internal/event_target:810:26)
+      at runAbort (node:internal/abort_controller:563:10)
+      at abortSignal (node:internal/abort_controller:527:3)
+      at AbortController.abort (node:internal/abort_controller:582:5)
+      at Timeout.<anonymous> (/tmp/bonni-core-integrity-suite-mlN7FQ/runtime/apps/backend/src/platform/module-manager/external-runtime/host.ts:77:50)
+      at listOnTimeout (node:internal/timers:685:17) {
+    code: 'EXTERNAL_ADDON_CALL_REVOKED',
+    statusCode: 503
+  }
+
+test at tests/native-runtime-health.test.ts:1:1
+✖ tests/native-runtime-health.test.ts (6389.653305ms)
+  'test failed'
+
+unit-tests_FAILED

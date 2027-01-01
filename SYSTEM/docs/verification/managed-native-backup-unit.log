@@ -1,0 +1,11 @@
+✔ native backup helper accepts only exact fresh stopped-writer job and rechecks before returning (95.22941ms)
+✔ managed reservation requires explicit new runner version and advertised capability (15.772627ms)
+✔ legacy leaves inline behavior selected, unknown profiles fail closed (0.590834ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1488.152193

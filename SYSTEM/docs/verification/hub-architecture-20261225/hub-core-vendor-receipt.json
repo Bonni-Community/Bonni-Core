@@ -1,0 +1,24 @@
+{
+  "schema": "bonni.hub-vendors/v1",
+  "coreVersion": "0.1.23",
+  "hubContractsVersion": "0.1.0",
+  "coreHubContractsVendor": "vendor/hub/bonni-hub-contracts-0.1.0-b7169b13e7de.tgz",
+  "vendors": [
+    {
+      "name": "@bonni/hub-contracts",
+      "file": "vendor/bonni-hub-contracts-0.1.0-b7169b13e7de.tgz",
+      "sha256": "b7169b13e7de5afbecac6c1659579f8174197e17a3c1857d9de4fff89e340ddb"
+    },
+    {
+      "name": "@bonni/core-contracts",
+      "file": "vendor/bonni-core-contracts-0.1.23-861da682a4bb.tgz",
+      "sha256": "861da682a4bb47d095f57bec0a1faee23394addcb8bfebaa151f5a32c33adeab"
+    },
+    {
+      "name": "@bonni/sdk",
+      "file": "vendor/bonni-sdk-0.1.23-596ed55cd124.tgz",
+      "sha256": "596ed55cd1243505eb5fe235f769b7e34d05876fc67d46df509d7a88b152c421"
+    }
+  ],
+  "published": false
+}

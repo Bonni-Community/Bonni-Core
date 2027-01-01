@@ -1,0 +1,45 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-backend-x@0.1.22-x-DEV28 prisma:validate-isolated
+> npm run prisma:assemble-modules && node scripts/database/validate-isolated-schemas.mjs
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-backend-x@0.1.22-x-DEV28 prisma:assemble-modules
+> node --import tsx scripts/modules/assemble-module-prisma.ts
+
+[prisma-assembly] 0 Modul(e), 0 Prisma-Datei(en) assembliert.
+[schema-validation] hocket: nicht installiertes optionales Modul
+[schema-validation] kontor: nicht installiertes optionales Modul
+[schema-validation] meet: nicht installiertes optionales Modul
+[schema-validation] stueberl: nicht installiertes optionales Modul
+[schema-validation] pos: nicht installiertes optionales Modul
+[schema-validation] hub: nicht installiertes optionales Modul
+[schema-validation] gourmet: nicht installiertes optionales Modul
+[schema-validation] capture: nicht installiertes optionales Modul
+[schema-validation] paypal: nicht installiertes optionales Modul
+[schema-validation] works: nicht installiertes optionales Modul
+Loaded Prisma config from prisma.config.ts.
+
+Prisma config detected, skipping environment variable loading.
+Prisma schema loaded from ../../../../../../../tmp/bonni-schema-validation-1PKm4s/core.prisma
+The schema at ../../../../../../../tmp/bonni-schema-validation-1PKm4s/core.prisma is valid 🚀
+[schema-validation] core: OK
+Loaded Prisma config from prisma.config.ts.
+
+Prisma config detected, skipping environment variable loading.
+Prisma schema loaded from ../../../../../../../tmp/bonni-schema-validation-1PKm4s/people.prisma
+The schema at ../../../../../../../tmp/bonni-schema-validation-1PKm4s/people.prisma is valid 🚀
+[schema-validation] people: OK
+Loaded Prisma config from prisma.config.ts.
+
+Prisma config detected, skipping environment variable loading.
+Prisma schema loaded from ../../../../../../../tmp/bonni-schema-validation-1PKm4s/organization.prisma
+The schema at ../../../../../../../tmp/bonni-schema-validation-1PKm4s/organization.prisma is valid 🚀
+[schema-validation] organization: OK
+Loaded Prisma config from prisma.config.ts.
+
+Prisma config detected, skipping environment variable loading.
+Prisma schema loaded from ../../../../../../../tmp/bonni-schema-validation-1PKm4s/privacy.prisma
+The schema at ../../../../../../../tmp/bonni-schema-validation-1PKm4s/privacy.prisma is valid 🚀
+[schema-validation] privacy: OK

@@ -1,0 +1,217 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV23 check
+> npm run build && npm run typecheck && npm test && npm run test:integration && npm run verify:baseline && npm run inventory && npm run sync:check && npm run verify:port
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV23 build
+> npm run build -w @bonni/core-contracts && npm run build:http && npm run build:backend && npm run build -w @bonni/core-api-x && npm run build:frontend && node tools/stage-frontend.ts
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-contracts@0.1.22-x-DEV23 build
+> tsc -b
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV23 build:http
+> npm run build -w @bonni/core-http
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-http@0.1.22-x-DEV23 build
+> tsc -b
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV23 build:backend
+> npm run build -w @bonni/core-backend-x
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-backend-x@0.1.22-x-DEV23 build
+> npm run prisma:generate && npm run build:code
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-backend-x@0.1.22-x-DEV23 prisma:generate
+> npm run prisma:assemble-modules && prisma generate
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-backend-x@0.1.22-x-DEV23 prisma:assemble-modules
+> node --import tsx scripts/modules/assemble-module-prisma.ts
+
+[prisma-assembly] 0 Modul(e), 0 Prisma-Datei(en) assembliert.
+Loaded Prisma config from prisma.config.ts.
+
+Prisma config detected, skipping environment variable loading.
+Prisma schema loaded from prisma
+
+✔ Generated Prisma Client (v6.19.3) to ./../../node_modules/@prisma/client in 407ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Need your database queries to be 1000x faster? Accelerate offers you that and more: https://pris.ly/tip-2-accelerate
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-backend-x@0.1.22-x-DEV23 build:code
+> tsc && npm run seed:typecheck && node ../../tools/copy-runtime-resources.ts
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-backend-x@0.1.22-x-DEV23 seed:typecheck
+> tsc -p tsconfig.seed.json
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-api-x@0.1.22-x-DEV23 build
+> tsc -b
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV23 build:frontend
+> npm run build -w @bonni/core-frontend-x
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-frontend-x@0.1.22-x-DEV23 build
+> vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 263 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                      0.40 kB │ gzip:   0.27 kB
+dist/assets/gourmet-logo-Dm8oWyJ8.jpg               53.94 kB
+dist/assets/stueberlapp-logo-CGfUNAlk.jpg           56.60 kB
+dist/assets/gourmet-rezept-Bg6guLBC.jpg             87.38 kB
+dist/assets/gourmet-vorraete-XCiS0-p8.jpg          114.66 kB
+dist/assets/kassenbuch-BGUyWM8c.jpg                115.98 kB
+dist/assets/lager-BOuVl087.jpg                     122.38 kB
+dist/assets/gourmet-speisekalender-DDUcO83r.jpg    123.95 kB
+dist/assets/meetapp-logo-DSB4AFNq.png              127.41 kB
+dist/assets/barkeeper-DW36THA2.jpg                 167.95 kB
+dist/assets/index-B_9ISENl.css                     344.53 kB │ gzip:  59.14 kB
+dist/assets/index-HoRhwQOR.js                    1,153.12 kB │ gzip: 331.55 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 2.56s
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV23 typecheck
+> tsc -b packages/contracts packages/http apps/api && tsc -p tsconfig.tests.json
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV23 test
+> node --import tsx --test tests/*.test.ts && npm test -w @bonni/core-frontend-x
+
+✔ native Nest method routes use Fastify and preserve HTTP 200 on existing POST handlers (125.67023ms)
+✔ nested groups preserve verified asynchronous request context and explicit parameter inheritance (22.122234ms)
+✔ guards on root mounts execute before the bounded parser and stop the handler (12.438256ms)
+✔ original origin guard rejects foreign websites and exposes only approved origins to CORS (13.34411ms)
+✔ bounded JSON rejects chunked excess, malformed JSON, compressed JSON and prototype pollution (16.243047ms)
+✔ raw binary uploads are preserved and do not pass through the JSON parser (10.823386ms)
+✔ original authentication rate limits run on native requests before credential work (23.518761ms)
+✔ native static files reject traversal and escaping symbolic links (15.691369ms)
+✔ protected cookies keep HttpOnly, SameSite Strict and independent paths (11.717825ms)
+✔ x has a separate local development port and ignores production Core variables (1.745312ms)
+✔ invalid ports fail before binding (0.714453ms)
+✔ development entry binds to loopback independently of production Core variables (0.223239ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 770.991149
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-frontend-x@0.1.22-x-DEV23 test
+> node --test
+
+✔ live search changes the large plus into a clear button and restores the list (48.912855ms)
+✔ the contact view shows filled first and last names below its group, with only edit on the right (7.686985ms)
+✔ field changes stay in the draft until saving and cancel does not change the group template (19.312153ms)
+✔ saving sends contact values and the shared template in one request after the group-wide notice (18.324609ms)
+✔ deleting the last contact explicitly names the group and uses the confirmed revisions (11.028589ms)
+✔ the large plus offers both manual contact creation and CSV import, while search keeps its clear action (5.058853ms)
+✔ CSV import previews a selected file and sends only the explicitly selected, valid rows (20.94511ms)
+✔ QR is created against selected existing identity and shown as downloadable image (83.29736ms)
+✔ rapid duplicate submits create one credential (26.466204ms)
+✔ changing identity never displays an old delayed QR against the new person (30.92326ms)
+✔ failure retains user form without fabricating a QR (26.096218ms)
+✔ revocation targets correct identity and removes its visible QR (34.076416ms)
+✔ personal identity does not require membership or login account (29.044713ms)
+✔ a technical account without a Person has no code issuance (11.940312ms)
+✔ manual or keyboard-scanner code is passed once, without interpreting a role (24.798338ms)
+✔ camera feature detection provides usable fallback without runtime exception (19.25548ms)
+✔ registry new person remains selected after list refresh and has no exclusive category field (31.761125ms)
+✔ existing QR is retrieved rather than replaced when displayed again (35.875372ms)
+✔ token change clears a pending creation and never reloads an old session into the new view (38.991373ms)
+✔ pagination uses the submitted filter even when a new search is still being typed (25.898918ms)
+✔ QR expiry does not silently shift an impossible local clock time at the spring DST transition (26.557924ms)
+✔ a stale camera error cannot close a newer active camera session (138.336708ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1344.904835
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV23 test:integration
+> node tools/test-integration.ts
+
+Disposable PostgreSQL ready.
+database-bootstrap: passed
+backend-regressions: passed
+full-core-http: passed
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV23 verify:baseline
+> node tools/verify-baseline.ts
+
+{
+  "branch": "x",
+  "baselineCommit": "4e6b5fc33834d8944d944cd0505bd5d03583040f",
+  "referenceFiles": 1727,
+  "referenceMatches": true,
+  "legacyRuntimeImports": false,
+  "expressInstalled": false
+}
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV23 inventory
+> node tools/inventory.ts
+
+{"sourceFiles":431,"expressImportFiles":96,"routeOrControllerFiles":66,"inventoryMatches":true}
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV23 sync:check
+> node tools/check-typescript-sync.ts
+
+{
+  "sourceBranch": "main",
+  "targetBranch": "x",
+  "reviewedMainCommit": "2ba1d8af002d820b145afbbf14aacb2b091f9bb8",
+  "pendingNewCommits": 0,
+  "initialMigrationComplete": true,
+  "scope": "committed-local-main-changes-since-review"
+}
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV23 verify:port
+> node tools/verify-port.ts
+
+{"release":"Bonni-Core-0.1.22-x-DEV23","mappedSourceFiles":451,"changedSourceFiles":98,"expressRuntimeInstalled":false}

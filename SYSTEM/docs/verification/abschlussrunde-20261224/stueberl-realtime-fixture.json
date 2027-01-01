@@ -1,0 +1,11 @@
+{
+  "schema": "bonni.stueberl-realtime-test/v1",
+  "fullAppSchema": true,
+  "realInstallationContract": true,
+  "ownRuntimeRole": true,
+  "generatedClientIsDisposable": true,
+  "generationGateConfirmed": false,
+  "sourceSha256": "a76f0fbf72dcb6f9a23c9ecf3cb82a40a0bd85f5791ff4c3a7d13c7e3791be86",
+  "installationSha256": "43d3d9dbae189a4ab88887898898b29e4e6c80d66d0fc66df6dfdba7bfb61c90",
+  "status": 0
+}

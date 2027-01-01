@@ -1,0 +1,23 @@
+{
+  "ok": true,
+  "scope": "Actual Core desktop/wrapper/program-host source bundled by esbuild. Synthetic isolated authenticated API responses and a synthetic viewer document. No production installation or backend behavior is verified.",
+  "browser": "158.0.8127.0",
+  "assertions": [
+    "Start menu is narrow and exposes Programme, Einstellungen, Store and Abmelden",
+    "Settings opens as a separate draggable resizable window with the four XP icon entries",
+    "Taskbar right-click opens its customization and commits a 32 pixel height",
+    "Arbeitsplatz opens multiple windows with independent navigation and folder options",
+    "Two windows can be resized, placed side by side and activated in front",
+    "Store performs explicit real contract updates and personal installation through authenticated fixed routes",
+    "Programme launches the installed application into the shared taskbar with verified Core viewer only",
+    "Owner changes clear windows, program viewers and local preferences from the previous member",
+    "iPad portrait keeps folder options and the taskbar inside the viewport"
+  ],
+  "errors": [],
+  "screenshots": [
+    "/workspace/scratch/3284daed1955/desktop-review-arbeitsplatz.png",
+    "/workspace/scratch/3284daed1955/desktop-review-ordneroptionen.png",
+    "/workspace/scratch/3284daed1955/desktop-integration-review/desktop-actual-core.png",
+    "/workspace/scratch/3284daed1955/desktop-review-ipad-ordneroptionen.png"
+  ]
+}

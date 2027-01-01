@@ -1,0 +1,89 @@
+{
+  "schema": "bonni.core-container-smoke-followup/v1",
+  "reviewDate": "2027-01-01",
+  "version": "0.1.24",
+  "baseCommit": "8457b5675c66b8e79e9520e9dd1e99f346961625",
+  "failureEvidence": {
+    "repository": "Bonni-Community/Bonni-Core",
+    "runId": 53070142173,
+    "runAttempt": 1,
+    "headCommit": "8457b5675c66b8e79e9520e9dd1e99f346961625",
+    "url": "https://github.com/Bonni-Community/Bonni-Core/actions/runs/53070142173",
+    "jobId": 164338843243,
+    "stepNumber": 7,
+    "stepName": "Vollständigen Container vor der lokalen Freigabe mit getrennter Testidentität prüfen",
+    "jobConclusion": "failure",
+    "receipt": {
+      "schema": "bonni.core-container-preflight/v1",
+      "passed": false,
+      "phase": "smoke",
+      "error": "COMMAND_FAILED",
+      "name": "Error",
+      "status": 1
+    },
+    "priorSequentialChecksPassed": [
+      "synthetic image build",
+      "synthetic image integrity",
+      "real Docker host-policy with exact expected image/ABI4 receipt"
+    ],
+    "exactSmokeSubcommandKnown": false,
+    "rawLogsIncluded": false,
+    "productionSigningArtifactExported": false
+  },
+  "changes": [
+    "Existing immutable ID verification/deployment retained; synthetic mutation FROM uses a unique local tag bound to the same image ID before and after the build, with bounded cleanup.",
+    "Fixed smoke phase markers before steps; preflight extracts only exact allowlisted phase lines from captured stderr, exposes them only for the smoke phase.",
+    "Preflight tests exercise a real failing child process with sensitive synthetic output; no stdout/stderr/cause/Assertion detail reaches public failure.",
+    "Plan job runs the portable actual smoke shell harness before preparing a build."
+  ],
+  "targetedTests": {
+    "preflightAndExistingContracts": {
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0,
+      "log": "smoke-preflight-followup-tests.log",
+      "logSha256": "6cb7727b388bf55d595e6aa80fe0e0bdb05344754b1197962236bcc1f72eb93c"
+    },
+    "actualSmokeShellScenarios": {
+      "passed": 13,
+      "failed": 0,
+      "log": "smoke-buildkit-portable-tests.log",
+      "review": "smoke-buildkit-portable-review.json",
+      "testSha256": "27d8c0764e984e6c90c35f04ffc82edce3a5ee28854a6a39272682635b51fbad"
+    },
+    "shellSyntax": "passed",
+    "nodeSyntax": "passed",
+    "gitDiffCheck": "passed"
+  },
+  "files": [
+    {
+      "path": ".github/scripts/core-x-container-preflight.mjs",
+      "sha256": "ae22d17d996b40a23bb73501926b6c068778a8c471dae51e7a2c270b3dcfbaeb",
+      "bytes": 16850
+    },
+    {
+      "path": ".github/scripts/core-x-container-preflight.test.mjs",
+      "sha256": "ecc8d11fb8f8cba809b59211038a04e180b13feffe9c6782c57fd1e5d98c13f7",
+      "bytes": 14621
+    },
+    {
+      "path": ".github/workflows/core-x-container.yml",
+      "sha256": "20219d1bec3a92b6c16955bb8c493fc5c9c076fc565c4d8236360aa78fa16e87",
+      "bytes": 11988
+    },
+    {
+      "path": "deploy/core-x/smoke.sh",
+      "sha256": "9195e471997c4f8d7aec3561f41881ea7420cbe8e11be60dc7b276d8e0cf0664",
+      "bytes": 6159
+    },
+    {
+      "path": ".github/scripts/smoke-buildkit.test.sh",
+      "sha256": "27d8c0764e984e6c90c35f04ffc82edce3a5ee28854a6a39272682635b51fbad",
+      "bytes": 10816
+    }
+  ],
+  "limitations": [
+    "No Docker daemon or BuildKit was executed locally. The previous real failure has only a coarse smoke receipt; the next real run must establish complete smoke success or its exact fixed subphase.",
+    "No product architecture, admission, signing keys, approval allowlists or isolation policy contents changed. No GitHub writes by this agent."
+  ]
+}

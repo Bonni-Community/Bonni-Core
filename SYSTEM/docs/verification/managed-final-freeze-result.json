@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "actualDockerDaemon": false,
+  "checks": [
+    {
+      "major": 16,
+      "files": 2003,
+      "admission": true,
+      "privateUmaskPreservesRuntimeReadability": true
+    },
+    {
+      "major": 18,
+      "files": 2003,
+      "admission": true,
+      "privateUmaskPreservesRuntimeReadability": true
+    }
+  ]
+}

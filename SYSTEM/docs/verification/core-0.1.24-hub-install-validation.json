@@ -1,0 +1,289 @@
+{
+  "schema": "bonni.hub-install-adapter-validation/v1",
+  "coreVersion": "0.1.24",
+  "normalEnvelope": "bonni.standalone-addon/v1",
+  "requiredScopes": [
+    "RELEASE",
+    "ADDON:HUB"
+  ],
+  "databaseKitSchema": "bonni.app-database/v1",
+  "databaseKitAppId": "HUB",
+  "databaseDomain": "hub",
+  "delegates": [
+    "inventoryRecord",
+    "mutation",
+    "product",
+    "productComponent",
+    "stockItem",
+    "treeRecord"
+  ],
+  "checks": {
+    "backendBuild": true,
+    "workspaceTypes": true,
+    "publishedInterfaces22": true,
+    "rootUnit437": true,
+    "hubAndLegacyInstallCases24": true,
+    "databaseMirrorCases17": true,
+    "frontendTests": true,
+    "httpPostgresIntegration": true,
+    "moduleCompatibility27": true,
+    "actualPortablePrismaClientCrudNormalAndRedundant": true,
+    "generatedSQLSixModelsNoEnums": true,
+    "roleAndSchemaIsolation": true,
+    "retryPreservesRowsAndCredentials": true,
+    "ciCommandsIncludeHubChecks": true
+  },
+  "legacyHubWithoutPortableKit": "Existing bounded provider subsets remain supported; new certified portable Hub remains exact-six.",
+  "productionTrustChanged": false,
+  "productionSigningPerformed": false,
+  "productionDeploymentPerformed": false,
+  "productionHubCertificateConfirmed": false,
+  "containerEndToEndPerformed": false,
+  "remaining": [
+    "Confirm existing Hub signer and normally enroll its public identity in a newly signed Core.",
+    "Build and sign Hub and Stueberl packages normally.",
+    "Run actual joint signed-container/offline installation acceptance."
+  ],
+  "changedFiles": [
+    {
+      "path": "apps/backend/scripts/apps/provision-hub-domain.mjs",
+      "size": 7255,
+      "sha256": "cca9877a82437c00e4b4f2a97941d2217f585d1307d13d2bf5e6daff21a12067",
+      "gitBlobSha": "04843e532eaedee6c4fad54612388d850e8d9f49",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/backend/scripts/apps/hub-addon-database.mjs",
+      "size": 1832,
+      "sha256": "afc9ff92c1ea7625da87c574c04f5a0572dd8e9b34dae09d99f814e76b57170c",
+      "gitBlobSha": "cafd4b284ed55eba4f07d76ee6f05f2e3cc151f1",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/backend/scripts/apps/hub-addon-schema.mjs",
+      "size": 3622,
+      "sha256": "3ca44aa73a32bf87444e4dd49a3ad4030a0851d755abbcb5e4633205af349ace",
+      "gitBlobSha": "e3332028918fc96356a05160f72a26833235a11b",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/backend/src/platform/module-manager/compatibility/hub-database.ts",
+      "size": 838,
+      "sha256": "32c5cd74376b333f27de909a2216a5ce5f9d66e6809a6a4b06dc7f3a9b8c36d5",
+      "gitBlobSha": "ddc7828dfe9a5a6563e09e0a5ffce7539e5e2bd5",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/backend/src/platform/module-manager/distribution/maintenance-package-profile.ts",
+      "size": 964,
+      "sha256": "8e50a48b22463ad9da6964c0d237ed7b6d3f3129077333b9f1898b461d0faad4",
+      "gitBlobSha": "df112e04e934771ddc891134583bdd0d9d80178e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/backend/src/platform/module-manager/distribution/app-maintenance-install.ts",
+      "size": 6592,
+      "sha256": "847be24c9f6c8de100b91fd455592428a069d3f32aba505d22cf9790ddf3eff6",
+      "gitBlobSha": "17e57a33b49771f5bfe24508c7e08403836d2e3e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/backend/src/platform/module-manager/distribution/app-distribution.routes.ts",
+      "size": 14383,
+      "sha256": "e51c233a727067bfc7531bb71f466a426ce683b118471c6f1dd76d385bf8dcdf",
+      "gitBlobSha": "65a693943544537c208dca156db017185938f12f",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/backend/src/platform/module-manager/distribution/app-database-runtime.ts",
+      "size": 10390,
+      "sha256": "f59f581b82c7c6f5a9e80021d7d550d7fc38023604dc4ca4929ade8923259c70",
+      "gitBlobSha": "18a7c9b9c3642480eacaf10939531791096cbc69",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/backend/src/core/database/prisma.ts",
+      "size": 31204,
+      "sha256": "7a6ccafa4cd479e2a03b16c60c4a43c3590d824dec61f84b1b4436f2e20575d2",
+      "gitBlobSha": "fab91132e500d231eb4069ffd1c97e48be0e8120",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/backend/scripts/deployment/core-x-container/entrypoint.mjs",
+      "size": 7955,
+      "sha256": "b75aa9fc5a4572129585935783a32f0efba357c390bfa0e27f3fcd81db6d720e",
+      "gitBlobSha": "31d0421b2174af2c39bf797a47606288d5b97e4d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/backend/tests/hub-database-runtime.test.mjs",
+      "size": 3720,
+      "sha256": "9d2d9a45e4466a7344a415744fabd1456a91380533a6e079dc42084e2572ed2d",
+      "gitBlobSha": "2b0f73f1e99e79aa022df11473566a02ef3ce731",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/backend/tests/hub-addon-signature.test.mjs",
+      "size": 5155,
+      "sha256": "d1c68f97bd8ff9755b8518b7cae976e1012a94e7b82ef92f36c19a23ac606e41",
+      "gitBlobSha": "7c21d68a5c5d6d2e8e14b69eb94a6459f91b4f4e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/backend/tests/addon-distribution-adapter.test.mjs",
+      "size": 9903,
+      "sha256": "70fa4f2dd3a2245b586107d4c5f686181bc5700a958d588b3288b62deb91c022",
+      "gitBlobSha": "fa91b4177eb2c568a59b843909b7614206bd56be",
+      "mode": "100644"
+    },
+    {
+      "path": "deploy/core-x/README-DE.md",
+      "size": 9773,
+      "sha256": "0a62dd9b7701304ca28494dbb2c3507f33f8589a932962ab382edb6213f4ff72",
+      "gitBlobSha": "b850a2788ccc12b31e70f39f0ed1169748fecbbc",
+      "mode": "100644"
+    },
+    {
+      "path": "docs/RELEASE-0.1.24.md",
+      "size": 3730,
+      "sha256": "f9afe2d9b5e4c19a678d1d411cfa4085ccaf185ea9c55c60284c1548ba75a503",
+      "gitBlobSha": "e50485087e64f251d606799821d062adc312a4a3",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/hub-maintenance-domain.test.ts",
+      "size": 11901,
+      "sha256": "1adfbf8f9892c7e3745cfdcb3dc4c551972473bdb9c3faa14a6c3acbe9d6abaf",
+      "gitBlobSha": "718ff6d4e4409dd77e8a1734d619a245913ea77d",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/hub-maintenance-domain.integration.ts",
+      "size": 5504,
+      "sha256": "323a273495eed6d50cd153690e79f99cc8ff79c667ffd8ea2154f62b381eedf2",
+      "gitBlobSha": "dc3cfdd012be32a78cc1d02f1b3a42db5b2c06bd",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/fixtures/hub-maintenance-install/install.sql",
+      "size": 4854,
+      "sha256": "f99c6e7438c865da0c1dbe74bde3278ea275daea70a142bfec5402605571207c",
+      "gitBlobSha": "05e29b921c01672363273c92f01507e7786e6ad1",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/fixtures/hub-maintenance-install/models.prisma",
+      "size": 3910,
+      "sha256": "bffb598fd82b13de8df1999b6c8c38a193f08f1f8323733d75a2e985c5dc5672",
+      "gitBlobSha": "d6fad240fd497aa72b6ed7121b39b1f78bf51d63",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/fixtures/hub-maintenance-install/source.json",
+      "size": 1271,
+      "sha256": "e237edfc72ebe88b448e75661dd71a50997003af34de3f3ca395d7df102838db",
+      "gitBlobSha": "a5e81f8e8fe6f3c5ee2f7337f3df3b68f4648b6c",
+      "mode": "100644"
+    },
+    {
+      "path": "tools/test-with-integrity.ts",
+      "size": 3058,
+      "sha256": "0b5ab1daa0870ac2da70bf2cf779f0cac8adf0b1030d6bb72a547604cf03504b",
+      "gitBlobSha": "7df9a03074ff6b93c2f1ebdac1df128d7aa724e7",
+      "mode": "100644"
+    },
+    {
+      "path": "tools/test-mirror-journal.ts",
+      "size": 2002,
+      "sha256": "2888b3355d0f328ba8e7baf5ca752ebac7400db7abdfb2ce8e989fcb0604c5e5",
+      "gitBlobSha": "f0eda64a7d83e45fbcd9b72a4f04fd9998c18125",
+      "mode": "100644"
+    }
+  ],
+  "verificationFiles": [
+    {
+      "path": "/workspace/scratch/48371876b45c/stueberl-release/core-hub-backend-build.log",
+      "size": 1933,
+      "sha256": "e3a78a9b83d2b9ca99ddebb5253f0c349e640382fabdabb08fbde85a3a3f9fe9",
+      "gitBlobSha": "1d6189047d7bbdfd3e538f1c0e9df190c1cd69a2",
+      "mode": "100644"
+    },
+    {
+      "path": "/workspace/scratch/48371876b45c/stueberl-release/core-hub-typecheck.log",
+      "size": 282,
+      "sha256": "826eb4554937636de457db33974b821a8643c09526a3524b9c4639f5f45cb387",
+      "gitBlobSha": "1a1805b68e5d9f8d845e30ee40af071800e25b9f",
+      "mode": "100644"
+    },
+    {
+      "path": "/workspace/scratch/48371876b45c/stueberl-release/core-hub-interface-tests.log",
+      "size": 4075,
+      "sha256": "b30630a806370f52546c8036e516ecd469be27cd17e80c604f79dcb0efbd4761",
+      "gitBlobSha": "b166edec50ce37879a3503476bd832284b1ec11d",
+      "mode": "100644"
+    },
+    {
+      "path": "/workspace/scratch/48371876b45c/stueberl-release/core-hub-full-unit.log",
+      "size": 487,
+      "sha256": "1990a2a7a77d4baaec0053496f20caaeeab2e497253a709da2b03b1b7a74a809",
+      "gitBlobSha": "4ec4d211fc7e7628e76216752fb9de7ac3139bf7",
+      "mode": "100644"
+    },
+    {
+      "path": "/workspace/scratch/48371876b45c/stueberl-release/core-hub-http-integration.log",
+      "size": 348,
+      "sha256": "a22f2da1272b7b003f37fb7fae3d2d5c409744450d266dfd2338dd87f884b2b9",
+      "gitBlobSha": "65f477a52296cec37cb96f61b1a4e7f7da5f1dff",
+      "mode": "100644"
+    },
+    {
+      "path": "/workspace/scratch/48371876b45c/stueberl-release/core-hub-compatibility.log",
+      "size": 12386,
+      "sha256": "17a5dd18906988551179a0fac1e61b376ec01be58c10ef503932adca2c427b7b",
+      "gitBlobSha": "1de331a82c1d4c7c957217e82e509df65e370bd7",
+      "mode": "100644"
+    },
+    {
+      "path": "/workspace/scratch/48371876b45c/stueberl-release/core-hub-real-client.json",
+      "size": 376,
+      "sha256": "741222404922d91f55dc5e6c241bd825c204f7206e406986b190f9b172bffe5d",
+      "gitBlobSha": "dc3f1bf3a0588aae456f230d4cfa74e53b344051",
+      "mode": "100644"
+    },
+    {
+      "path": "/workspace/scratch/48371876b45c/stueberl-release/core-hub-fixed-policy-tests.log",
+      "size": 1951,
+      "sha256": "7101fd6c8319523e978ef6716c53db1b22f34cb36163fb8301bee268d283588a",
+      "gitBlobSha": "1c325e13a151ae64eb41d9583955a4dc13b65dde",
+      "mode": "100644"
+    },
+    {
+      "path": "/workspace/scratch/48371876b45c/stueberl-release/core-hub-combined-domain-tests.log",
+      "size": 4137,
+      "sha256": "5d1f8a41de52710cc6741d1c45c5ee141aa88c2647a4d1e2bde5014b0357590f",
+      "gitBlobSha": "8d2be7d416ab960c38b36676366f6314ba6ab848",
+      "mode": "100644"
+    },
+    {
+      "path": "/workspace/scratch/48371876b45c/stueberl-release/core-hub-runtime-tests.log",
+      "size": 1224,
+      "sha256": "c38b22d2acb86d791affcb7d302b9754c8373fbbec9de6e85084f177d86ba221",
+      "gitBlobSha": "37fbc557e1eb8b7ea8cbc5684f338715fa4ae9be",
+      "mode": "100644"
+    },
+    {
+      "path": "/workspace/scratch/48371876b45c/stueberl-release/core-hub-route-tests.log",
+      "size": 846,
+      "sha256": "fc53ea8166d4e2bf00ec4698c7bd7ba17113ade03654e0e0c9abd1dee3064e7b",
+      "gitBlobSha": "afe5b2bcd23f7bf56d91ac7c94cfb99da9480a05",
+      "mode": "100644"
+    },
+    {
+      "path": "/workspace/scratch/48371876b45c/stueberl-release/core-hub-github-helper-tests.log",
+      "size": 580,
+      "sha256": "396212878dedf3cb9e8559b6a34eb18a42f1a93ad0b92a1db481ee8872cdce6b",
+      "gitBlobSha": "b205a47db2e84465febd1a9fb95d71316efead8d",
+      "mode": "100644"
+    }
+  ]
+}

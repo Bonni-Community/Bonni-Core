@@ -1,0 +1,34 @@
+✔ parent policy requires exact profile, UID/GID, every capability set and enforced kernel policy (3.685391ms)
+✔ docker opt-in never treats arbitrary values as native mode (0.685041ms)
+✔ backend denial inventory equals the generated Docker parent profile inventory (3.559902ms)
+✔ missing namespace metadata retains the hidden child/root and refuses even a closed monitor as proof (129.289751ms)
+✔ global capacity includes unconfirmed children across roots and is released only after closed proof (87.435589ms)
+✔ reservations are atomic before descriptor awaits and a drain cancels a late spawn (2.773508ms)
+✔ monitor close alone cannot free a live PID namespace and a retry still targets namespace PID1 (42.84608ms)
+✔ successful preflight yields its global slot before the actual worker reserves one (3.091356ms)
+✔ a recycled PID is never signalled by a later drain of the original closed sandbox (2.227515ms)
+✔ monitor close waits for the actual delayed PID/starttime reap before releasing its lease (22.491789ms)
+✔ a zombie with the original starttime is still an unconfirmed namespace lease (42.438313ms)
+✔ preflight confirms delayed namespace reap before it permits a real worker reservation (45.956668ms)
+✔ approved inventory is copied privately without evaluating code; later source changes cannot change the image (25.934028ms)
+✔ an unchanged entry never hides a changed imported dependency (10.236734ms)
+✔ snapshot refuses actual file-symlink redirection (6.87792ms)
+✔ snapshot refuses actual directory-symlink redirection (17.270153ms)
+✔ snapshot refuses actual hardlink redirection (9.878765ms)
+✔ forged inventories, aliases, duplicate files, missing entry and oversized files fail before execution (4.632453ms)
+✔ runtime build helper cannot execute package scripts, including with the old auto-build flag (8.074391ms)
+✔ shutdown seals new hosts immediately, retries failed disposal and refuses an unverified drain (1.391516ms)
+✔ image reservations are synchronous, separate by kind, and stay charged until confirmed deletion (18.377271ms)
+✔ failed or falsely successful deletion retains its lease and can be retried (5.409207ms)
+✔ only the store own inode is removed; foreign generations and dependency aliases survive (7.111086ms)
+✔ replacement inode is retained and cleanup refuses to pretend the old lease has drained (3.343741ms)
+✔ configured roots require canonical private owned directories; final disposal requires seal (1.565057ms)
+✔ a replaced process lifetime directory is never traversed or removed (2.719286ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1610.325476

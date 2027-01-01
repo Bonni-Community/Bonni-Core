@@ -1,0 +1,13 @@
+{
+  "mode": "unit",
+  "signed": true,
+  "changedDistBlocked": true,
+  "testEnvironmentBlocked": true,
+  "restored": true,
+  "unsignedPendingBlocked": true,
+  "restoredAfterUnsigned": true,
+  "disposableRuntime": true,
+  "productionKeyUsed": false,
+  "originalRuntimeModified": false,
+  "publicKeyFingerprint": "8205c9024bb80bc45ee18ae95f8934d016c27a75c8b6805202e2eb3e5170ab8d"
+}

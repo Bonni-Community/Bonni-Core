@@ -1,0 +1,8 @@
+// Central shared placement/group metadata. No WorksApp technical or inspection data.
+model TreeRecord {
+  key       String   @id @db.VarChar(80)
+  value     Json
+  revision  Int      @default(1)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}

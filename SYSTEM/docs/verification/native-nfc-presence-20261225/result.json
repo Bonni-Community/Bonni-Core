@@ -1,0 +1,169 @@
+{
+  "schema": "bonni.native-nfc-presence-acceptance/v1",
+  "date": "2026-12-25",
+  "basis": {
+    "originalCheckpointCommit": "097b85d44ff14becb792b4addf5edc69eddb9c30",
+    "verifiedTree": "20c56e423b995506125a9f6b8232fc653e6a2041",
+    "syntheticImportCommit": "ea24cd39a987d8dfb759d179c446a9f8f19ecdd1"
+  },
+  "scope": {
+    "nfcManagementOperations": 3,
+    "presenceManagementOperations": 6,
+    "presenceBridgeReads": 2,
+    "retiredAdapterFiles": 2,
+    "businessLogicServicesUnchanged": true
+  },
+  "build": {
+    "fullBuild": true,
+    "backendRebuiltAfterIngressFix": true,
+    "workspaceTypecheck": true
+  },
+  "unit": {
+    "tests": 665,
+    "pass": 664,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 1,
+    "todo": 0
+  },
+  "mirror": {
+    "tests": 15,
+    "pass": 15,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "frontend": {
+    "tests": 337,
+    "pass": 337,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "targeted": {
+    "nfc": {
+      "tests": 7,
+      "pass": 7,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "presence": {
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "sdk": {
+      "tests": 7,
+      "pass": 7,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    }
+  },
+  "integration": {
+    "passed": true,
+    "backend": {
+      "tests": 70,
+      "pass": 70,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "httpChecks": 284,
+    "newHttpChecks": 153,
+    "encodedUrlChecks": 29,
+    "rightsChecks": 65,
+    "emergencyChecks": 14,
+    "metadata": {
+      "database": "disposable-local-postgresql",
+      "bootstrap": true,
+      "opsMigrations": true,
+      "backendRegressions": true,
+      "fullCoreHttp": true,
+      "rightsAndIntegrations": true,
+      "emergencyAdministration": true,
+      "productionDataAccessed": false
+    }
+  },
+  "inventory": {
+    "sourceFiles": 515,
+    "adapterFiles": 56,
+    "adapterDeclarations": 336,
+    "nativeDeclarationsIncludingControllers": 70,
+    "expandedEndpointParityCount": false
+  },
+  "portVerification": {
+    "mappedSourceFiles": 451,
+    "requiredOriginalRuntimeResources": 1237,
+    "retiredBackendAdapterFiles": 8,
+    "deliveryTracked": true
+  },
+  "typeAudit": {
+    "exitCode": 0,
+    "fullyTyped": false,
+    "typescriptSourceCoverageComplete": true,
+    "totalExplicitAny": 564
+  },
+  "preservation": {
+    "schema": "bonni.native-preservation/v1",
+    "baseCommit": "ea24cd39a987d8dfb759d179c446a9f8f19ecdd1",
+    "originalCheckpointCommit": "097b85d44ff14becb792b4addf5edc69eddb9c30",
+    "baseTree": "20c56e423b995506125a9f6b8232fc653e6a2041",
+    "scope": "Tracked original files and nonignored additions; generated ignored build output excluded",
+    "groups": {
+      "frontend": {
+        "files": 418,
+        "byteIdentical": true,
+        "manifestSha256": "a40fa007fe5b0b992c8dd7a3970f4eaaf5b0fd569a8b4dee98d2c6db5ae4ab36"
+      },
+      "originalReference": {
+        "files": 1727,
+        "byteIdentical": true,
+        "manifestSha256": "47b4788cc9ae7c80411a033960dc4f540a00beb0b1dc69cfc079ab5f6e370d42"
+      },
+      "databaseSchema": {
+        "files": 31,
+        "byteIdentical": true,
+        "manifestSha256": "49ceba2e20eddb999fed13c8b1bed10b857cdd8284777934e67c4cde89aeebc3"
+      },
+      "dependencyLock": {
+        "files": 1,
+        "byteIdentical": true,
+        "manifestSha256": "6844cc23e85f0687d936521efe41042854d43a173d500095fed7f617bed1034f"
+      },
+      "domainServices": {
+        "files": 2,
+        "byteIdentical": true,
+        "manifestSha256": "a4b67bb95b53d5195f201f04f0cf029b065bde32b98e194fcc6033d2f71d6429"
+      }
+    }
+  },
+  "historicalGates": {
+    "verifyBaseline": {
+      "exitCode": 1,
+      "reason": "Historical baseline commit unavailable"
+    },
+    "syncCheck": {
+      "exitCode": 1,
+      "reason": "Historical reviewed main objects and local main unavailable"
+    }
+  },
+  "limitations": [
+    "Complete native migration remains open",
+    "Shared authorization middleware remains; no claim that every guard is native",
+    "Existing Unix-socket skip retained; no new native test skip",
+    "Historical Git gates remain unresolved; no fabricated ancestry",
+    "Previous full database restore acceptance is not repeated in this round",
+    "No live Linux/Windows/Docker/Control-Plane acceptance",
+    "No production data, installation, push, signing with production keys or release"
+  ]
+}

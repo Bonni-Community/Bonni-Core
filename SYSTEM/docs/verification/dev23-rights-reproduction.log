@@ -1,0 +1,54 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV23 test:integration
+> node tools/test-integration.ts
+
+Disposable PostgreSQL ready.
+database-bootstrap: passed
+backend-regressions: passed
+full-core-http: passed
+rights-integrations-http: FAILED
+Seed started
+Das Kennwort des vorhandenen Bootstrap-Administrators wurde explizit aktualisiert.
+Seed finished
+Bootstrap-Administrator admin ist als sichtbares Mitglied im Core-Schema vorhanden, aktiv und besitzt die Administratorrolle.
+Zentrale Anmeldung sieht den aktiven Bootstrap-Administrator im Core-Schema.
+[bonni-core] Redundante Datenbankspiegelung fehlgeschlagen { code: 'P2003' }
+[bonni-core] Redundante Datenbankspiegelung fehlgeschlagen { code: 'P2003' }
+[bonni-core] Redundante Datenbankspiegelung fehlgeschlagen { code: 'P2003' }
+[bonni-core] Redundante Datenbankspiegelung fehlgeschlagen { code: 'P2003' }
+[bonni-core] Redundante Datenbankspiegelung fehlgeschlagen { code: 'P2003' }
+[bonni-core] Redundante Datenbankspiegelung fehlgeschlagen { code: 'P2003' }
+[bonni-core] Redundante Datenbankspiegelung fehlgeschlagen { code: 'P2003' }
+[bonni-core] Redundante Datenbankspiegelung fehlgeschlagen { code: 'P2003' }
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: POST /api/system/user: {"ok":true,"created":true,"account":{"id":"acc_e38fd98e248b6822002703aa2aa2d5a283b5","accountId":"acc_e38fd98e248b6822002703aa2aa2d5a283b5","loginName":"review-forbidden-admin","email":null,"type":"ADMIN","isActive":true,"personId":"cmxjbulnl001fk7lpauivcttm"},"personId":"cmxjbulnl001fk7lpauivcttm","memberId":null,"moduleAccess":[{"kind":"control-center","moduleKey":"control-center","moduleName":"Control Center","permissions":["Administrator"]}]}
+
+201 !== 403
+
+    at status (/workspace/scratch/5235f45cbf16/deliverables/Bonni-Core-x/tests/rights-and-integrations.integration.ts:41:10)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async <anonymous> (/workspace/scratch/5235f45cbf16/deliverables/Bonni-Core-x/tests/rights-and-integrations.integration.ts:65:3) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 201,
+  expected: 403,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+SYNCHRONOUS TERMINATION NOTICE: When explicitly exiting the process via process.exit or via a parent process, asynchronous tasks in your exitHooks will not run. Either remove these tasks, use gracefulExit() instead of process.exit(), or ensure your parent process sends a SIGINT to the process running this code.
+file:///workspace/scratch/5235f45cbf16/deliverables/Bonni-Core-x/tools/test-integration.ts:48
+  if (status !== 0) { console.error(output.slice(-8000)); throw new Error(name + '_FAILED'); }
+                                                                ^
+
+Error: rights-integrations-http_FAILED
+    at run (file:///workspace/scratch/5235f45cbf16/deliverables/Bonni-Core-x/tools/test-integration.ts:48:65)
+    at async file:///workspace/scratch/5235f45cbf16/deliverables/Bonni-Core-x/tools/test-integration.ts:57:3
+
+Node.js v24.24.0

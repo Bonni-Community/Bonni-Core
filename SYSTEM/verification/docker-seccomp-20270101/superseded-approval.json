@@ -1,0 +1,23 @@
+{
+  "schema": "bonni.superseded-runtime-approval/v1",
+  "reason": "Docker Compose seccomp transport repair changes protected validator bytes; a new prepared runtime and matching existing-key Windows signature are required.",
+  "oldApprovalCommit": "a4d55d4f6fd7195bf964e1622d933fb7a5b4ff15",
+  "failedFinishRun": "53013091169",
+  "oldPreparedRun": "52948814114",
+  "oldPreparedSource": "ae426f397eb634808a0e18f466b031451a886001",
+  "version": "0.1.24",
+  "productionPublished": false,
+  "originalFilesRetainedInGitHistory": true,
+  "supersededFiles": [
+    {
+      "path": ".release/core-x/approval.json",
+      "size": 389,
+      "sha256": "d01fe85f597d4f11c449c4910e9b8e5c4774ee1410c121b039842845a4f5cbfe"
+    },
+    {
+      "path": ".release/core-x/CORE-INTEGRITY.json",
+      "size": 6736478,
+      "sha256": "b2b9773ae75e3b62ea61980f55d931dae41fb1afaa5592050a53649d01c443d8"
+    }
+  ]
+}

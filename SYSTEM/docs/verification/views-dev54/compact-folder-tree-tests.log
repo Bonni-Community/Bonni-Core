@@ -1,0 +1,13 @@
+✔ folder plus reads lazily without opening; folder labels open the selected node (73.869567ms)
+✔ collapse aborts its read and an old response cannot replace a newer expanded branch (17.781734ms)
+✔ changing the owner scope aborts and discards another owner's outstanding folder reply (11.136775ms)
+✔ cycles, duplicate rows and unsupported entries cannot create a navigable recursive branch (11.993584ms)
+✔ an excessive child listing fails closed and an explicit retry can recover without exposing it (11.725995ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 490.895252

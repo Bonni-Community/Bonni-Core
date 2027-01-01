@@ -1,0 +1,17 @@
+✔ missing namespace metadata retains the hidden child/root and refuses even a closed monitor as proof (132.290522ms)
+✔ global capacity includes unconfirmed children across roots and is released only after closed proof (86.675328ms)
+✔ reservations are atomic before descriptor awaits and a drain cancels a late spawn (2.945617ms)
+✔ monitor close alone cannot free a live PID namespace and a retry still targets namespace PID1 (41.956574ms)
+✔ successful preflight yields its global slot before the actual worker reserves one (2.869442ms)
+✔ a recycled PID is never signalled by a later drain of the original closed sandbox (1.037844ms)
+✔ monitor close waits for the actual delayed PID/starttime reap before releasing its lease (21.917451ms)
+✔ a zombie with the original starttime is still an unconfirmed namespace lease (40.959513ms)
+✔ preflight confirms delayed namespace reap before it permits a real worker reservation (43.043806ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1411.241429

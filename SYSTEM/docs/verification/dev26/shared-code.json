@@ -1,0 +1,10 @@
+{
+  "mirrorSourceIdenticalOnMainAndX": true,
+  "mirrorSha256": "b83612bc7fa12b75f986cf1664f8d1afc6d07952863c8966f21f026d0624674f",
+  "coreSourceVersion": "0.1.22-x-DEV25",
+  "coreSourceCommit": "069b4dee1fdf5b41ff5d8d0a0c2f38dc8fa37b1c",
+  "currentVersion": "0.1.22-x-DEV26",
+  "coreBusinessTablesCompared": 87,
+  "stueberlBusinessTablesCompared": 249,
+  "mirrorTestsPerLine": 14
+}

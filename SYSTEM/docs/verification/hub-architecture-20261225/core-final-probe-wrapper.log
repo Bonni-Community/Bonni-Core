@@ -1,0 +1,7 @@
+Signed runtime startup and fail-closed checks: passed
+addon-runtime-probe: starting
+addon-runtime-probe: passed
+addon-runtime-probe-invalid-profile: starting
+addon-runtime-probe-invalid-profile: passed
+addon-runtime-probe-invalid-arguments: starting
+addon-runtime-probe-invalid-arguments: passed

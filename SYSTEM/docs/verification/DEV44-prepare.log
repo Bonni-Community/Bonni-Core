@@ -1,0 +1,6 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV44 integrity:prepare
+> node tools/core-integrity.ts prepare
+
+{"status":"prepared","file":"CORE-INTEGRITY.pending.json","version":"0.1.22-x-DEV44","files":24250}

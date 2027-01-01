@@ -1,0 +1,10 @@
+✔ PG16 managed native backup is full-cohort, exact-owned, resumable and downgrade guarded (10601.964572ms)
+✔ PG18 managed native backup is full-cohort, exact-owned, resumable and downgrade guarded (6551.300487ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19272.02501

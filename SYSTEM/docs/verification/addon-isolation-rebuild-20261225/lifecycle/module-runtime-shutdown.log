@@ -1,0 +1,15 @@
+✔ lifecycle seal closes admission synchronously and drains previously queued operations after rejection (2.186003ms)
+✔ once cleanup revokes synchronously, shares the barrier under reentrancy, and retains rejection (0.402546ms)
+✔ runtime stop immediately invalidates admitted loads and waits for unpublished cleanup (7.27096ms)
+✔ failed drain reports error and never records unloaded (0.960897ms)
+✔ failed FirstParty cleanup fences retry before and after a deactivation barrier (0.65059ms)
+✔ supervisor shutdown seals admission synchronously and retains images until runtime and Prisma drain (2.063728ms)
+✔ unconfirmed runtime drain blocks Prisma, image deletion and supervisor acknowledgement (1.064633ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 985.382476

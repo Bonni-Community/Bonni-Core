@@ -1,0 +1,45 @@
+✔ SMB requires explicit operator referral trust before DNS, temp files or any process (11.849017ms)
+✔ Samba subprocess uses protected ephemeral auth, pinned IP, safe defaults and no credential environment (17.510585ms)
+✔ configuration and path validation reject protocols, traversal and Samba command/mask syntax (6.03475ms)
+✔ host policy allows the NAS LAN address and ULA while rejecting mixed DNS, metadata and public plaintext (38.182235ms)
+✔ manual settings constrain protocol and port, health checks only the local client (15.561933ms)
+✔ listing parses bounded C-locale records, keeps provider paths and rejects ambiguous output (24.030505ms)
+✔ binary downloads keep bytes separate from diagnostics and enforce the byte limit (26.231887ms)
+✔ uploads stage privately then rename without overwrite and clean only the staging name on collision (14.951836ms)
+✔ mutations are rooted, nonrecursive, read-only aware and never expose generic commands (7.49744ms)
+✔ timeouts, output limits, concurrency and raw Samba errors stay bounded and sanitized (18.499698ms)
+✔ real SMB router, service, repository and private-data port compose for CUID owners without exposing or crossing credentials (156.012945ms)
+✔ personal SMB erasure removes only exact selected owner scopes and preserves similar prefixes (2.258548ms)
+✔ personal SMB erasure is idempotent and never changes other account settings (0.537488ms)
+✔ empty erasure scope issues no delete or verification query (0.222996ms)
+✔ every personal SMB scope is validated before deleting or checking any rows (0.969609ms)
+✔ personal SMB erasure verification detects remaining selected records without mutating them (0.376116ms)
+✔ personal SMB deletion uses the enclosing transaction and rolls back after a later participant failure (0.696288ms)
+✔ SMB routes require req.auth.accountId before parsing or calling any service, with no req.user fallback (162.50642ms)
+✔ SMB connection routes forward only the authenticated actor and explicit revision (24.566442ms)
+✔ SMB update and disconnect reject missing, weak or noninteger If-Match revisions before service work (33.181342ms)
+✔ SMB file routes preserve relative paths and exact binary download/upload bytes (21.905658ms)
+✔ SMB folder creation, rename and deletion pass authenticated ownership and exact paths (24.143665ms)
+✔ SMB file operations reject unknown fields, ownership parameters and ambiguous paths before service work (33.154001ms)
+✔ SMB upload accepts only bounded uncompressed octet-stream data (228.697875ms)
+✔ SMB unexpected service errors never expose remote credentials or host paths (9.330238ms)
+✔ real CUID accounts own separate encrypted per-connection records; public DTOs never contain passwords or ciphertext (10.315029ms)
+✔ existing privateData binds encrypted credentials to both account and connection (1.165724ms)
+✔ create requires a successful probe and a functioning sealed store; failed persistence never reports an assignment (1.677684ms)
+✔ transient tests do not persist and wrong accounts, terminals, inactive accounts and body owner overrides cannot connect (0.943399ms)
+✔ updates retain omitted passwords only for the same target identity and require a fresh successful probe (2.808997ms)
+✔ revision CAS rejects an update racing another committed edit and a stale disconnect (1.46178ms)
+✔ account deactivation during probe prevents persistence and leaves the previous record intact (0.699383ms)
+✔ content operations enforce readOnly before NAS access and respect collision checks (2.883168ms)
+✔ invalid paths and injected persisted config cannot escape the owner scope or leak through public metadata (1.061337ms)
+✔ client unavailability is an honest capability and probe failure, never a successful connection (0.532391ms)
+✔ switching a manual connection to automatic mode preserves its explicit encryption, SMB3 and custom port constraints (0.738692ms)
+✔ only listing permits the empty connection root; file and directory mutations never operate on that root (1.440127ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1183.110799

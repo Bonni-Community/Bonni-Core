@@ -1,0 +1,75 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV25 test
+> node --import tsx --test tests/*.test.ts && npm test -w @bonni/core-frontend-x
+
+✔ native Nest method routes use Fastify and preserve HTTP 200 on existing POST handlers (115.01158ms)
+✔ nested groups preserve verified asynchronous request context and explicit parameter inheritance (18.760939ms)
+✔ guards on root mounts execute before the bounded parser and stop the handler (17.695771ms)
+✔ original origin guard rejects foreign websites and exposes only approved origins to CORS (13.520422ms)
+✔ bounded JSON rejects chunked excess, malformed JSON, compressed JSON and prototype pollution (18.786227ms)
+✔ raw binary uploads are preserved and do not pass through the JSON parser (10.233492ms)
+✔ original authentication rate limits run on native requests before credential work (20.767415ms)
+✔ native static files reject traversal and escaping symbolic links (13.572348ms)
+✔ protected cookies keep HttpOnly, SameSite Strict and independent paths (7.633693ms)
+✔ existing UUID fields are accepted by the constrained schema contract (1.550914ms)
+✔ UUID support does not allow injected SQL (0.331599ms)
+✔ app schema contracts still cannot target Core data (0.129681ms)
+✔ x has a separate local development port and ignores production Core variables (1.230262ms)
+✔ invalid ports fail before binding (0.654955ms)
+✔ development entry binds to loopback independently of production Core variables (0.744477ms)
+✔ Web bridge signs the exact destination, method, site, nonce and request body (13.791412ms)
+✔ Web bridge rejects forged or replayed response signatures (2.345625ms)
+✔ Web bridge rejects redirects and non-JSON responses without following destinations (0.530211ms)
+✔ Web bridge rejects oversized and malformed signed responses (8.055904ms)
+✔ Web bridge accepts HTTPS configuration and rejects credentials, queries and loopback (0.309926ms)
+✔ Orders are acknowledged after durable storage; duplicates remain idempotent (3.117421ms)
+✔ Orders are never acknowledged on local storage failure (0.208527ms)
+✔ Orders reject acknowledgements for another event (0.191702ms)
+✔ Matrix manager signs requests and verifies signed responses for its installation (1.041614ms)
+✔ Matrix manager rejects forged responses and signed responses for a different installation (0.866516ms)
+✔ Matrix manager keeps status, lifecycle, configuration and update grants separate (0.142911ms)
+✔ enabled feature module routes produce native Nest metadata and disappear on deactivation (2.121084ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1090.721211
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-frontend-x@0.1.22-x-DEV25 test
+> node --test
+
+✔ live search changes the large plus into a clear button and restores the list (60.811349ms)
+✔ the contact view shows filled first and last names below its group, with only edit on the right (7.420718ms)
+✔ field changes stay in the draft until saving and cancel does not change the group template (20.005192ms)
+✔ saving sends contact values and the shared template in one request after the group-wide notice (16.11958ms)
+✔ deleting the last contact explicitly names the group and uses the confirmed revisions (15.238021ms)
+✔ the large plus offers both manual contact creation and CSV import, while search keeps its clear action (8.653113ms)
+✔ CSV import previews a selected file and sends only the explicitly selected, valid rows (22.94357ms)
+✔ QR is created against selected existing identity and shown as downloadable image (89.495683ms)
+✔ rapid duplicate submits create one credential (26.648435ms)
+✔ changing identity never displays an old delayed QR against the new person (30.520478ms)
+✔ failure retains user form without fabricating a QR (25.791774ms)
+✔ revocation targets correct identity and removes its visible QR (37.315471ms)
+✔ personal identity does not require membership or login account (26.449153ms)
+✔ a technical account without a Person has no code issuance (11.621055ms)
+✔ manual or keyboard-scanner code is passed once, without interpreting a role (26.15541ms)
+✔ camera feature detection provides usable fallback without runtime exception (18.449726ms)
+✔ registry new person remains selected after list refresh and has no exclusive category field (32.131381ms)
+✔ existing QR is retrieved rather than replaced when displayed again (32.178239ms)
+✔ token change clears a pending creation and never reloads an old session into the new view (43.528967ms)
+✔ pagination uses the submitted filter even when a new search is still being typed (30.974947ms)
+✔ QR expiry does not silently shift an impossible local clock time at the spring DST transition (26.44051ms)
+✔ a stale camera error cannot close a newer active camera session (141.599206ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1024.14961

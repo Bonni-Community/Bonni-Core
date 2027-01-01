@@ -1,0 +1,76 @@
+{
+  "source": "Actual React components and real IndexedDB in touch Chromium; synthetic HTTP storage with one deliberately lost confirmation",
+  "checks": [
+    "Both actual file bodies survive page reload; explicit resume is required",
+    "Another account cannot see or resume the first account queue",
+    "After response loss and reload, status skips the committed file and sends only the missing file",
+    "Cancel and shared logout cleanup remove retained file bodies; reload does not restore discarded jobs"
+  ],
+  "pageErrors": [],
+  "physicalSafariTest": false,
+  "calls": [
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/document-archive"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/document-archive"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/document-archive/uploads/1a43c2d4-035b-4591-9ceb-0cb0a2f5a528"
+    },
+    {
+      "owner": "a",
+      "method": "POST",
+      "route": "/api/system/explorer/workspace/document-archive/files",
+      "uploadId": "1a43c2d4-035b-4591-9ceb-0cb0a2f5a528"
+    },
+    {
+      "owner": "b",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/document-archive"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/document-archive"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/document-archive/uploads/1a43c2d4-035b-4591-9ceb-0cb0a2f5a528"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/document-archive/uploads/ef41a17e-5482-484f-9a95-aaa53c0fa741"
+    },
+    {
+      "owner": "a",
+      "method": "POST",
+      "route": "/api/system/explorer/workspace/document-archive/files",
+      "uploadId": "ef41a17e-5482-484f-9a95-aaa53c0fa741"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/document-archive"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/document-archive"
+    },
+    {
+      "owner": "a",
+      "method": "GET",
+      "route": "/api/system/explorer/workspace/document-archive"
+    }
+  ],
+  "ok": true
+}

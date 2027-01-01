@@ -1,0 +1,713 @@
+--- /dev/null
++++ b/apps/backend/src/platform/module-manager/loader/native-module-runtime.ts
+@@ -0,0 +1,159 @@
++import 'reflect-metadata';
++import { HttpException, RequestMethod, UseGuards, UseInterceptors, type CallHandler, type DynamicModule,
++  type ExecutionContext, type NestInterceptor, type Type } from '@nestjs/common';
++import { GLOBAL_MODULE_METADATA, GUARDS_METADATA, INTERCEPTORS_METADATA, METHOD_METADATA, MODULE_METADATA, PATH_METADATA } from '@nestjs/common/constants.js';
++import { RouteConfig } from '@nestjs/platform-fastify';
++import { FASTIFY_ROUTE_CONFIG_METADATA } from '@nestjs/platform-fastify/constants.js';
++import { finalize } from 'rxjs';
++import { collectRoutes, Router as createRouter, type HttpSurface, type Request, type RequestHandler, type Router } from '@bonni/core-http';
++import { NATIVE_MODULES_CONTRACT_VERSION, type NativeModulesPort } from '@bonni/core-contracts';
++
++export type FirstPartyNativeModulePort = NativeModulesPort<Type<unknown> | DynamicModule, RequestHandler>;
++type Endpoint = { method: string; path: string; target: object; name: string; descriptor: PropertyDescriptor };
++type Entry = { active: boolean; disposed: boolean; admission: RequestHandler; definition: Type<unknown> | DynamicModule;
++  endpoints: Endpoint[]; running: number; waiters: Array<() => void>; restoreMetadata: Array<() => void> };
++type Registry = { claims: Map<string, Entry>; admitted: WeakMap<object, Entry> };
++const registries = new WeakMap<HttpSurface, Registry>();
++function fail(code: string): never { throw Object.assign(new Error(code), { code, statusCode: 503 }); }
++const routeKey = (method: string, path: string) => method.toUpperCase() + ' ' + path.toLowerCase().replace(/:[a-z0-9_]+/g, ':param');
++const inactive = () => new HttpException({ code: 'MODULE_NATIVE_INACTIVE' }, 503);
++
++/** Inspect actual Nest metadata, rather than trusting a second route inventory. */
++function endpoints(definition: Type<unknown> | DynamicModule, prefix: string): Endpoint[] {
++  const found: Endpoint[] = [], visited = new Set<unknown>();
++  function visit(value: Type<unknown> | DynamicModule) {
++    if (visited.has(value)) return;
++    visited.add(value);
++    if (visited.size > 64) fail('MODULE_NATIVE_DEFINITION_INVALID');
++    const dynamic = typeof value === 'object' && value !== null ? value : null;
++    const module = dynamic?.module ?? value;
++    if (typeof module !== 'function') fail('MODULE_NATIVE_DEFINITION_INVALID');
++    if (dynamic?.global || Reflect.getMetadata(GLOBAL_MODULE_METADATA, module)) fail('MODULE_NATIVE_GLOBAL_SCOPE_FORBIDDEN');
++    for (const provider of [...(Reflect.getMetadata(MODULE_METADATA.PROVIDERS, module) || []), ...(dynamic?.providers || [])]) {
++      if (provider && typeof provider === 'object' && typeof provider.provide === 'string'
++        && /^APP_(?:GUARD|INTERCEPTOR|FILTER|PIPE)$/.test(provider.provide)) fail('MODULE_NATIVE_GLOBAL_SCOPE_FORBIDDEN');
++    }
++    const imports: unknown[] = [...(Reflect.getMetadata(MODULE_METADATA.IMPORTS, module) || []), ...(dynamic?.imports || [])];
++    for (const imported of imports) {
++      // Forward refs, promises and RouterModule indirection are deliberately
++      // not a v1 registration surface. Their effective paths cannot be checked here.
++      if (!imported || typeof imported !== 'function' && (typeof imported !== 'object' || !('module' in imported))) fail('MODULE_NATIVE_IMPORT_UNSUPPORTED');
++      visit(imported as Type<unknown> | DynamicModule);
++    }
++    const controllers = new Set<Type<unknown>>([...(Reflect.getMetadata(MODULE_METADATA.CONTROLLERS, module) || []), ...(dynamic?.controllers || [])]);
++    for (const controller of controllers) {
++      const base = Reflect.getMetadata(PATH_METADATA, controller);
++      if (typeof controller !== 'function' || typeof base !== 'string') fail('MODULE_NATIVE_CONTROLLER_INVALID');
++      for (let target = controller.prototype; target && target !== Object.prototype; target = Object.getPrototypeOf(target)) {
++        for (const name of Object.getOwnPropertyNames(target)) {
++          const descriptor = Object.getOwnPropertyDescriptor(target, name)!;
++          if (typeof descriptor.value !== 'function') continue;
++          const method = Reflect.getMetadata(METHOD_METADATA, descriptor.value);
++          if (method === undefined) continue;
++          const leaf = Reflect.getMetadata(PATH_METADATA, descriptor.value);
++          if (typeof leaf !== 'string' || !['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'].includes(RequestMethod[method] || '')) fail('MODULE_NATIVE_ROUTE_INVALID');
++          const path = '/' + [base, leaf].map(part => part.replace(/^\/+|\/+$/g, '')).filter(Boolean).join('/');
++          if (!/^\/[A-Za-z0-9_/:.-]+$/.test(path) || path.includes('//') || path.split('/').some(part => part === '.' || part === '..')
++            || !(path.toLowerCase() === prefix || path.toLowerCase().startsWith(prefix + '/'))) fail('MODULE_NATIVE_ROUTE_SCOPE_INVALID');
++          found.push({ method: RequestMethod[method]!, path, target, name, descriptor });
++          if (found.length > 256) fail('MODULE_NATIVE_DEFINITION_INVALID');
++        }
++      }
++    }
++  }
++  visit(definition);
++  if (!found.length) fail('MODULE_NATIVE_ROUTES_REQUIRED');
++  return found;
++}
++
++function registryFor(surface: HttpSurface): Registry {
++  let registry = registries.get(surface);
++  if (registry) return registry;
++  const ingress = surface.locals.nativeIngress as Router | undefined;
++  if (!ingress || !Array.isArray(surface.locals.nativeModules)) fail('MODULE_NATIVE_HOST_UNAVAILABLE');
++  registry = { claims: new Map(), admitted: new WeakMap() };
++  const own = registry;
++  // This extends only the existing bounded native admission chain. Business
++  // handlers are owned by real Nest controllers and never enter a Router.
++  ingress.use((request, response, next) => {
++    const path = typeof request.route?.path === 'string' ? request.route.path : '';
++    const entry = own.claims.get(routeKey(request.method, path))
++      || (request.method === 'HEAD' ? own.claims.get(routeKey('GET', path)) : undefined);
++    if (!entry) return next();
++    if (!entry.active || entry.disposed) return response.status(503).json({ code: 'MODULE_NATIVE_INACTIVE' });
++    try { return entry.admission(request, response, error => {
++      if (error) return next(error);
++      if (!entry.active || entry.disposed) return response.status(503).json({ code: 'MODULE_NATIVE_INACTIVE' });
++      own.admitted.set(request, entry); next();
++    }); } catch (error) { next(error); }
++  });
++  registries.set(surface, registry);return registry;
++}
++
++/** Only the authorized in-process loader calls this factory. The application
++ * receives the frozen port, never the host surface or its activation methods. */
++export function createStagedNativeModuleRuntime(surface: HttpSurface, moduleKey: string, legacyRouter: Router,
++  hostAdmission: RequestHandler) {
++  const key = /^(app|addon|plugin)\.([a-z0-9][a-z0-9-]*)$/.exec(moduleKey);
++  if (!key || typeof hostAdmission !== 'function') fail('MODULE_NATIVE_SCOPE_INVALID');
++  const prefix = '/api/' + key[1] + 's/' + key[2];
++  const registry = registryFor(surface);
++  let disposed = false, activated = false;
++  const own: Entry[] = [];
++  const port: FirstPartyNativeModulePort = Object.freeze({
++    contractVersion: NATIVE_MODULES_CONTRACT_VERSION,
++    register(input) {
++      if (disposed || activated) fail('MODULE_NATIVE_REGISTRATION_CLOSED');
++      if (surface.locals.nativeModulesSealed) fail('MODULE_NATIVE_RESTART_REQUIRED');
++      if (!input || typeof input.admission !== 'function' || !input.module || own.length >= 8) fail('MODULE_NATIVE_DEFINITION_INVALID');
++      const routes = endpoints(input.module, prefix), keys = new Set<string>();
++      const legacy = new Set([...collectRoutes(surface), ...collectRoutes(legacyRouter)].map(route => routeKey(route.method, route.path)));
++      for (const route of routes) {
++        const key = routeKey(route.method, route.path);
++        if (keys.has(key) || registry.claims.has(key) || legacy.has(key)) fail('MODULE_NATIVE_ROUTE_CONFLICT');
++        keys.add(key);
++      }
++      const admission = createRouter({ mergeParams: true });
++      admission.use(hostAdmission, input.admission);
++      const entry: Entry = { active: false, disposed: false, admission, definition: input.module, endpoints: routes, running: 0, waiters: [], restoreMetadata: [] };
++      const guard = { canActivate(context: ExecutionContext) {
++        const request = context.switchToHttp().getRequest<{ raw: Request }>();
++        if (!entry.active || entry.disposed || registry.admitted.get(request.raw) !== entry) throw inactive();
++        return true;
++      } };
++      const interceptor: NestInterceptor = { intercept(context: ExecutionContext, next: CallHandler) {
++        guard.canActivate(context);entry.running++;
++        return next.handle().pipe(finalize(() => {
++          entry.running--;
++          if (!entry.running) entry.waiters.splice(0).forEach(resolve => resolve());
++        }));
++      } };
++      for (const route of routes) {
++        // A cancelled pre-start contribution may later retry the same imported
++        // class. Restore exactly its prior metadata, including App decorators.
++        for (const key of [FASTIFY_ROUTE_CONFIG_METADATA, GUARDS_METADATA, INTERCEPTORS_METADATA]) {
++          const target = route.descriptor.value, hadOwn = Reflect.hasOwnMetadata(key, target), value = Reflect.getOwnMetadata(key, target);
++          entry.restoreMetadata.push(() => { if (hadOwn) Reflect.defineMetadata(key, value, target);else Reflect.deleteMetadata(key, target); });
++        }
++        RouteConfig({ ...(Reflect.getMetadata(FASTIFY_ROUTE_CONFIG_METADATA, route.descriptor.value) || {}), bonniNative: true })(route.target, route.name, route.descriptor);
++        UseGuards(guard)(route.target, route.name, route.descriptor);
++        UseInterceptors(interceptor)(route.target, route.name, route.descriptor);
++        registry.claims.set(routeKey(route.method, route.path), entry);
++      }
++      own.push(entry);surface.locals.nativeModules.push(input.module);
++    },
++  });
++  return Object.freeze({ runtime: port,
++    activate() { if (disposed) fail('MODULE_NATIVE_INACTIVE');activated = true;own.forEach(entry => { entry.active = true; }); },
++    dispose() {
++      // Revoke synchronously before waiting for admitted controller work.
++      disposed = true;own.forEach(entry => { entry.active = false;entry.disposed = true; });
++      if (!surface.locals.nativeModulesSealed) for (const entry of own) {
++        const index = surface.locals.nativeModules.indexOf(entry.definition);if (index >= 0) surface.locals.nativeModules.splice(index, 1);
++        for (const route of entry.endpoints) if (registry.claims.get(routeKey(route.method, route.path)) === entry) registry.claims.delete(routeKey(route.method, route.path));
++        entry.restoreMetadata.splice(0).reverse().forEach(restore => restore());
++      }
++      return Promise.all(own.map(entry => entry.running ? new Promise<void>(resolve => { entry.waiters.push(resolve); }) : Promise.resolve())).then(() => undefined);
++    },
++  });
++}
+--- a/apps/backend/src/platform/module-manager/loader/module-runtime.service.ts
++++ b/apps/backend/src/platform/module-manager/loader/module-runtime.service.ts
+@@ -74,6 +74,9 @@
+ import { assertExternalAddonDeclaration, stageIsolatedAddonRuntime } from '../external-runtime/module-runtime.js';
+ import { publishModuleFrontendState } from '../external-runtime/frontend-state.js';
+ import { disposeExternalAddonModule } from '../external-runtime/runtime-registry.js';
++import { createStagedNativeModuleRuntime } from './native-module-runtime.js';
++import { currentUserMiddleware } from '../../auth/middleware/current-user.middleware.js';
++import { requireAuth } from '../../security/identity/middleware/requireAuth.js';
+ 
+ export type RegisteredRuntimeModule = {
+   key: string;
+@@ -95,6 +98,7 @@
+ const isolatedRuntimeKeys = new Set<string>();
+ const frontendRevocations = new Map<string, () => void>();
+ const attachedRuntimeApps = new WeakSet<HttpSurface>();
++let nativeHostSurface: HttpSurface | undefined;
+ const LOAD_CANCELLED = "MODULE_RUNTIME_LOAD_CANCELLED";
+ let moduleRuntimeStopping = false;
+ let runtimeDrain: Promise<void> | undefined;
+@@ -211,6 +215,7 @@
+ 
+ function attachRuntime(app: HttpSurface) {
+   if (attachedRuntimeApps.has(app)) return;
++  if (app.locals.nativeIngress && Array.isArray(app.locals.nativeModules)) nativeHostSurface = app;
+   // If an enabled module failed during boot, retry it on its first business
+   // request. Previously the dynamic router simply fell through to the global
+   // 404 handler, hiding the real startup error behind dozens of misleading
+@@ -441,7 +446,16 @@
+       withWriteLock:withErasureWriteLock,
+       async assertPersonAvailable(identityId){await assertAccountNotErasing(identityId);const person=await corePrisma.person.findUnique({where:{id:identityId},select:{id:true}});if(!person)throw Object.assign(new Error('CUSTOMER_IDENTITY_UNAVAILABLE'),{code:'CUSTOMER_IDENTITY_UNAVAILABLE',statusCode:403});},
+     }) : undefined;
++    const moduleRouter = Router();
++    // This branch is reached only after authenticated First-Party execution
++    // approval and immutable image preparation. External runtimes return above.
++    const nativeModulesRuntime = nativeHostSurface && !nativeCapture && /^(app|addon|plugin)\.[a-z0-9][a-z0-9-]*$/.test(module.key)
++      ? (() => {
++        const nativeAdmission = Router();nativeAdmission.use(currentUserMiddleware, requireAuth);
++        return stageRuntime(createStagedNativeModuleRuntime(nativeHostSurface, module.key, moduleRouter, nativeAdmission));
++      })() : null;
+     const rawServices = {
++      ...(nativeModulesRuntime ? { nativeModules: nativeModulesRuntime.runtime } : {}),
+       ...(realtimeRuntime ? { realtime: realtimeRuntime.runtime } : {}),
+       ...(pdfJobs ? { backgroundPdfJobs: pdfJobs.runtime } : {}),
+       ...(customerAccessRuntime?{customerAccess:customerAccessRuntime.runtime}:{}),
+@@ -564,7 +578,6 @@
+       [key, guarded.includes(key) && value && typeof value === "object" ? guardErasurePort(value) : value])) as typeof rawServices);
+ 
+ 
+-    const moduleRouter = Router();
+     if (module.key === 'app.stueberlapp') moduleRouter.use((req, res, next) => {
+       if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.path.startsWith('/api/apps/stueberlapp/')) {
+         res.once('finish', () => { if (res.statusCode >= 200 && res.statusCode < 300) barRealtime.invalidate(); });
+@@ -644,6 +657,7 @@
+       () => {
+         if (coreCapabilitiesDisposed) throw Object.assign(new Error("IDENTITY_MODULE_INACTIVE"), { code: "IDENTITY_MODULE_INACTIVE", statusCode: 503 });
+         identityCapabilityActive = true;
++        nativeModulesRuntime?.activate();
+         if (module.key === 'app.stueberlapp') barRealtime.setEnabled(true);
+         pdfJobs?.activate();
+         customerAccessRuntime?.activate();
+--- a/packages/http/src/index.ts
++++ b/packages/http/src/index.ts
+@@ -251,6 +251,9 @@
+ }
+ 
+ export async function createNestApplication(surface: Router, providedAdapter?: FastifyAdapter): Promise<NestFastifyApplication> {
++  // Native feature contributions are a startup-only capability. Nest/Fastify
++  // cannot safely add or replace controller routes after initialisation.
++  surface.locals.nativeModulesSealed = true;
+   const adapter = providedAdapter || new FastifyAdapter({ routerOptions: { caseSensitive: false, ignoreTrailingSlash: true }, bodyLimit: 50 * 1024 * 1024, trustProxy: surface.settings['trust proxy'] || false });
+   const fastify = adapter.getInstance();
+   fastify.server.headersTimeout = 15_000;
+@@ -275,6 +278,7 @@
+     const response = responseFacade(reply);
+     const req = requestFacade(request, response, surface);
+     req.route = { path: request.routeOptions.url || '[native]' };
++    req.params = request.params as Request['params'];
+     ingress(req, response, error => {
+       if (error) {
+         const handler = surface.locals.nativeErrorHandler as ErrorRequestHandler | undefined;
+@@ -286,6 +290,11 @@
+         // Native Nest controllers receive only the body admitted by the same
+         // bounded ingress as the existing routes, never the unparsed stream.
+         request.body = req.body;
++        // Carry only the host/admission facade fields, never similarly named
++        // JSON properties. Native controllers keep the same verified actor.
++        for (const field of ['user', 'account', 'auth', 'bonniIdentityVerified'] as const) {
++          (request as unknown as Record<string, unknown>)[field] = (req as unknown as Record<string, unknown>)[field];
++        }
+         done();
+       }
+     });
+--- /dev/null
++++ b/packages/contracts/src/native-modules.ts
+@@ -0,0 +1,10 @@
++/** Startup-only in-process capability, issued exclusively by the approved
++ * First-Party loader. This is not a JSON/HTTP endpoint or a new listener.
++ * TModule is a Nest Type/DynamicModule and TAdmission is the host HTTP
++ * admission callback type. Generic parameters keep the SDK framework-neutral.
++ */
++export const NATIVE_MODULES_CONTRACT_VERSION = 'bonni.native-modules/v1' as const;
++export type NativeModulesPort<TModule = unknown, TAdmission = unknown> = Readonly<{
++  contractVersion: typeof NATIVE_MODULES_CONTRACT_VERSION;
++  register(input: { module: TModule; admission: TAdmission }): void;
++}>;
+--- a/packages/contracts/src/index.ts
++++ b/packages/contracts/src/index.ts
+@@ -40,3 +40,4 @@
+ // Domain contracts are supplied by the independently versioned Hub polyrepo.
+ export * from '@bonni/hub-contracts';
+ export * from './module-lifecycle.js';
++export * from './native-modules.js';
+--- /dev/null
++++ b/tests/native-feature-modules.test.ts
+@@ -0,0 +1,206 @@
++import assert from 'node:assert/strict';
++import test from 'node:test';
++import { AsyncLocalStorage } from 'node:async_hooks';
++import { Body, Controller, Get, Inject, Injectable, Module, Post, Req, UseInterceptors, type DynamicModule } from '@nestjs/common';
++import { APP_GUARD } from '@nestjs/core';
++import { createZodDto, ZodSerializerDto, ZodSerializerInterceptor, ZodValidationPipe } from 'nestjs-zod';
++import { z } from 'zod';
++import http, { type RequestHandler } from '@bonni/core-http';
++import { NATIVE_MODULES_CONTRACT_VERSION } from '../packages/sdk/dist/index.js';
++import { createStagedNativeModuleRuntime } from '../apps/backend/src/platform/module-manager/loader/native-module-runtime.ts';
++import { getVerifiedRequestIdentity, runWithVerifiedRequestIdentity } from '../apps/backend/src/platform/auth/request-identity/request-identity-context.ts';
++
++/* Actual Nest/Fastify routing, DI, pipes, serializer, lifecycle and host HTTP
++ * ingress. Authentication/database adapters below are explicitly synthetic;
++ * no actual account, database, mail, inventory or production listener is used. */
++const databaseContext = new AsyncLocalStorage<string>();
++const BASE = '/api/apps/stueberlapp/purchases';
++const inputSchema = z.strictObject({ quantity: z.number().int().positive() });
++const outputSchema = z.strictObject({ quantity: z.number().int().positive(), actor: z.string() });
++class OutputDto extends createZodDto(outputSchema) {}
++
++function nativeDefinition(prefix = BASE) {
++  class BusinessService {
++    calls = 0;
++    badResponse = false;
++    start!: () => void;
++    release!: () => void;
++    started = new Promise<void>(resolve => { this.start = resolve; });
++    waiting = new Promise<void>(resolve => { this.release = resolve; });
++    read(request: any) {
++      this.calls++;
++      return { kind: 'injected-native-service', actor: request.user?.accountId, rawActor: request.raw?.user?.accountId,
++        account: request.account?.accountId, verified: request.bonniIdentityVerified,
++        contextActor: getVerifiedRequestIdentity()?.accountId, databaseContext: databaseContext.getStore() };
++    }
++    write(body: z.infer<typeof inputSchema>, request: any) {
++      this.calls++;return { quantity: this.badResponse ? 'invalid' : body.quantity, actor: request.user?.accountId };
++    }
++    async slow(request: any) { this.start();await this.waiting;return this.read(request); }
++  }
++  Injectable()(BusinessService);
++  class BusinessController {
++    constructor(readonly service: BusinessService) {}
++    read(request: any) { return this.service.read(request); }
++    write(body: z.infer<typeof inputSchema>, request: any) { return this.service.write(body, request); }
++    slow(request: any) { return this.service.slow(request); }
++  }
++  Inject(BusinessService)(BusinessController, undefined, 0);
++  Controller(prefix)(BusinessController);
++  const descriptor = (name: string) => Object.getOwnPropertyDescriptor(BusinessController.prototype, name)!;
++  Get()(BusinessController.prototype, 'read', descriptor('read'));Req()(BusinessController.prototype, 'read', 0);
++  Post()(BusinessController.prototype, 'write', descriptor('write'));
++  Body(new ZodValidationPipe(inputSchema))(BusinessController.prototype, 'write', 0);Req()(BusinessController.prototype, 'write', 1);
++  UseInterceptors(ZodSerializerInterceptor)(BusinessController.prototype, 'write', descriptor('write'));
++  ZodSerializerDto(OutputDto)(BusinessController.prototype, 'write', descriptor('write'));
++  Get('slow')(BusinessController.prototype, 'slow', descriptor('slow'));Req()(BusinessController.prototype, 'slow', 0);
++  class BusinessModule {}
++  Module({ controllers: [BusinessController], providers: [BusinessService, ZodSerializerInterceptor] })(BusinessModule);
++  return { definition: { module: BusinessModule } satisfies DynamicModule, BusinessService, BusinessController };
++}
++
++function fixture() {
++  const surface = http(), ingress = http.Router(), legacy = http.Router();
++  const flags = { appAllowed: true }, observed = { hostAdmission: 0, appAdmission: 0, legacyBusiness: 0 };
++  ingress.use((req, res, next) => {
++    if (req.get('origin') === 'https://foreign.invalid') return res.status(403).json({ code: 'ORIGIN_DENIED' });
++    databaseContext.run('scoped-stueberl-database', next);
++  });
++  ingress.use(http.json({ limit: '1kb', inflate: false }));
++  surface.locals.nativeIngress = ingress;surface.locals.nativeModules = [];
++  surface.locals.nativeErrorHandler = (error: any, _req: any, res: any) => res.status(error?.statusCode || error?.status || 500).json({ code: error?.code || 'ADMISSION_REJECTED' });
++  const hostAdmission: RequestHandler = (req, res, next) => {
++    observed.hostAdmission++;
++    if (req.get('authorization') !== 'Bearer synthetic-host-session') return res.status(401).json({ code: 'AUTH_REQUIRED' });
++    const identity = { accountId: 'host-verified-account', loginName: 'synthetic', type: 'MEMBER' as const, roles: [], permissions: [],
++      allowedApps: ['app.stueberlapp'], personId: null, memberId: null, credentialRevision: 7 };
++    runWithVerifiedRequestIdentity(identity, () => {
++      req.user = { accountId: identity.accountId };(req as any).account = req.user;(req as any).bonniIdentityVerified = true;
++      setImmediate(next);
++    }, { sessionId: 'synthetic-session', accountId: identity.accountId, credentialRevision: 7, mfaVerifiedAt: null, mfaProviderId: null, mfaMethod: null });
++  };
++  const appAdmission: RequestHandler = (_req, res, next) => {
++    observed.appAdmission++;
++    if (!flags.appAllowed) return res.status(403).json({ code: 'APP_PERMISSION_DENIED' });next();
++  };
++  legacy.get('/api/apps/stueberlapp/unchanged', (_req, res) => { observed.legacyBusiness++;res.json({ oldApp: true }); });
++  surface.use(legacy);
++  const stage = createStagedNativeModuleRuntime(surface, 'app.stueberlapp', legacy, hostAdmission);
++  return { surface, legacy, flags, observed, appAdmission, hostAdmission, stage };
++}
++const auth = { authorization: 'Bearer synthetic-host-session' };
++
++test('First-Party port uses actual Nest DI and preserves admitted actor, Request-Id and async contexts without business dispatch', async () => {
++  const f = fixture(), n = nativeDefinition();assert.equal(f.stage.runtime.contractVersion, NATIVE_MODULES_CONTRACT_VERSION);
++  f.stage.runtime.register({ module: n.definition, admission: f.appAdmission });f.stage.activate();
++  const app = await f.surface.createNestApplication();
++  try {
++    const response = await app.inject({ method: 'GET', url: BASE, headers: { ...auth, 'x-actor-id': 'attacker', 'request-id': 'attacker' } });
++    assert.equal(response.statusCode, 200);assert.deepEqual(response.json(), { kind: 'injected-native-service', actor: 'host-verified-account', rawActor: 'host-verified-account', account: 'host-verified-account', verified: true, contextActor: 'host-verified-account', databaseContext: 'scoped-stueberl-database' });
++    assert.match(String(response.headers['request-id']), /^[a-f0-9-]{36}$/);assert.notEqual(response.headers['request-id'], 'attacker');
++    assert.equal(app.get(n.BusinessService).calls, 1);assert.equal(f.observed.legacyBusiness, 0);
++    assert.equal(f.observed.hostAdmission, 1);assert.equal(f.observed.appAdmission, 1);
++    const old = await app.inject({ method: 'GET', url: '/api/apps/stueberlapp/unchanged' });assert.equal(old.statusCode, 200);assert.deepEqual(old.json(), { oldApp: true });
++  } finally { await f.stage.dispose();await app.close(); }
++});
++
++test('native admission rejects origin, malformed or oversized JSON, missing session and revoked App permission before service work', async () => {
++  const f = fixture(), n = nativeDefinition();f.stage.runtime.register({ module: n.definition, admission: f.appAdmission });f.stage.activate();
++  const app = await f.surface.createNestApplication();
++  try {
++    const cases = [
++      { payload: '{"secret":', headers: { ...auth, origin: 'https://foreign.invalid', 'content-type': 'application/json' }, status: 403 },
++      { payload: '{"secret":', headers: { ...auth, 'content-type': 'application/json' }, status: 400 },
++      { payload: JSON.stringify({ secret: 'x'.repeat(2048) }), headers: { ...auth, 'content-type': 'application/json' }, status: 413 },
++      { payload: { quantity: 3, user: { accountId: 'attacker' } }, headers: {}, status: 401 },
++    ];
++    for (const c of cases) { const result = await app.inject({ method: 'POST', url: BASE, payload: c.payload, headers: c.headers });assert.equal(result.statusCode, c.status);assert.equal(result.body.includes('secret'), false); }
++    f.flags.appAllowed = false;assert.equal((await app.inject({ method: 'POST', url: BASE, payload: { quantity: 3 }, headers: auth })).statusCode, 403);
++    assert.equal(app.get(n.BusinessService).calls, 0);
++  } finally { await f.stage.dispose();await app.close(); }
++});
++
++test('actual native Zod input and response validation remain effective and JSON cannot spoof the authorized actor', async () => {
++  const f = fixture(), n = nativeDefinition();f.stage.runtime.register({ module: n.definition, admission: f.appAdmission });f.stage.activate();
++  const app = await f.surface.createNestApplication();
++  try {
++    for (const payload of [{ quantity: -1 }, { quantity: 2, user: { accountId: 'attacker' } }, { quantity: '2' }]) {
++      assert.equal((await app.inject({ method: 'POST', url: BASE, headers: auth, payload })).statusCode, 400);
++    }
++    assert.equal(app.get(n.BusinessService).calls, 0);
++    const accepted = await app.inject({ method: 'POST', url: BASE, headers: auth, payload: { quantity: 2 } });assert.equal(accepted.statusCode, 201);assert.deepEqual(accepted.json(), { quantity: 2, actor: 'host-verified-account' });
++    app.get(n.BusinessService).badResponse = true;
++    const rejected = await app.inject({ method: 'POST', url: BASE, headers: auth, payload: { quantity: 2 } });assert.equal(rejected.statusCode, 500);assert.equal(rejected.body.includes('invalid'), false);
++  } finally { await f.stage.dispose();await app.close(); }
++});
++
++test('staged routes are unavailable until activation and revoke immediately while cleanup drains admitted native work', async () => {
++  const f = fixture(), n = nativeDefinition();f.stage.runtime.register({ module: n.definition, admission: f.appAdmission });
++  const app = await f.surface.createNestApplication();
++  try {
++    assert.equal((await app.inject({ method: 'GET', url: BASE, headers: auth })).statusCode, 503);
++    f.stage.activate();const service = app.get(n.BusinessService);
++    const active = app.inject({ method: 'GET', url: BASE + '/slow', headers: auth });await service.started;
++    let drained = false;const cleanup = f.stage.dispose().then(() => { drained = true; });
++    assert.equal((await app.inject({ method: 'GET', url: BASE, headers: auth })).statusCode, 503);assert.equal(drained, false);
++    service.release();assert.equal((await active).statusCode, 200);await cleanup;assert.equal(drained, true);
++    assert.equal((await app.inject({ method: 'GET', url: BASE, headers: auth })).statusCode, 503);
++    assert.throws(() => f.stage.activate(), /MODULE_NATIVE_INACTIVE/);
++  } finally { await f.stage.dispose();await app.close(); }
++});
++
++test('failed or cancelled registration removes unpublished Nest contributions before startup', async () => {
++  const f = fixture(), n = nativeDefinition();f.stage.runtime.register({ module: n.definition, admission: f.appAdmission });
++  assert.equal(f.surface.locals.nativeModules.length, 1);await f.stage.dispose();assert.equal(f.surface.locals.nativeModules.length, 0);
++  const app = await f.surface.createNestApplication();
++  try { assert.equal((await app.inject({ method: 'GET', url: BASE, headers: auth })).statusCode, 404);assert.equal((await app.inject({ method: 'GET', url: '/api/apps/stueberlapp/unchanged' })).statusCode, 200); }
++  finally { await app.close(); }
++});
++
++test('cancelled startup can register the same Nest module again without stale lifecycle guards', async () => {
++  const f = fixture(), n = nativeDefinition();
++  f.stage.runtime.register({ module: n.definition, admission: f.appAdmission });await f.stage.dispose();
++  const retry = createStagedNativeModuleRuntime(f.surface, 'app.stueberlapp', f.legacy, f.hostAdmission);
++  retry.runtime.register({ module: n.definition, admission: f.appAdmission });retry.activate();
++  const app = await f.surface.createNestApplication();
++  try {
++    const response = await app.inject({ method: 'GET', url: BASE, headers: auth });
++    assert.equal(response.statusCode, 200);assert.equal(response.json().actor, 'host-verified-account');
++    assert.equal(app.get(n.BusinessService).calls, 1);
++    const write = await app.inject({ method: 'POST', url: BASE, headers: auth, payload: { quantity: 2 } });
++    assert.equal(write.statusCode, 201);assert.deepEqual(write.json(), { quantity: 2, actor: 'host-verified-account' });
++    app.get(n.BusinessService).badResponse = true;
++    assert.equal((await app.inject({ method: 'POST', url: BASE, headers: auth, payload: { quantity: 2 } })).statusCode, 500);
++  } finally { await retry.dispose();await app.close(); }
++});
++
++test('scope, duplicate paths and global Nest overrides are rejected before publishing controllers', async () => {
++  const f = fixture();
++  assert.throws(() => f.stage.runtime.register({ module: nativeDefinition('/api/system/identities').definition, admission: f.appAdmission }), /MODULE_NATIVE_ROUTE_SCOPE_INVALID/);
++  assert.throws(() => f.stage.runtime.register({ module: { ...nativeDefinition().definition, global: true }, admission: f.appAdmission }), /MODULE_NATIVE_GLOBAL_SCOPE_FORBIDDEN/);
++  assert.throws(() => f.stage.runtime.register({ module: { ...nativeDefinition().definition, providers: [{ provide: APP_GUARD, useValue: { canActivate: () => true } }] }, admission: f.appAdmission }), /MODULE_NATIVE_GLOBAL_SCOPE_FORBIDDEN/);
++  f.stage.runtime.register({ module: nativeDefinition().definition, admission: f.appAdmission });
++  assert.throws(() => f.stage.runtime.register({ module: nativeDefinition().definition, admission: f.appAdmission }), /MODULE_NATIVE_ROUTE_CONFLICT/);
++  assert.equal(f.surface.locals.nativeModules.length, 1);await f.stage.dispose();
++  const duplicate = fixture();duplicate.legacy.get(BASE, (_req, res) => res.json({ legacy: true }));
++  assert.throws(() => duplicate.stage.runtime.register({ module: nativeDefinition().definition, admission: duplicate.appAdmission }), /MODULE_NATIVE_ROUTE_CONFLICT/);await duplicate.stage.dispose();
++});
++
++test('new controller registration after Host initialization requires restart and never creates another listener', async () => {
++  const f = fixture(), app = await f.surface.createNestApplication();
++  try {
++    const late = createStagedNativeModuleRuntime(f.surface, 'app.stueberlapp', f.legacy, f.hostAdmission);
++    assert.throws(() => late.runtime.register({ module: nativeDefinition().definition, admission: f.appAdmission }), /MODULE_NATIVE_RESTART_REQUIRED/);
++    assert.equal(f.surface.locals.nativeModules.length, 0);assert.equal(app.getHttpServer().listening, false);
++    assert.equal((await app.inject({ method: 'GET', url: '/api/apps/stueberlapp/unchanged' })).statusCode, 200);await late.dispose();
++  } finally { await f.stage.dispose();await app.close(); }
++  assert.throws(() => createStagedNativeModuleRuntime(http(), 'app.stueberlapp', http.Router(), f.hostAdmission), /MODULE_NATIVE_HOST_UNAVAILABLE/);
++});
++
++test('async App admission failure follows the shared error path and never reaches the native business service', async () => {
++  const f = fixture(), n = nativeDefinition();
++  f.stage.runtime.register({ module: n.definition, admission: async () => { throw Object.assign(Error('denied'), { code: 'APP_ADMISSION_FAILED', statusCode: 403 }); } });f.stage.activate();
++  const app = await f.surface.createNestApplication();
++  try { const result = await app.inject({ method: 'GET', url: BASE, headers: auth });assert.equal(result.statusCode, 403);assert.equal(result.json().code, 'APP_ADMISSION_FAILED');assert.equal(app.get(n.BusinessService).calls, 0); }
++  finally { await f.stage.dispose();await app.close(); }
++});
+--- a/tests/first-party-frontend-lifecycle.test.ts
++++ b/tests/first-party-frontend-lifecycle.test.ts
+@@ -7,6 +7,8 @@
+ import { createHash, randomUUID } from 'node:crypto';
+ import ts from 'typescript';
+ import http from '@bonni/core-http';
++import { Controller, Get, Module, Req, type DynamicModule } from '@nestjs/common';
++import { createStagedNativeModuleRuntime } from '../apps/backend/src/platform/module-manager/loader/native-module-runtime.ts';
+ import { createDynamicModuleRuntime, normalizeRuntimeModuleCleanup } from '../apps/backend/dist/platform/module-manager/loader/dynamic-module-runtime.js';
+ import { getModuleFrontendState, publishModuleFrontendState } from '../apps/backend/dist/platform/module-manager/external-runtime/frontend-state.js';
+ import { getAuthorizedModuleFrontend } from '../apps/backend/dist/platform/module-manager/frontend/external-frontend-policy.js';
+@@ -18,14 +20,24 @@
+ function deferred() { let release!: () => void; const promise = new Promise<void>(resolve => { release = resolve; }); return { promise, release }; }
+ type Failure = 'hub' | 'database' | 'recheck' | 'register' | 'activation' | 'publish' | 'discovery' | 'register-close' | 'external-close';
+ /** Real loader and publication code, with explicitly synthetic provenance/DB ports. */
+-async function fixture(options: { failure?: Failure; gated?: boolean; frontendOnly?: boolean; cleanupFailure?: { source: 'module' | 'port'; value: unknown } } = {}) {
++async function fixture(options: { failure?: Failure; gated?: boolean; frontendOnly?: boolean; nativeModule?: boolean; cleanupFailure?: { source: 'module' | 'port'; value: unknown } } = {}) {
+   const root = await mkdtemp(path.join(tmpdir(), 'bonni-first-party-frontend-'));
+   const key = 'app.frontend-' + randomUUID().slice(0, 8), globalKey = '__frontend_' + randomUUID().replaceAll('-', '');
+   const prepareEntered = deferred(), prepareContinue = deferred(), registerEntered = deferred(), registerContinue = deferred();
+-  const state = { imports: 0, publications: 0, current: true, approvals: 0, grants: 0, registerEntered, registerContinue, cleanupFailure: options.cleanupFailure };
++  const state = { imports: 0, publications: 0, current: true, approvals: 0, grants: 0, registerEntered, registerContinue, cleanupFailure: options.cleanupFailure,
++    nativeDefinition: undefined as DynamicModule | undefined };
++  const nativeHostSurface = options.nativeModule ? http() : undefined;
++  if (nativeHostSurface) {
++    nativeHostSurface.locals.nativeIngress = http.Router();nativeHostSurface.locals.nativeModules = [];
++    class ProbeController { read(request: any) { return { actor: request.user?.accountId, native: true }; } }
++    Controller('/api/apps/' + key.slice(4) + '/purchases')(ProbeController);
++    Get()(ProbeController.prototype, 'read', Object.getOwnPropertyDescriptor(ProbeController.prototype, 'read')!);
++    Req()(ProbeController.prototype, 'read', 0);
++    class ProbeModule {}Module({ controllers: [ProbeController] })(ProbeModule);state.nativeDefinition = { module: ProbeModule };
++  }
+   (globalThis as Record<string, unknown>)[globalKey] = state;
+   const entryPath = path.join(root, 'entry.mjs');
+-  await writeFile(entryPath, `const s=globalThis[${JSON.stringify(globalKey)}];s.imports++;export async function registerModule(){s.registerEntered.release();${options.gated ? 'await s.registerContinue.promise;' : ''}${options.failure === 'register' ? "throw Error('SYNTHETIC_REGISTER_FAILURE');" : ''}${options.failure === 'register-close' ? "throw Object.assign(new Error('MODULE_RUNTIME_CLEANUP_UNCONFIRMED'),{code:'MODULE_RUNTIME_CLEANUP_UNCONFIRMED'});" : ''}return async()=>{if(s.cleanupFailure?.source==='module')throw s.cleanupFailure.value;}}`);
++  await writeFile(entryPath, `const s=globalThis[${JSON.stringify(globalKey)}];s.imports++;export async function registerModule(context){s.registerEntered.release();${options.gated ? 'await s.registerContinue.promise;' : ''}${options.failure === 'register' ? "throw Error('SYNTHETIC_REGISTER_FAILURE');" : ''}${options.failure === 'register-close' ? "throw Object.assign(new Error('MODULE_RUNTIME_CLEANUP_UNCONFIRMED'),{code:'MODULE_RUNTIME_CLEANUP_UNCONFIRMED'});" : ''}if(s.nativeDefinition)context.services.nativeModules.register({module:s.nativeDefinition,admission:(_req,_res,next)=>next()});return async()=>{if(s.cleanupFailure?.source==='module')throw s.cleanupFailure.value;}}`);
+   const manifest: ModuleManifestSummary = { key, kind: 'app', name: 'Frontend', version: '1', sourcePath: 'APPS/' + key.slice(4),
+     ...(options.frontendOnly ? {} : { backend: { entry: 'entry.mjs' } }), frontend: { integration: 'iframe', runtimeEntry: '/feature-modules/fixture/index.html' }, dependsOn: [], metadata: { database: { mode: 'none' } } };
+   const module: InstalledModuleSummary = { ...manifest, label: manifest.name, enabled: true, installed: true, status: 'enabled', installPath: manifest.sourcePath!, backendEntry: options.frontendOnly ? null : 'entry.mjs' };
+@@ -36,6 +48,9 @@
+   const approval = async () => { state.approvals++; if (state.approvals > 1 && options.failure === 'recheck') throw Error('SYNTHETIC_RECHECK_FAILURE'); return { execution: options.failure === 'external-close' ? 'external-isolated' : 'first-party', treeSha256: 'synthetic-unit-boundary-only', packageRoot: root, files: [], moduleKey: key, version: manifest.version, sourcePath: manifest.sourcePath }; };
+   const image = { packageRoot: root, root, moduleKey: key, version: manifest.version, sourcePath: manifest.sourcePath, treeSha256: 'synthetic-unit-boundary-only', entryPath, resolveFile: () => entryPath, resolveEntry: () => entryPath };
+   const bindings = { firstPartyCleanupFailures: new Set<string>(), frontendRevocations, publishModuleFrontendState: publish, assertRestoreBootAllowedSync() {}, randomUUID, createHash, readFile, path, pathToFileURL,
++    nativeHostSurface, createStagedNativeModuleRuntime,
++    currentUserMiddleware: (req: any, _res: unknown, next: () => void) => { if (req.get('authorization') === 'Bearer synthetic') req.user = { accountId: 'loader-verified-fixture' };next(); },
++    requireAuth: (req: any, res: any, next: () => void) => req.user ? next() : res.status(401).json({ code: 'AUTH_REQUIRED' }),
+     recordModuleDiagnostic() {}, logRuntimeError() {}, findModuleManifest: async () => { if (options.failure === 'discovery') throw Error('SYNTHETIC_DISCOVERY_FAILURE'); return manifest; },
+     authorizeModuleInstallation: approval, authorizeModuleExecution: approval, prepareFirstPartyExecutionImage: async () => image, resolveBonniProjectRoot: () => root,
+     resolveRuntimeModuleEntry: () => ({ entryPath, installPath: manifest.sourcePath!, backendEntry: 'entry.mjs' }), runtimeModuleIdentity: () => manifest,
+@@ -55,7 +70,7 @@
+   };
+   const load = new Function(...Object.keys(bindings), `${compiled}\nreturn loadModule;`)(...Object.values(bindings)) as (module: InstalledModuleSummary, current: () => boolean) => Promise<{ status: string; error?: string }>;
+   let inFlight: Promise<{ status: string; error?: string }> | undefined;
+-  return { state, manifest, frontendRevocations, firstPartyCleanupFailures: bindings.firstPartyCleanupFailures, prepareEntered, prepareContinue, registerEntered, registerContinue,
++  return { state, manifest, nativeHostSurface, frontendRevocations, firstPartyCleanupFailures: bindings.firstPartyCleanupFailures, prepareEntered, prepareContinue, registerEntered, registerContinue,
+     grantOld() { frontendRevocations.set(key, publish({ key, version: manifest.version, sourcePath: manifest.sourcePath!, execution: 'first-party' })); },
+     load: () => inFlight = load(module, () => state.current), deactivate: () => dynamic.deactivate(key), async close() {
+       state.current = false; prepareContinue.release(); registerContinue.release();
+@@ -151,3 +166,28 @@
+     if (failure === 'external-close') assert.equal(f.state.imports, 0);
+   } finally { await f.close(); }
+ });
++
++test('real loader publishes native controllers on the existing Host and revokes them with the App lifecycle', async () => {
++  const f = await fixture({ nativeModule: true });let host: Awaited<ReturnType<ReturnType<typeof http>['createNestApplication']>> | undefined;
++  try {
++    assert.equal((await f.load()).status, 'loaded');assert.equal(f.nativeHostSurface!.locals.nativeModules.length, 1);
++    host = await f.nativeHostSurface!.createNestApplication();const url = '/api/apps/' + f.manifest.key.slice(4) + '/purchases';
++    assert.equal((await host.inject({ method: 'GET', url })).statusCode, 401);
++    const accepted = await host.inject({ method: 'GET', url, headers: { authorization: 'Bearer synthetic' } });
++    assert.equal(accepted.statusCode, 200);assert.deepEqual(accepted.json(), { actor: 'loader-verified-fixture', native: true });
++    await f.deactivate();assert.equal((await host.inject({ method: 'GET', url, headers: { authorization: 'Bearer synthetic' } })).statusCode, 503);
++    assert.equal(getModuleFrontendState(f.manifest.key), null);
++  } finally { await host?.close();await f.close(); }
++});
++
++test('failed native loader publication removes its uninitialised contribution and leaves no frontend grant', async () => {
++  const f = await fixture({ nativeModule: true, failure: 'publish' });
++  try { assert.equal((await f.load()).status, 'error');assert.equal(f.nativeHostSurface!.locals.nativeModules.length, 0);assert.equal(getModuleFrontendState(f.manifest.key), null); }
++  finally { await f.close(); }
++});
++
++test('external isolated execution receives no native contribution capability and never imports the in-process entry', async () => {
++  const f = await fixture({ nativeModule: true, failure: 'external-close' });
++  try { assert.equal((await f.load()).status, 'error');assert.equal(f.state.imports, 0);assert.equal(f.nativeHostSurface!.locals.nativeModules.length, 0); }
++  finally { await f.close(); }
++});
+--- a/apps/backend/tests/core-loader-review03.test.mjs
++++ b/apps/backend/tests/core-loader-review03.test.mjs
+@@ -32,7 +32,7 @@
+  const db={person:{findUnique:async({where})=>({id:where.id})}};
+  const approvedExecutionAuthority=async()=>{if(authorityDenied)throw Object.assign(new Error('SYNTHETIC_AUTHORITY_DENIED'),{code:'SYNTHETIC_AUTHORITY_DENIED'});return{execution:'first-party',packageRoot:dir,treeSha256:'unit-boundary-only',files:[]}};
+  const firstPartyCleanupFailures=new Set();
+- const bindings={firstPartyCleanupFailures,prepareFirstPartyExecutionImage:async()=>({packageRoot:dir,resolveFile:()=>entryPath}),authorizeModuleExecution:approvedExecutionAuthority,authorizeModuleInstallation:approvedExecutionAuthority,frontendRevocations:new Map(),isolatedRuntimeKeys:new Set(),publishModuleFrontendState:()=>()=>{},assertRestoreBootAllowedSync,isCaptureNativeBridge,createCaptureBridgeRegistration,createStagedCaptureNativeAuthority:async()=>({runtime:{contractVersion:'bonni.processing-authority/v1'},activate(){},dispose(){state.disposed.push('capture-authority')},async close(){state.callbackClosed=true}}),moduleServicesRegistry:{stage:()=>({runtime:{contractVersion:'bonni.module-services/v1',register(){}},activate(){},dispose(){state.disposed.push('module-services')}})},randomUUID,recordModuleDiagnostic(){},logRuntimeError(error){state.errors.push(error)},findModuleManifest:async()=>manifest,resolveRuntimeModuleEntry:()=>({entryPath,installPath:dir,backendEntry:'entry.mjs'}),runtimeModuleIdentity:()=>manifest,usesHubProducts:()=>false,createHash,readFile,path,resolveBonniProjectRoot:()=>dir,ensureAppDatabaseRuntime:async()=>{state.prepared++},pathToFileURL,getPrismaClient:()=>db,syncInventoryProfileGrants:async()=>{},
++ const bindings={nativeHostSurface:undefined,firstPartyCleanupFailures,prepareFirstPartyExecutionImage:async()=>({packageRoot:dir,resolveFile:()=>entryPath}),authorizeModuleExecution:approvedExecutionAuthority,authorizeModuleInstallation:approvedExecutionAuthority,frontendRevocations:new Map(),isolatedRuntimeKeys:new Set(),publishModuleFrontendState:()=>()=>{},assertRestoreBootAllowedSync,isCaptureNativeBridge,createCaptureBridgeRegistration,createStagedCaptureNativeAuthority:async()=>({runtime:{contractVersion:'bonni.processing-authority/v1'},activate(){},dispose(){state.disposed.push('capture-authority')},async close(){state.callbackClosed=true}}),moduleServicesRegistry:{stage:()=>({runtime:{contractVersion:'bonni.module-services/v1',register(){}},activate(){},dispose(){state.disposed.push('module-services')}})},randomUUID,recordModuleDiagnostic(){},logRuntimeError(error){state.errors.push(error)},findModuleManifest:async()=>manifest,resolveRuntimeModuleEntry:()=>({entryPath,installPath:dir,backendEntry:'entry.mjs'}),runtimeModuleIdentity:()=>manifest,usesHubProducts:()=>false,createHash,readFile,path,resolveBonniProjectRoot:()=>dir,ensureAppDatabaseRuntime:async()=>{state.prepared++},pathToFileURL,getPrismaClient:()=>db,syncInventoryProfileGrants:async()=>{},
+  hubProductsRegistry:{stage:()=>fakeRuntime('products')},hubTreeRegistry:{stage:()=>fakeRuntime('tree')},hubInventoryRegistry:{stage:()=>fakeRuntime('inventory')},createStagedModuleNetworkRequestRuntime:()=>fakeRuntime('network'),createModuleNetworkPolicyAuthorizer:()=>({}),createStagedModuleTwoFactorProviderRuntime:()=>fakeRuntime('two-factor'),normalizeRuntimeModuleCleanup,moduleDatabaseDomain(){if(databaseFailure)throw Error('database scope failed');return'works'},getDataDomainPrismaClient:()=>db,getDataDomainJsonNulls:()=>({}),createModuleDatabaseRuntime:()=>({client:db}),createStagedCustomerAccessRuntime,assertAccountNotErasing:async()=>{},withErasureWriteLock:work=>work(),coreEventBus:{},createModuleDataAdapterRuntime:()=>({}),createModuleServiceAccountRuntime:()=>({}),createModuleIdentityRuntime,identityService:{get:async id=>({identityId:id}),identify:async()=>({identityId:'person'})},createModuleRequestIdentityRuntime:()=>({requireProfiles:()=>({accountId:'operator',roles:['access:app:app-worksapp:manager'],permissions:['module.app-worksapp.manager']})}),guardErasurePort:port=>port,Router:()=>({}),coreLogger:{info(){},log(){}},dynamicRuntime:{async publish(key,router,cleanup,isCurrent,beforeCommit){state.cleanup=cleanup;beforeCommit();return true}},cancelledModuleLoad:()=>({status:'skipped'})};
+  const load=new Function(...Object.keys(bindings),`${functions.join("\n")}\nreturn loadModule;`)(...Object.values(bindings));
+  return{state,release,firstPartyCleanupFailures,load:()=>load({...manifest,enabled:true},()=>true),async close(){release();delete globalThis[globalKey];await rm(dir,{recursive:true,force:true})}};
+--- a/docs/ARCHITEKTUR.md
++++ b/docs/ARCHITEKTUR.md
+@@ -25,6 +25,8 @@
+ Die funktionalen Altcontroller und die daraus erzeugten Nest-Controller sind ein Migrationspfad, keine dauerhafte zweite Framework-Architektur. Ein generierter Nest-Controller, der nur an den bisherigen Router weiterleitet, gilt noch nicht als fachlich nativ portiert.
+ 
+ Neue Domänen werden direkt als native Nest-Module mit fachlichen Controllern, injizierten Services und expliziten Ein-/Ausgabe-DTOs aus Zod aufgebaut. Dafür ist eine passende Integration wie nestjs-zod zu verwenden und auf die eingesetzte Nest-/Zod-Version zu prüfen. OpenAPI und SDK bleiben aus denselben Verträgen abgeleitet. Neue dauerhafte Fachabstraktionen werden nicht in den Legacy-Router eingebaut.
++
++Für authentifiziert geladene First-Party-Fachmodule ergänzt der unveröffentlichte Arbeitsstand vom 29.12.2026 den optionalen Port `services.nativeModules` mit Vertrag `bonni.native-modules/v1`. Die App registriert vor der Hostinitialisierung ein echtes Nest-Modul und ihre eigene Zulassungsprüfung. Der Host prüft die tatsächlichen Nest-Routen auf den eigenen App-/Add-on-Prefix, ergänzt die bereits vorhandene native Ingresskette um die bestätigte Core-Sitzung und die App-Zulassung und aktiviert den Zugang erst beim bestehenden Loader-Publish. Methoden laufen unmittelbar in Nest-Controllern und injizierten Services. Der Host wartet beim Abschalten auf bereits zugelassene Controllerarbeit; weitere Aufrufe werden synchron gesperrt. Eine nachträgliche neue Route verlangt einen Neustart. Altmodule behalten ihren bisherigen Router. [Vertrag, Grenzen und Prüfungen](NATIVE-FACHMODULE-20261229.md).
+ 
+ Eine neue native Route darf die bestehenden Schutzmaßnahmen nicht überspringen: Origin-/IP-/Body-Grenzen, authentifizierte Identität und Sitzung, App-/Datenrechte, Diagnosekontext, Fehlerbehandlung und finanzielle Transaktionsgrenzen müssen vor der Freigabe gleichwertig wirksam sein. Ein direkter Controller-Einstieg ohne diese Einbindung ist kein zulässiger Migrationsschritt.
+ 
+--- a/docs/NATIVE-UMBAU.md
++++ b/docs/NATIVE-UMBAU.md
+@@ -49,6 +49,7 @@
+ | Benutzer, Rechte und Profile | Core Identity / Organization | Adapter | Core-Frontend und App-Fähigkeiten | Individuell nativ migrieren; Rechte beibehalten |
+ | Dateien, Verbindungen und persönliche Ablage | Core Storage | Adapter | Explorer, Uploads, private Dokumente | Upload-Verträge, Scope-/Lösch-/Dateiprüfungen migrieren; Bereinigung separat abnehmen |
+ | Apps, Add-ons, Installation und Lebenszyklus | Core Platform | Adapter; Entry-Containment vor Vorbereitung/Import ergänzt | 10 neue Pfad-/Dateisystem-/Loader-Gegenproben und 3 bestehende Loader-/Cleanup-Fälle | Verifizierte Installations-/Staging-Herkunft und echte externe OS-Isolation bleiben offen |
++| Native First-Party-Fachmodule | Core Loader / HTTP | Optionaler Startup-Port implementiert und lokal geprüft; unveröffentlicht, 29.12.2026 | Echte Nest-DI-/Zod-/Actor-/Ingress-/Revoke-/Drain-Prüfungen; bestehende Native-/Loaderregression getrennt dokumentiert | Konkrete App-Fachdomäne separat anbinden und abnehmen; neue Routes nach Hostinitialisierung nur nach Neustart; keine zweite Fachimplementierung im Dispatcher |
+ | Updates, Backup, Betrieb und Diagnose | Core Operations | Adapter; begrenzte Notlauf-Verwaltung lokal geprüft | Lesende Statuspfade, Diagnose, DB-Ping, Sicherungsvalidierung und gefenceter Local-Source-Programmrollback; gemeinsamer Notlauf-/HTTP-/PG-Lauf bestanden | Datenbankrestore, Docker-Programmrollback und vollständige Zielsystemabnahme bleiben gesperrt |
+ | Dauerhafte Open-Tabs-Revisionen | Core + Stüberl | V2 und externer Hostabschluss implementiert; lokale Abnahme | Atomarer Fachcommit/Revision/Outbox; Snapshot/Delta; persistente Freigabe mit Datenbank-, Programm- und Routingbindung; Neustart-/Widerrufsschutz | Reguläre Signierung und Zielinstallation offen; ausdrücklicher Wartungsaufruf: `STUEBERL-REALTIME-BETRIEB.md` |
+ | Gemeinsamer PDF-Outbox-Transport | Core + Capture | Implementiert und lokal geprüft | Gleiche versionierte Engine, 11 SQL-/Redis-Abnahmefälle, 12 Queue- und 7 Verbundregressionen | Linux-Betriebsabnahme getrennt durchführen; neue Finanz-Core-Anbindung separat abnehmen |
+--- /dev/null
++++ b/docs/NATIVE-FACHMODULE-20261229.md
+@@ -0,0 +1,50 @@
++# Bonni Core · native First-Party-Fachmodule
++
++Stand: 29.12.2026, Europe/Berlin. Unveröffentlichte additive Änderung zum vorhandenen Core-Quellcheckpoint v0.1.23. Keine Release-/DEV-Freigabe, Produktionsinstallation oder neue Signatur. Der vorhandene main-Abgleich und `migration/typescript` bleiben unverändert; ein bearbeitbarer main-Zweig ist in diesem Quellimport nicht enthalten.
++
++Bonni Core kann freigegebene First-Party-Apps vor dem Start als echte Nest-Module in den vorhandenen Host aufnehmen. Die Apps verwenden native Controller, injizierte Services und eigene gemeinsame Zod-Verträge. Bestehende App-Router laufen mit ihrem bisherigen Vertrag weiter.
++
++## Anlass und Verhalten
++
++Der Host besaß bereits `nativeModules`, den begrenzten nativen Admissionpfad und echte eingebaute Nest-Module. Der App-Loader bot bislang nur die funktionale HTTP-Oberfläche an. Deren generierte Nest-Hüllen sind keine fachlich native Migration. Der zusätzliche optionale Port verbindet First-Party-Apps unmittelbar mit der bestehenden NestFactory-Initialisierung. Er erzeugt weder einen zweiten HTTP-Server noch einen fachlichen Aufruf über den alten Request-/Response-Dispatcher.
++
++`services.nativeModules` wird ausschließlich im bereits authentifiziert und gegen das unveränderliche Ausführungsabbild geprüften First-Party-Loaderzweig bereitgestellt. Isolierte Erweiterungen erhalten ihn nicht. Module ohne den Port und alte Apps behalten ihren bisherigen Betrieb. Eine neue App-Funktion soll bei fehlendem Port nur ihren eigenen Funktionsumfang mit einer verständlichen Diagnose sperren; sie darf ihre Fachlogik nicht ersatzweise in einen neuen Legacy-Handler legen.
++
++## Vertrag und Verwendung
++
++Der Vertrag ist eine prozessinterne Capability, kein JSON- oder HTTP-Endpunkt:
++
++```ts
++type NativeModulesPort<TModule, TAdmission> = Readonly<{
++  contractVersion: 'bonni.native-modules/v1';
++  register(input: { module: TModule; admission: TAdmission }): void;
++}>;
++```
++
++`TModule` ist ein echtes Nest-`DynamicModule` oder eine Nest-Modulklasse. `TAdmission` ist der vorhandene Core-HTTP-Admissioncallback `(req, res, next)`. Der Vertragstyp und die Versionskonstante werden in `packages/contracts/src/native-modules.ts` gepflegt und durch `@bonni/sdk` exportiert. Generische Typen verhindern eine Nest-Laufzeitabhängigkeit im allgemeinen HTTP-SDK.
++
++Die App erhält ausschließlich das unveränderliche `runtime`-Portobjekt. Aktivierung, Widerruf, Hostoberfläche und Drain bleiben beim Loader. Die interne Factory für Hosttests heißt `createStagedNativeModuleRuntime(surface, moduleKey, legacyRouter, hostAdmission)` in `apps/backend/src/platform/module-manager/loader/native-module-runtime.ts`. Ihre Methoden `activate` und `dispose` sind keine App-Capabilities.
++
++Controller deklarieren ihren vollständigen eigenen API-Prefix, beispielsweise `/api/apps/stueberlapp/purchases`. Der Host liest die tatsächlich verwendeten Nest-Metadaten einschließlich importierter Module. Fremde Prefixe, doppelte Routen und bestehende gleichnamige Legacy-Routen werden zurückgewiesen. Globale Nest-Module und globale `APP_GUARD`-/`APP_INTERCEPTOR`-/`APP_FILTER`-/`APP_PIPE`-Provider werden nicht zugelassen. V1 unterstützt einzelne Stringpfade und die üblichen konkreten HTTP-Methoden; Forwardrefs, Promise-Imports, wildcard-/Arraypfade oder weitere Routerpräfix-Abstraktionen sind kein unterstützter Registrierungsweg.
++
++Die App-Prüfung ergänzt ausschließlich Admission: App-/Profil-/Modul-/Fachrechte und erforderliche MFA-Prüfung. Geschäftslogik gehört in den Nest-Service. Der Host führt zusätzlich seine bestehende `currentUserMiddleware` und `requireAuth` aus. Die gemeinsam bereits vorhandenen Origin-, Body-, Datenbank- und Request-Id-Grenzen bleiben vorgeschaltet.
++
++Nach erfolgreicher Admission übernimmt der HTTP-Host nur `user`, `account`, `auth` und `bonniIdentityVerified` aus der autorisierten Facade auf den FastifyRequest. Gleichnamige JSON-Felder werden niemals als Identität verwendet. Das native `request.raw` und der bestätigte RequestIdentity-/Datenbank-AsyncLocalStorage-Kontext gehören weiterhin zum selben Request. Fachservices dürfen keinen Akteur aus Nutzdaten oder einem frei gesetzten Rollenheader akzeptieren.
++
++## Lebenszyklus und Wiederherstellung
++
++Registrierte Module sind zunächst inaktiv. Der bestehende Loader aktiviert sie zusammen mit seinen übrigen Fähigkeiten beim Publish-Commit. Scheitert oder veraltet ein Startversuch davor, entfernt der Cleanup die noch nicht initialisierten Nest-Beiträge und stellt die vorherigen Controller-Metadaten wieder her. Dadurch kann derselbe importierte Modultyp vor dem Hoststart erneut registriert werden. Bei Deaktivierung sperrt der Host neue Zugänge synchron und wartet auf bereits zugelassene Controllerarbeit, bevor der vorhandene Loadercleanup abgeschlossen wird. Die älteren Cleanup-/Neustart-Fences bleiben erhalten.
++
++`createNestApplication` versiegelt die Beitragsmenge vor dem Erstellen der Hostinstanz. Eine neue Route nach diesem Zeitpunkt scheitert mit `MODULE_NATIVE_RESTART_REQUIRED`; nach Aktivierung oder Widerruf bleibt die Registrierungs-Capability geschlossen. Es gibt keine Hotroute-Registrierung und keine zusätzliche Listenerinstanz. Bereits initialisierte deaktivierte Nest-Provider verbleiben in der Hostinstanz bis zum Neustart; ihre HTTP-Methoden bleiben geschlossen. Die App muss ihre eigenen Hintergrundfähigkeiten über den bestehenden Cleanup freigeben. Änderungen eines bereits geladenen First-Party-Pakets erfordern weiterhin den bestehenden sauberen Prozessneustart.
++
++Es entstehen keine neuen Tabellen, Datenbankrollen, Finanzbuchungen oder Bestandsbewegungen durch diesen Port. Die konkrete App nutzt weiterhin die freigegebenen Core-/Hub-Datenbank- und Transaktionsports.
++
++## Zod, OpenAPI und SDK
++
++Der Port führt keine konkurrierende Datenquelle ein. Jede App-Fachdomäne pflegt ihre Ein-/Ausgabe-Zod-Schemas im eigenen versionierten Vertragspaket, bindet sie über DTOs und Antwortvalidierung ein und leitet daraus OpenAPI und Client ab. Die allgemeine Core-Spezifikation sammelt App-Schemas nicht automatisch ein. Eine App kann ihre eigene daraus erzeugte Spezifikation über einen ausdrücklich geschützten nativen Endpunkt bereitstellen. Die prozessinternen Modul-/Callbackobjekte werden nicht als serialisierbare OpenAPI-Payload ausgegeben.
++
++## Prüfungen und Grenzen
++
++`tests/native-feature-modules.test.ts` führt neun neue echte Nest-/Fastifyfälle aus: native DI ohne Fachdispatcher; bestätigter Actor und async Identitäts-/DB-Kontext; Origin-/Body-/Auth-/Apprechtsschutz; echte Zod-Ein-/Ausgabeprüfung; inaktiver Start und sofortiger Widerruf mit Drain; Entfernen unveröffentlichter Beiträge; erneuter Start mit derselben Modultypinstanz nach Abbruch; Prefix-/Kollisions-/Globalprovider-Abweisung; Restartpflicht nach Hostinitialisierung sowie asynchroner Admissionfehler. Authentifizierungs- und Datenbankadapter dieses Tests sind ausdrücklich synthetisch. Drei weitere Fälle prüfen die Einbindung in den tatsächlichen Loader-Lebenszyklus, dessen Datenbank-/Vertrauensadapter kontrolliert ersetzt sind. Der finale gezielte Native-/Lifecycle-/SDK-Lauf besteht mit 89/89 Fällen; sechs bestehende Backend-Loaderfälle bestehen ebenfalls. Der abschließende Einzelmodullauf prüft auch nach einem Retry die erhaltene Zod-Antwortvalidierung (9/9). Die Ergebnisdatei unter `verification/native-modules-20261229` ordnet die Befehle und tatsächlichen Grenzen zu.
++
++Diese Abnahme ist keine Prüfung einer konkreten Einkaufsfunktion, kein Produktivlogin, kein Datenbank-/Finanz-/Hub-Ende-zu-Ende-Nachweis und keine Linux-Installation. Die frühere eigenständige Stüberl-Core-RPC-Abnahme wird durch diesen neuen Hoststand weder ersetzt noch rückwirkend als unvollständig bezeichnet. Die unveränderten Herkunfts- und alten Prüfstände bleiben nachvollziehbar.
+--- /dev/null
++++ b/docs/NATIVE-FACHMODULE-UEBERGABE-20261229.md
+@@ -0,0 +1,54 @@
++# Native First-Party-Fachmodule · Übergabe am 29.12.2026
++
++Diese Ergänzung ist ein unveröffentlichter Entwicklungsstand des vorhandenen Core-x-Quellcheckpoints v0.1.23. Es wurde keine neue Produkt-/DEV-Nummer vergeben, kein Host installiert und kein Vertrauen, Manifest oder Release neu signiert. Das Quelldelta ist zur gemeinsamen Prüfung mit der getrennten StüberlApp-x-Erweiterung vorbereitet.
++
++## Herkunft und Dateiübergabe
++
++- Ursprungsarchiv: `Bonni-Core-Update-Werkzeug-Managed-Quellstand-20261226.zip`.
++- SHA-256: `2d56a6a1de8497ba249aea5fd0a82a500bde790d090148d3f6e6fd24b85de176`.
++- Ursprüngliche Library-Datei-ID: `libfile_fde3_f-113feba9a5148191841542c02ff9941d_b28e40a0ca14819182a4c627e29f6d8c`.
++- Arbeitsverzeichnis: `core-integration/CORE-QUELLCODE`.
++- Übergabedateien: `verification/native-modules-20261229/patch-manifest.json`, `native-modules.patch`, `results.json` und die zugeordneten Prüfprotokolle.
++- Das getrennte Delta-ZIP enthält ausschließlich die dort aufgezählten Quell-/Dokumentationsänderungen und Prüfnachweise, keine installierbare Distribution und keine Abhängigkeiten oder kompilierten Laufzeitdateien.
++
++Das Manifest enthält je Quelldatei den ursprünglichen und neuen Hash. Bei neuen Dateien ist der ursprüngliche Hash `null`. Die Patchbasis ist das Unterverzeichnis `CORE-QUELLCODE` des Ursprungsarchivs. Der Quellpatch kann dort mit `patch -p1` geprüft werden; die Dateiübergabe ersetzt keinen regulären Build und keine spätere Freigabe.
++
++## Verbindlicher API-Vertrag
++
++`services.nativeModules` ist optional und nur für den bereits autorisierten First-Party-Prozesspfad vorhanden:
++
++```ts
++{
++  contractVersion: 'bonni.native-modules/v1',
++  register({ module: NestModuleOrDynamicModule, admission: CoreHttpRequestHandler }): void
++}
++```
++
++Die App erhält ausschließlich den eingefrorenen Port. Die Loaderinterne Factory ist `createStagedNativeModuleRuntime` aus `apps/backend/src/platform/module-manager/loader/native-module-runtime.ts`. `activate()` und `dispose()` bleiben beim Loader. Die geteilten Typen und die Versionskonstante stehen in `packages/contracts/src/native-modules.ts` und werden durch das bestehende SDK-Reexport exportiert.
++
++Der Host setzt auf den vorhandenen `nativeIngress`, `nativeModules` und dieselbe NestFactory. Er erzwingt weiterhin Origin-/Body-/RequestIdentity-/Datenbankgrenzen sowie `currentUserMiddleware` und `requireAuth`. Der App-Admissioncallback ergänzt Profil-/Modul-/Fach-/MFA-Rechte. Die bestätigten Facadefelder `user`, `account`, `auth` und `bonniIdentityVerified` werden auf den FastifyRequest übernommen. Der HTTP-Service liest den Akteur aus `request.user`, niemals aus dem JSON-Body. Die zugelassenen Controllerpfade liegen im eigenen `/api/apps|addons|plugins/<slug>`-Bereich; globale Nest-Eingriffe und Routenüberschneidungen werden zurückgewiesen.
++
++Die Registrierung ist vor dem Hoststart begrenzt. Danach meldet sie `MODULE_NATIVE_RESTART_REQUIRED`. Widerruf sperrt neue Controllerarbeit sofort und wartet auf bereits laufende Arbeit. Vor dem Hoststart entfernt ein verworfener Start seinen Beitrag und die hinzugefügten Metadaten; nach Hostinitialisierung bleiben gesperrte Provider bis zum Neustart im Host. Die bestehenden App-Cleanup- und Neustartregeln bleiben erforderlich.
++
++Fehlt der Port, soll die StüberlApp-x nur die neue Beschaffungsfunktion mit verständlicher Diagnose sperren und ihre vorhandenen Funktionen weiterführen. Es gibt keinen fachlichen Fallback durch neue Legacyhandler. App-Zod-Schemas, die daraus abgeleitete App-OpenAPI und der App-Client gehören in das App-Paket. Die Core-OpenAPI sammelt App-Schemas nicht automatisch ein; der Port selbst ist nicht serialisierbar.
++
++## Tatsächlich ausgeführte Prüfungen
++
++| Prüfung | Ergebnis | Nachweis |
++| --- | --- | --- |
++| Native-, HTTP-, Loader-Lifecycle- und SDK-Suite, 14 Testdateien, seriell | 89/89 bestanden | `native-regression-final.log` |
++| Neue tatsächliche Nest-/Fastify-Portfälle einschließlich wiederverwendeter Modultypen und Zod beim Retry | 9/9 bestanden | `native-feature-final.log` |
++| Bestehender Backend-Loader-Review | 6/6 bestanden | `backend-loader.log` |
++| Backend-TypeScript, Seed-Typecheck und Runtime-Ressourcenkopie | Exit 0 | `backend-build-final.log` |
++| TypeScript-Testquellen | Exit 0 | `test-types-final.log` |
++| Contracts-, SDK-, HTTP- und API-TypeScript-Build sowie Prisma-Client-Erzeugung | Exit 0, vorbereitend ausgeführt | Befehle in `results.json`; kein nachträglich erfundenes Einzelprotokoll |
++
++Der gemeinsame parallele Vorlauf scheiterte mit 85/86 Fällen beim vorhandenen Logger-Import mit `CORE_LOG_FILE_CHANGED`. Konkurrierende Prozesse bereinigten dieselbe technische Logdatei. Ohne Loggeränderung bestand der serielle Nachlauf zunächst mit 88/88 und nach Ergänzung eines weiteren fachlich sinnvollen Retryfalls mit 89/89. Die Protokolle des Vorlaufs bleiben erhalten. Der Retryfall belegte zunächst einen 503-Fehler durch verbliebene Guard-Metadaten; der Cleanup wurde korrigiert und derselbe Fall besteht jetzt. Im finalen Einzelmodullauf wird zusätzlich belegt, dass die ursprüngliche Zod-Antwortvalidierung nach Retry erhalten bleibt.
++
++Die neuen HTTP-Tests verwenden echte Nest-/Fastify-Module, Dependency Injection, Guards/Interceptors, Zod-Pipes und HTTP-Injection. Nur ihre Authentifizierungs- und Datenbankadapter sind synthetisch. Sie weisen keinen Produktivlogin, keine reale Hub-/Finanztransaktion und keine produktive Beschaffungsdatenbank nach. Die App-Prüfungen werden getrennt im App-Paket dokumentiert. Es wurde weder ein zweiter Listener noch ein neuer Dispatcher für Fachlogik eingerichtet.
++
++## Offene Freigabegrenzen
++
++Ein bearbeitbarer `main`-Zweig und seine Git-Historie sind in diesem Archiv nicht verfügbar. Ein tatsächlicher aktueller main-/x-Abgleich bleibt deshalb offen. `docs/typescript-sync.json`, `migration/typescript`, die ursprünglichen Vertrauens-/Integritätsdateien, Paketversionen und Lockdatei wurden nicht für einen vorgetäuschten Abgleich oder eine Freigabe verändert. Die Erhaltungsprüfung und ihre Dateizahlen stehen im Patchmanifest.
++
++Die alten bereits erledigten zwei Stüberl-Core-Prüfungen aus Version 15 werden durch diese Änderung nicht wieder geöffnet. Die dort dokumentierten 520 Prüfungen und 17 Core-RPC-Fälle bleiben ihre historischen Nachweise. Für eine Veröffentlichung sind die reguläre Produktversionierung, der aktuelle Zweigabgleich, die passende App-/Host-Installation und die ausdrückliche Freigabe getrennt durchzuführen. Diese Übergabe ist dafür eine prüfbare Quellbasis.

@@ -1,0 +1,37 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> bonni-core-backend@0.1.22 build
+> npm run prisma:generate && npm run build:code
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> bonni-core-backend@0.1.22 prisma:generate
+> npm run prisma:assemble-modules && prisma generate
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> bonni-core-backend@0.1.22 prisma:assemble-modules
+> node --import tsx scripts/modules/assemble-module-prisma.ts
+
+[prisma-assembly] 0 Modul(e), 0 Prisma-Datei(en) assembliert.
+Loaded Prisma config from prisma.config.ts.
+
+Prisma config detected, skipping environment variable loading.
+Prisma schema loaded from prisma
+
+✔ Generated Prisma Client (v6.19.3) to ./node_modules/@prisma/client in 740ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Interested in query caching in just a few lines of code? Try Accelerate today! https://pris.ly/tip-3-accelerate
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> bonni-core-backend@0.1.22 build:code
+> tsc && npm run seed:typecheck
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> bonni-core-backend@0.1.22 seed:typecheck
+> tsc -p tsconfig.seed.json
+

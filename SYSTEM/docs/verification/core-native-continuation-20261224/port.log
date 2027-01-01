@@ -1,0 +1,23 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.23 verify:port
+> node tools/verify-port.ts
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^0\.1\.22-x-DEV\d+$/. Input:
+
+'0.1.23'
+
+    at file:///workspace/scratch/94428a54939a/bonni-core/tools/verify-port.ts:22:8 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '0.1.23',
+  expected: /^0\.1\.22-x-DEV\d+$/,
+  operator: 'match',
+  diff: 'simple'
+}
+
+Node.js v24.24.0

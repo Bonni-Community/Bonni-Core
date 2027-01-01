@@ -1,0 +1,16 @@
+[
+  {
+    "missingFromDelivery": "tests/native-client-diagnostics.test.ts",
+    "exitCode": 1,
+    "rejected": true,
+    "expectedFailure": "Required native migration proof missing from Git delivery",
+    "lastCompletedManifestPreserved": true
+  },
+  {
+    "missingFromDelivery": "apps/backend/src/core/logger/logger.ts",
+    "exitCode": 1,
+    "rejected": true,
+    "expectedFailure": "Required resource missing from Git delivery",
+    "lastCompletedManifestPreserved": true
+  }
+]

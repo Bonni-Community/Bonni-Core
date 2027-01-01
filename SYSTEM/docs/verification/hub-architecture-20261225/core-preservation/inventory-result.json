@@ -1,0 +1,12 @@
+{
+  "command": [
+    "npm",
+    "run",
+    "inventory"
+  ],
+  "cwd": "bonni-core",
+  "exitCode": 0,
+  "log": "inventory.log",
+  "generatedEvidence": null,
+  "repositoryReportRestored": false
+}

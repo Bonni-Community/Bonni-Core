@@ -1,0 +1,9 @@
+{
+  "version": "0.1.22-x-DEV25",
+  "rootTests": 27,
+  "frontendTests": 22,
+  "additionalSafetyCasesIncluded": 4,
+  "backendRegressionTests": 69,
+  "isolatedIntegrationPassed": true,
+  "redundancyApproved": false
+}

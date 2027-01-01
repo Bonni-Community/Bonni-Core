@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "coreVersion": "0.1.22-x-DEV46",
+  "addonVersion": "0.0.1+a-DEV.7",
+  "sourceBuildPassed": true,
+  "coreWorkspaceTypecheckPassed": true,
+  "coreTests": {
+    "unit": 114,
+    "frontend": 84,
+    "failed": 0,
+    "skipped": 0,
+    "backendAddonContract": 17,
+    "publisherTestsIncludedInUnit": 11
+  },
+  "coreIntegration": {
+    "database": "disposable-local-postgresql",
+    "bootstrap": true,
+    "backendRegressions": true,
+    "fullCoreHttp": true,
+    "rightsAndIntegrations": true,
+    "productionDataAccessed": false
+  },
+  "addonTests": {
+    "total": 52,
+    "passed": 49,
+    "failed": 0,
+    "skipped": 3,
+    "skipScope": "AF_UNIX bind disallowed; optional real getfacl ACL probe unavailable"
+  },
+  "historicalBocoDev6RuntimeVerified": true,
+  "newBocoProductionInstall": false,
+  "productionSigningPerformed": false,
+  "productionTrustEnrolled": false,
+  "newActualNativeAddonActivation": "passed-isolated-real-Core-and-PostgreSQL",
+  "realMailWorkflowVerified": false,
+  "windowsProductionProfileConfirmedByUser": true,
+  "privateProfileReceived": false,
+  "evidenceSha256": {
+    "production-prep/core46-build.log": "fc26f40fe21056b0f4bf30fb9d8b097c086d97f3e8bd0d9f1f8cc78f134220a2",
+    "production-prep/core46-typecheck.log": "478acf06887cb6a31510b1010465f91000926c681c8254be11770a3eb861a9a4",
+    "production-prep/core46-tests-final.log": "df2b73ebad99ca6d992a9759eff0d12f9d47e268b0b930d7db7d19a3439039ec",
+    "production-prep/core46-integration-final.log": "3f0ebf815b1daa07ec8f60f5cda092815ecc78f3e7c2ac745b8b765c8b54f9ec",
+    "production-prep/backend-addon-distribution-tests.log": "b34c8afde146f6d0e2687d0da9d0aa58d74242a383bbb6611e2f9f482964ca03",
+    "production-prep/certified-addon-publisher-tests.log": "3abbcb5ad217b23fe7c04bc30b112a726df8b7b8faf46f407708d8a9500732de",
+    "production-prep/addon7-tests.log": "6ef49ff9f4ccdc76d3a4ef41517d97819def11cc1ccdd6f50c6af455d6d48e6b",
+    "production-prep/addon7-lock-portability.json": "aaac3875649a6e11c9b2596290f147a9f15008a385132604a6437001ec6854d8"
+  },
+  "nativeNormalHttpInstallRoute": "backup-preflight-refused-no-pg_dump-no-registry-change",
+  "nativeInstallerLoaderMemberPermissions": "actual-DEV7-payload-activated-and-protected",
+  "actualBocoNativeCore46Installed": false,
+  "signingLocation": "Bonni Windows",
+  "additionalChecks": {
+    "inventory": "passed",
+    "typesAudit": "passed-source-coverage-complete-existing-any-debt-retained",
+    "gitBaseline": "unavailable-source-archive-has-no-Git-metadata",
+    "portMapping": "partial-local-summary-then-Git-check-unavailable",
+    "mainBranchSync": "unavailable-source-archive-has-no-main-branch"
+  }
+}

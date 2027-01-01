@@ -1,0 +1,18 @@
+✔ Dropbox stable IDs and cursor pagination retain parent association and readable trail names (5.555417ms)
+✔ Dropbox uses immutable download revisions, strict new-file conflicts and revision-guarded delete (3.797472ms)
+✔ Dropbox rejects IDs outside the selected root, bad pagination and invalid partial downloads (1.018827ms)
+✔ Box stable IDs, parent checks and unsupported web links survive the listing without following links (2.580858ms)
+✔ Box download redirects only to official signed content hosts and strips all OAuth credentials (2.797643ms)
+✔ Box creates new files and folders, and guards rename/delete with the fetched ETag (3.954107ms)
+✔ both adapters block read-only writes, recursive folder removal and path moves before any request (1.141572ms)
+✔ both adapters enforce byte/list bounds and never reveal provider error bodies (1.282963ms)
+✔ an adapter timeout rejects late replies without starting pagination or a write afterward (62.067247ms)
+✔ actual local HTTPS carries Dropbox content and Box multipart/signed downloads without contacting real providers (150.61626ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 495.448957

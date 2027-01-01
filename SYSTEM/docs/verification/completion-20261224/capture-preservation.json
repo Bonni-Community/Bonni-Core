@@ -1,0 +1,18 @@
+[
+  {
+    "directory": "frontend",
+    "baseline": "69866ea87f3a177fd848463bc4d49c9c8655933f",
+    "trackedFiles": 242,
+    "byteIdentical": true,
+    "namedFileSha256": "9f2d4ae5a155e165a1ffa7fca3c1ac1c1ce519504f05d255b8a9a31737348b8b",
+    "aggregateMethod": "SHA256(compact UTF-8 JSON array of {path,sha256}, baseline Git path order)"
+  },
+  {
+    "directory": "legacy/v53",
+    "baseline": "69866ea87f3a177fd848463bc4d49c9c8655933f",
+    "trackedFiles": 626,
+    "byteIdentical": true,
+    "namedFileSha256": "e66fd428b70e7f5656bc8b9292282d22228836287a24d5dc4448856fc7a3d97c",
+    "aggregateMethod": "SHA256(compact UTF-8 JSON array of {path,sha256}, baseline Git path order)"
+  }
+]

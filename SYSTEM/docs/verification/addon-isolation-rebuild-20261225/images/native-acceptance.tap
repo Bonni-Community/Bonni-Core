@@ -1,0 +1,23 @@
+✔ real Linux namespace/rootfs/seccomp boundary denies host files, writes, network and process creation (294.031406ms)
+✔ bounded private tmpfs reaches ENOSPC and both tmp aliases share the same budget (155.185978ms)
+✔ RLIMIT_DATA refuses actual Buffer allocations while the parent remains alive (431.3425ms)
+✔ RLIMIT_DATA refuses actual SharedArrayBuffer allocations while the parent remains alive (227.942801ms)
+✔ RLIMIT_CPU terminates hostile computation without terminating the parent (1203.114337ms)
+✔ native crash is contained and kernel core dumps remain disabled (98.69408ms)
+✔ RLIMIT_FSIZE bounds a single scratch file independently of its filesystem quota (125.763747ms)
+✔ killTree awaits namespace-process cleanup, including a hostile worker ignoring SIGTERM (215.786587ms)
+✔ automatic wall limit closes an idle hostile worker (1083.980935ms)
+✔ unexpected launcher-parent death terminates the real namespace worker (294.611439ms)
+✔ unsafe references and unbounded limits fail before sandbox package execution (4.783215ms)
+✔ real production host/bootstrap performs readiness through the mandatory Linux boundary (272.626555ms)
+✔ NPROC stays effective inside the namespace while unrelated host-UID threads cannot block its creation (268.976427ms)
+✔ real runtime acceptance passes every synthetic production probe, including native Prisma image retention (3086.90621ms)
+✔ invalid opt-in refuses startup and output never reflects an arbitrary environment value (1.999291ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5272.551197

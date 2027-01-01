@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "bonni.desktop-verification/v1",
+  "date": "2026-12-19",
+  "coreVersion": "0.1.22-x-DEV47",
+  "build": true,
+  "workspaceTypecheck": true,
+  "unitTests": {
+    "passed": 114,
+    "failed": 0,
+    "skipped": 0
+  },
+  "frontendTests": {
+    "passed": 135,
+    "failed": 0,
+    "skipped": 0
+  },
+  "mirrorJournalTests": true,
+  "integration": {
+    "database": "disposable-local-postgresql",
+    "bootstrap": true,
+    "backendRegressions": true,
+    "fullCoreHttp": true,
+    "rightsAndIntegrations": true,
+    "productionDataAccessed": false
+  },
+  "backendIntegrationTests": {
+    "passed": 69,
+    "failed": 0,
+    "skipped": 0
+  },
+  "browserScenarioGroups": 9,
+  "browserUncaughtErrors": 0,
+  "inventory": true,
+  "typeAuditConfiguredDiagnostics": 0,
+  "frozenMigrationReferenceUnchanged": true,
+  "gitDependentChecksBlocked": [
+    "verify:baseline",
+    "verify:port",
+    "sync:check"
+  ],
+  "reason": "Source ZIP has no .git or main branch. Main sync reference not advanced.",
+  "productionSigningPerformed": false,
+  "productionDeploymentPerformed": false,
+  "realDockerEndToEnd": false,
+  "cloudProvidersConfigured": false,
+  "browserFixtures": "Actual bundled UI and program host; synthetic account, API and viewer."
+}

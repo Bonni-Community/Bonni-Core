@@ -1,0 +1,149 @@
+{
+  "schema": "bonni.addon-isolation-acceptance/v1",
+  "date": "2026-12-25",
+  "basis": {
+    "commit": "a0ba509bc891564286867ae41b06a9a1a8040cf0",
+    "tree": "aa5f65db9be7ec726822765586e32a22243b0693"
+  },
+  "scope": {
+    "externalExecution": "mandatory-linux-x64-OS-boundary",
+    "contract": "bonni.external-addon/v1",
+    "productionBrokerCapabilities": [],
+    "externalDirectDatabaseAllowed": false,
+    "firstPartyInCorePreserved": true,
+    "wholePackageProvenanceBeforeExecution": true,
+    "firstPartyPrivateExecutionImage": true,
+    "opaqueExternalFrontend": true,
+    "verifiedDrainRequired": true
+  },
+  "build": {
+    "fullBuild": true,
+    "finalBackendRebuildAfterReviewFixes": true,
+    "workspaceTypecheck": true
+  },
+  "unit": {
+    "tests": 763,
+    "pass": 762,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 1,
+    "todo": 0
+  },
+  "mirror": {
+    "tests": 15,
+    "pass": 15,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "frontend": {
+    "tests": 337,
+    "pass": 337,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "linuxOS": {
+    "tests": 13,
+    "pass": 13,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "integration": {
+    "passed": true,
+    "addonChecks": 44,
+    "backend": {
+      "tests": 71,
+      "pass": 71,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "httpChecks": 284,
+    "rightsChecks": 65,
+    "emergencyChecks": 14,
+    "metadata": {
+      "database": "disposable-local-postgresql",
+      "bootstrap": true,
+      "opsMigrations": true,
+      "addonIsolation": true,
+      "backendRegressions": true,
+      "fullCoreHttp": true,
+      "rightsAndIntegrations": true,
+      "emergencyAdministration": true,
+      "productionDataAccessed": false
+    }
+  },
+  "inventory": {
+    "sourceFiles": 527,
+    "adapterFiles": 56,
+    "adapterDeclarations": 336,
+    "nativeDeclarationsIncludingControllers": 70
+  },
+  "typeAudit": {
+    "exitCode": 0,
+    "fullyTyped": false,
+    "typescriptSourceCoverageComplete": true,
+    "totalExplicitAny": 564,
+    "activeJavaScriptFiles": 277
+  },
+  "preservation": {
+    "schema": "bonni.addon-isolation-preservation/v1",
+    "baseCommit": "a0ba509bc891564286867ae41b06a9a1a8040cf0",
+    "baseTree": "aa5f65db9be7ec726822765586e32a22243b0693",
+    "scope": "Tracked original files and nonignored additions; generated ignored build output excluded",
+    "groups": {
+      "frontend": {
+        "files": 418,
+        "byteIdentical": true,
+        "manifestSha256": "a40fa007fe5b0b992c8dd7a3970f4eaaf5b0fd569a8b4dee98d2c6db5ae4ab36"
+      },
+      "originalReference": {
+        "files": 1727,
+        "byteIdentical": true,
+        "manifestSha256": "47b4788cc9ae7c80411a033960dc4f540a00beb0b1dc69cfc079ab5f6e370d42"
+      },
+      "databaseSchema": {
+        "files": 31,
+        "byteIdentical": true,
+        "manifestSha256": "49ceba2e20eddb999fed13c8b1bed10b857cdd8284777934e67c4cde89aeebc3"
+      },
+      "dependencyLock": {
+        "files": 1,
+        "byteIdentical": true,
+        "manifestSha256": "6844cc23e85f0687d936521efe41042854d43a173d500095fed7f617bed1034f"
+      },
+      "domainServices": {
+        "files": 2,
+        "byteIdentical": true,
+        "manifestSha256": "a4b67bb95b53d5195f201f04f0cf029b065bde32b98e194fcc6033d2f71d6429"
+      }
+    }
+  },
+  "historicalGates": {
+    "verifyBaseline": {
+      "exitCode": 1,
+      "reason": "Historical baseline Git object unavailable"
+    },
+    "syncCheck": {
+      "exitCode": 1,
+      "reason": "Historical reviewed main Git objects unavailable"
+    }
+  },
+  "limitations": [
+    "Linux x64 V1 only; no generic legacy add-on or provider migration",
+    "Existing Docker image lacks explicit required sandbox binaries and an accepted namespace/LSM configuration",
+    "Docker tmpfs capacity and First-Party image retention require target package-capacity acceptance",
+    "No cgroup or universal RSS containment claim; actual OS budgets documented separately",
+    "No Windows/live Linux/Docker/Control-Plane acceptance or production package combination approval",
+    "Tiny JavaScript worker bootstrap is verified by protocol, integration and OS tests; full typing is not claimed",
+    "Complete native migration and historical Git gates remain open",
+    "Previous full database restore acceptance not repeated",
+    "No production keys or data; no installation, push or release"
+  ]
+}

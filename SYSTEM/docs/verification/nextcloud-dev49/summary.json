@@ -1,0 +1,60 @@
+{
+  "version": "0.1.22-x-DEV49",
+  "date": "2026-12-19",
+  "build": {
+    "full": 0,
+    "backendFinal": 0,
+    "frontendFinal": 0,
+    "workspaceTypes": 0
+  },
+  "unit": {
+    "passed": 190,
+    "failed": 0,
+    "skipped": 0
+  },
+  "frontend": {
+    "passed": 186,
+    "failed": 0,
+    "skipped": 0
+  },
+  "nextcloudBackendFocused": {
+    "passed": 39
+  },
+  "nextcloudFormAndSmbFocused": {
+    "passed": 31
+  },
+  "browserRegressionsFocused": {
+    "passed": 40
+  },
+  "chromium": {
+    "checks": 7,
+    "pageErrors": 0,
+    "unmockedRequests": 0
+  },
+  "integration": {
+    "exitCode": 0,
+    "database": "disposable PostgreSQL",
+    "phases": [
+      "database-bootstrap",
+      "backend-regressions",
+      "full-core-http",
+      "rights-integrations-http",
+      "mirror-prepare-existing"
+    ]
+  },
+  "referenceUnchanged": 1727,
+  "gitMainBaselineChecked": false,
+  "productionCertified": false,
+  "productionInstalled": false,
+  "liveNextcloudTested": false,
+  "liveNasTested": false,
+  "bocoChanged": false,
+  "screenshotsIncluded": false,
+  "limits": [
+    "25 MiB per file",
+    "no directory DELETE",
+    "no cross-provider copy/cut/paste",
+    "remaining provider previews are not connections",
+    "full approved Portal redesign remains separate"
+  ]
+}

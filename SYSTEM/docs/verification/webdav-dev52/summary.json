@@ -1,0 +1,61 @@
+{
+  "version": "0.1.22-x-DEV52",
+  "date": "2026-12-19",
+  "build": {
+    "fullExit": 0,
+    "backendFinalExit": 0,
+    "frontendFinalExit": 0,
+    "workspaceTypesExit": 0
+  },
+  "unit": {
+    "passed": 295,
+    "failed": 0,
+    "skipped": 0
+  },
+  "frontend": {
+    "passed": 242,
+    "failed": 0,
+    "skipped": 0
+  },
+  "focused": {
+    "backend": 34,
+    "webdavLocalTlsWire": 6,
+    "webdavForm": 17,
+    "webdavBrowser": 11,
+    "browserRegressionsIncludingOtherProviders": 63
+  },
+  "chromium": {
+    "checks": 8,
+    "pageErrors": 0,
+    "unmockedRequests": 0,
+    "screenshots": 0
+  },
+  "integration": {
+    "exitCode": 0,
+    "database": "disposable PostgreSQL",
+    "webdavChecks": [
+      "webdav-real-pg-encrypted-storage-and-http-owner-isolation",
+      "webdav-real-pg-json-revision-cas-rejects-concurrent-and-stale-writes",
+      "webdav-real-pg-atomic-quota-99-concurrent-creations",
+      "webdav-real-pg-erasure-rollback-commit-and-other-owner-retention"
+    ]
+  },
+  "quotaCorrectionScope": "WebDAV only; inherited other-provider quota/write patterns were not changed",
+  "sharedNextcloudEngineModified": false,
+  "newDependencies": false,
+  "unchangedFrozenReferenceFiles": 1727,
+  "mainBaselineAdvanced": false,
+  "productionCertified": false,
+  "productionInstalled": false,
+  "liveCustomerServerTested": false,
+  "nasChanged": false,
+  "bocoChanged": false,
+  "limits": [
+    "HTTPS Basic/password or app-password only",
+    "25 MiB per file",
+    "strong ETag required for download and version-bound modifications",
+    "no directory DELETE",
+    "no cross-provider copy/cut/paste yet",
+    "full approved Portal redesign remains separate"
+  ]
+}

@@ -1,0 +1,44 @@
+✔ real Transfer router, service, repository and private-data port compose for CUID owners without exposing or crossing credentials (168.017122ms)
+✔ personal Transfer erasure removes only exact selected owner scopes and preserves similar prefixes (6.851794ms)
+✔ personal Transfer erasure is idempotent and never changes other account settings (1.487548ms)
+✔ empty erasure scope issues no delete or verification query (0.186291ms)
+✔ every personal Transfer scope is validated before deleting or checking any rows (0.65819ms)
+✔ personal Transfer erasure verification detects remaining selected records without mutating them (0.871842ms)
+✔ personal Transfer deletion uses the enclosing transaction and rolls back after a later participant failure (1.716273ms)
+✔ Transfer routes require req.auth.accountId before parsing or calling any service, with no req.user fallback (162.741152ms)
+✔ Transfer connection routes forward only the authenticated actor and explicit revision (41.098745ms)
+✔ Transfer update and disconnect reject missing, weak or noninteger If-Match revisions before service work (34.422198ms)
+✔ Transfer routes forward explicit FTPS, implicit FTPS, acknowledged FTP and pinned SFTP options unchanged (12.243854ms)
+✔ Transfer file routes preserve relative paths and exact binary download/upload bytes (17.278119ms)
+✔ Transfer folder creation, rename and deletion pass authenticated ownership and exact paths (10.838911ms)
+✔ Transfer file operations reject unknown fields, ownership parameters and ambiguous paths before service work (41.47465ms)
+✔ Transfer upload accepts only bounded uncompressed octet-stream data (129.726022ms)
+✔ Transfer unexpected service errors never expose remote credentials or host paths (9.062678ms)
+✔ Transfer routes never expose host-key observations from an untyped service error (7.162919ms)
+✔ Transfer routes expose only a canonical observation from the typed SFTP host-key challenge (6.740372ms)
+✔ Transfer routes withhold malformed observations and observations on a typed host-key mismatch (11.586346ms)
+✔ Transfer routes preserve a safe typed unsupported-operation response for file deletion (7.015417ms)
+✔ real CUID accounts own separate encrypted per-connection records; public DTOs never contain passwords or ciphertext (10.865979ms)
+✔ existing privateData binds encrypted credentials to both account and connection (1.196541ms)
+✔ create requires a successful probe and a functioning sealed store; failed persistence never reports an assignment (1.631605ms)
+✔ transient tests do not persist and wrong accounts, terminals, inactive accounts and body owner overrides cannot connect (0.915107ms)
+✔ updates retain omitted passwords only for the same target identity and require a fresh successful probe (3.008757ms)
+✔ equivalent normalized host spelling does not require retyping a stored password (0.722327ms)
+✔ revision CAS rejects an update racing another committed edit and a stale disconnect (1.506377ms)
+✔ account deactivation during probe prevents persistence and leaves the previous record intact (1.020586ms)
+✔ content operations enforce readOnly before remote access and respect exact-name collision checks (2.507273ms)
+✔ invalid paths and injected persisted config cannot escape the owner scope or leak through public metadata (1.323721ms)
+✔ a busy transport is an honest capability and probe failure, never a successful connection (0.497278ms)
+✔ switching a manual connection to automatic mode preserves its explicit protocol, port, TLS mode and host key (0.726503ms)
+✔ only listing permits the empty connection root; file and directory mutations never operate on that root (4.461924ms)
+✔ empty directory deletion is delegated to the bounded transport and capabilities distinguish SFTP and FTP atomicity (1.185163ms)
+✔ an unpinned SFTP test may return a host-key challenge but no unverified connection can be persisted (0.845522ms)
+✔ plaintext FTP requires explicit consent and cannot persist an unacknowledged downgrade (0.258549ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1208.056234

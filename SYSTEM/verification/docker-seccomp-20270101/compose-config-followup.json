@@ -1,0 +1,207 @@
+{
+  "schema": "bonni.core-compose-config-followup/v1",
+  "reviewDate": "2027-01-01",
+  "version": "0.1.24",
+  "baseCommit": "94d6cdace2c22b54368e9237cfc44498d99339d2",
+  "failureEvidence": {
+    "repository": "Bonni-Community/Bonni-Core",
+    "runId": 53072349461,
+    "runAttempt": 1,
+    "headCommit": "94d6cdace2c22b54368e9237cfc44498d99339d2",
+    "url": "https://github.com/Bonni-Community/Bonni-Core/actions/runs/53072349461",
+    "jobId": 164345838434,
+    "stepNumber": 7,
+    "receipt": {
+      "schema": "bonni.core-container-preflight/v1",
+      "passed": false,
+      "phase": "smoke",
+      "error": "COMMAND_FAILED",
+      "name": "Error",
+      "status": 1,
+      "smokePhase": "compose-config"
+    },
+    "rawLogsIncluded": false,
+    "productionSigningArtifactExported": false,
+    "priorSequentialChecksPassed": [
+      "synthetic image and integrity",
+      "actual host-policy",
+      "unsigned rejection",
+      "mutation build through fixed local tag",
+      "mutation rejection"
+    ]
+  },
+  "runnerEvidence": {
+    "image": "ubuntu24/20261129.29",
+    "imageVersion": "20261129.29.1",
+    "includedSoftware": "https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md",
+    "composeVersion": "2.38.2",
+    "dockerClientServer": "28.0.4",
+    "buildx": "0.39.1"
+  },
+  "actualReproduction": {
+    "daemonUsed": false,
+    "cwd": "repository root; --project-directory, --env-file and -f reference the isolated copied fixture",
+    "coreImage": "synthetic sha256 ID",
+    "databaseImage": "postgres at synthetic immutable digest",
+    "proxyImage": "nginx at synthetic immutable digest",
+    "httpPort": 0,
+    "overlayAlone": "accepted",
+    "originalMergedOverlayCompose2382": {
+      "exitCode": 1,
+      "errorClass": "security_opt items at 0 and 1 are equal"
+    },
+    "fixedMergedBothVersions": "all four effective security options accepted; unchanged pure validateCompose passed for all three services, ABI3/4, repository/unrelated/symlink cwd",
+    "officialBinaries": [
+      {
+        "command": "/workspace/scratch/2fb1fff9cc7a/compose-config-tools/docker-compose-v2.38.2",
+        "version": "2.38.2",
+        "sha256": "486b3ffc0f806ca2efbc430cef89955386011662f0c76bad17c103d059cfa9cf",
+        "bytes": 75108694
+      },
+      {
+        "command": "/workspace/scratch/2fb1fff9cc7a/compose-config-tools/docker-compose-v5.8.1",
+        "version": "5.8.1",
+        "sha256": "cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359",
+        "bytes": 33692701
+      }
+    ]
+  },
+  "changes": [
+    "Overlays add only AppArmor, seccomp and systempaths; base supplies no-new-privileges, and unchanged merged validator requires all four options.",
+    "All three direct host scripts bind BONNI_ADDON_SECCOMP_FILE to the physical absolute bundled policy path and overwrite inherited values; exact absolute validator unchanged.",
+    "Host-policy helper uses physical pwd -P too, preserving exact identity through symlink projects.",
+    "Only config inspection enables the maintenance profile, so app-install is included without starting it.",
+    "Actual daemonless Compose config/contract fixture is run in plan before full CI.",
+    "Blocked managed product files remain unchanged; their regression test compares the complete effective envelope."
+  ],
+  "tests": {
+    "actualComposeConfig": {
+      "passed": 40,
+      "failed": 0,
+      "versions": [
+        "2.38.2",
+        "5.8.1"
+      ],
+      "review": "compose-config-contract-review.json",
+      "testSha256": "ff011add7829f41f0c91fd0f280719efe2dd9686b6ae9a63c29b4363d6e74a0e"
+    },
+    "portableTransport": {
+      "passed": 30,
+      "failed": 0,
+      "skipped": 0,
+      "log": "compose-config-transport-tests.log"
+    },
+    "managed": {
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0,
+      "log": "compose-config-managed-tests.log"
+    },
+    "preflightAndExistingContracts": {
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0,
+      "log": "compose-config-preflight-tests.log"
+    },
+    "actualSmokeShellMockScenarios": {
+      "passed": 13,
+      "failed": 0,
+      "noHistoryPassed": 13,
+      "review": "smoke-buildkit-portable-review.json"
+    },
+    "generatorCheck": "passed",
+    "shellSyntax": "passed",
+    "nodeSyntax": "passed",
+    "gitDiffCheck": "passed"
+  },
+  "files": [
+    {
+      "path": ".github/scripts/compose-config-contract.test.mjs",
+      "sha256": "ff011add7829f41f0c91fd0f280719efe2dd9686b6ae9a63c29b4363d6e74a0e",
+      "bytes": 10707
+    },
+    {
+      "path": ".github/scripts/addon-deployment.test.mjs",
+      "sha256": "15b2a930e6cea45440d1631f392029c42c1a119f21b999d5a3b337dc5a4d06a5",
+      "bytes": 36405
+    },
+    {
+      "path": ".github/scripts/smoke-buildkit.test.sh",
+      "sha256": "7ec41947ddf4f1954a8dffed4c2d40a4e5458fd0886ea86bbc69ac6482857bcc",
+      "bytes": 11375
+    },
+    {
+      "path": ".github/workflows/core-x-container.yml",
+      "sha256": "03c25dcb544609d017c68cb11e2289e23f34769bbf17c05d5cc7fbc8291004b1",
+      "bytes": 12052
+    },
+    {
+      "path": "deploy/core-x/addon-isolation/compose-abi3.yaml",
+      "sha256": "a841431defb65eda9cce1f1bdbea3798e0a359b49cf783acd99b9a657d47ef74",
+      "bytes": 1007
+    },
+    {
+      "path": "deploy/core-x/addon-isolation/compose-abi4.yaml",
+      "sha256": "a841431defb65eda9cce1f1bdbea3798e0a359b49cf783acd99b9a657d47ef74",
+      "bytes": 1007
+    },
+    {
+      "path": "deploy/core-x/addon-isolation/generate.mjs",
+      "sha256": "f57f944aa4835e193ab416e4699c45d83d32b4bb0023e42d474dc7ed4abadff2",
+      "bytes": 6621
+    },
+    {
+      "path": "deploy/core-x/addon-isolation/host-policy.sh",
+      "sha256": "9857cbd2c3095a08986c6a82fd80ffec770dd28c59fde4424817fda388a31732",
+      "bytes": 6548
+    },
+    {
+      "path": "deploy/core-x/install-app.sh",
+      "sha256": "a5586cf15a322a1e0acd54969cdf0a08a9f6dd7b1166de38fbfb6d86f7bd5ccd",
+      "bytes": 2643
+    },
+    {
+      "path": "deploy/core-x/install.sh",
+      "sha256": "fd8708e2277febc74057823e96c342d24733893ef066faea1a78b56b20f990c3",
+      "bytes": 5218
+    },
+    {
+      "path": "deploy/core-x/smoke.sh",
+      "sha256": "1d0ff724d94e2cf56d3ab66843ec35fae621d8e012c84ab10b5e3f5491f9f1f7",
+      "bytes": 6348
+    },
+    {
+      "path": "docs/RELEASE-0.1.24.md",
+      "sha256": "8e1a8f87fcef282d9694970794d0fa30d4da5668981b4fd5d2bca3cdd7b6f9cf",
+      "bytes": 6834
+    },
+    {
+      "path": "tests/core-x-managed-updates.test.ts",
+      "sha256": "e70c9f07cb94467d984058ab99364f420c52e9ba0a5c333c27096a9b5a7a4449",
+      "bytes": 14544
+    }
+  ],
+  "logs": {
+    "compose-config-transport-tests.log": "5fd7dd7bb330763dfebbd7248f26d58b0450f4efc80116f23a4e44916d60a2dd",
+    "compose-config-managed-tests.log": "5e32bbdec0c8d1c55a1a52d4652a2574f52a89c02f7514b5561ffa27b7deaafa",
+    "compose-config-preflight-tests.log": "aa734d59375cf0bf8b42817f47b613c2070cb8391f8d0e529d06db27a4ed1c7d"
+  },
+  "unchangedProductPolicyAndValidatorFiles": {
+    "apps/backend/scripts/deployment/core-x-container/host-policy-contract.mjs": "cce1217ffce6de7cf2793b017d62f3e26d49a55a80381570944a1e0e55c0d69f",
+    "apps/backend/scripts/deployment/core-x-container/host-policy.mjs": "bdafaf4e95fa769b601ccaa7244cf4d2b92e3340c5163000f783ff9baa8143fe",
+    "deploy/core-x/update/compose.yaml": "4e0ad3dc6f82347391ad8794cdaa1ce17cca61f5cd332c4979ad8f064e65d3c3",
+    "deploy/core-x/update/compose.pg18.yaml": "3d6c1406fc2622395058f5221deca786ab0d79436512285af0db33dcac77da8d",
+    "deploy/core-x/update/profile-contract.mjs": "d64e7e3c0d3060f45f4a2480a09746a9694561d46d313cd754b24a81d36c0313",
+    "apps/backend/src/system/update-runner/deployment-profile.mjs": "09dd812fbc849f9708cb473ac53fc4f6106c4ca6e52ae810063df952b436c271",
+    "deploy/core-x/addon-isolation/apparmor-abi3.profile": "bd81e2196c7664ba38ba4cd17f20de07e2b1c1d901e82aad1af716a16d71ecd3",
+    "deploy/core-x/addon-isolation/apparmor-abi4.profile": "cd3ff6c8673ce4dd6e645d566d2ca1f8973efc75eeecabfef5034f9f4cdaf196",
+    "deploy/core-x/addon-isolation/seccomp-amd64.json": "78250581f71624656ff0ec3444f4308e153230bdb65e3af502cd1f64b7dd4d2f",
+    "apps/backend/scripts/deployment/core-x-container/addon-isolation-policy/apparmor-abi3.profile": "bd81e2196c7664ba38ba4cd17f20de07e2b1c1d901e82aad1af716a16d71ecd3",
+    "apps/backend/scripts/deployment/core-x-container/addon-isolation-policy/apparmor-abi4.profile": "cd3ff6c8673ce4dd6e645d566d2ca1f8973efc75eeecabfef5034f9f4cdaf196",
+    "apps/backend/scripts/deployment/core-x-container/addon-isolation-policy/seccomp-amd64.json": "78250581f71624656ff0ec3444f4308e153230bdb65e3af502cd1f64b7dd4d2f"
+  },
+  "limitations": [
+    "Actual Compose processes were executed locally; no Docker daemon, kernel/container, registry or production signing operation was executed locally.",
+    "The next exact GitHub prepare run must still pass the full actual container smoke before signing handoff. No old approval/signature is reused."
+  ]
+}

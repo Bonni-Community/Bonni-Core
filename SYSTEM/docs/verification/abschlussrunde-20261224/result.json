@@ -1,0 +1,93 @@
+{
+  "schema": "bonni.architecture-completion-round/v1",
+  "date": "2026-12-24",
+  "productionDataAccessed": false,
+  "published": false,
+  "installed": false,
+  "bauplanComplete": false,
+  "releaseReady": false,
+  "core": {
+    "build": true,
+    "typecheck": true,
+    "unit": {
+      "tests": 517,
+      "pass": 516,
+      "skip": 1,
+      "fail": 0
+    },
+    "mirrorTests": 15,
+    "frontendTests": 337,
+    "integration": {
+      "backendTests": 70,
+      "httpAndBrowserChecks": 80,
+      "rightsChecks": 64,
+      "opsMigrations": true
+    },
+    "finance": {
+      "combinedTests": 11,
+      "hospitalityCases": 3,
+      "migrationTests": 12,
+      "upgradeTests": 27
+    },
+    "nativeInventory": {
+      "sourceFiles": 510,
+      "adapterFiles": 59,
+      "adapterDeclarations": 355,
+      "nativeDeclarations": 44,
+      "runtimeEndpointParityNotImplied": true
+    },
+    "typed": {
+      "coverageComplete": true,
+      "fullyTyped": false,
+      "explicitAny": 574
+    },
+    "port": {
+      "sourceFiles": 451,
+      "originalResources": 1237
+    }
+  },
+  "kontor": {
+    "build": true,
+    "fullBackendTests": {
+      "tests": 772,
+      "pass": 769,
+      "skip": 2,
+      "fail": 1
+    },
+    "failure": "Existing PDF sandbox Unix socket listen fails with executor EPERM; not counted as passed.",
+    "hospitalityTargetedTests": 8,
+    "financeTargetedIncludingSettlement": 17,
+    "frontendUnchanged": true
+  },
+  "stueberl": {
+    "build": true,
+    "typecheck": true,
+    "appTests": 49,
+    "frontendCases": 82,
+    "frontendSteps": 50,
+    "desktopTests": 31,
+    "postgresTests": 9,
+    "coreRealtimeCases": 15,
+    "targetedAppRealtimeCases": 11,
+    "v2Enabled": false,
+    "restoreCompletionGate": "closed; real restore-completion binding missing",
+    "v1Preserved": true
+  },
+  "historicalReference": {
+    "files": 1727,
+    "byteIdentical": true,
+    "baselineGatePassed": false,
+    "syncGatePassed": false,
+    "reason": "Required historical Git objects are absent; gates unchanged."
+  },
+  "limitations": [
+    "V2 has no proven automatic restore-completion hook and remains disabled.",
+    "Finance upgrade covers only the specified lease-managed nonproduction local single Core path; no distributed CONNECT fence or general READY cutover.",
+    "Generic untrusted addon OS isolation is not implemented or accepted.",
+    "355 static adapter route declarations remain; no complete native migration claim.",
+    "Historical cross-app bridge data conversion, Linux/Control Plane/Agent operational acceptance remain open.",
+    "One Core IPC test skips unavailable Unix sockets; two pre-existing Kontor skips; one existing PDF socket test fails EPERM.",
+    "No physical Safari/UI installation or live Stueberl/Core deployment acceptance claimed.",
+    "The first concurrent type audit was killed (137); the isolated final type audit passed."
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "ok": true,
+  "scope": "Core53 actual Cloud OAuth/admin configuration, server USB forms and connection chooser; local synthetic APIs/popup transport only",
+  "focusedTests": {
+    "passed": 91,
+    "failed": 0,
+    "skipped": 0,
+    "cloud": 19,
+    "usb": 8
+  },
+  "frontendTypecheck": true,
+  "chromium": {
+    "passedChecks": 10,
+    "pageErrors": 0,
+    "unapprovedRequests": 0,
+    "realProviderRequests": 0,
+    "realUsbDevices": 0
+  },
+  "screenshots": [],
+  "liveConfigurationRequired": true
+}

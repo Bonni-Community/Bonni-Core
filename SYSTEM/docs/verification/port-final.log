@@ -1,0 +1,7 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV23 verify:port
+> node tools/verify-port.ts
+
+{"release":"Bonni-Core-0.1.22-x-DEV23","mappedSourceFiles":451,"changedSourceFiles":99,"expressRuntimeInstalled":false}
+{"requiredOriginalRuntimeResources":1239,"deliveryTracked":true}

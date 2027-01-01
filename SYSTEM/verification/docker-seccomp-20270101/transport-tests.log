@@ -1,0 +1,36 @@
+✔ probe plan pins the offline image and complete secret-free isolation envelope (18.55025ms)
+✔ probe receipt accepts exactly seventeen named true booleans and no diagnostic payload (14.553248ms)
+✔ host proof binds image, allowed ABI, enforced profile and complete runtime receipt (2.101008ms)
+✔ container ownership requires the exact ID, name, image and unpredictable probe label (5.005264ms)
+✔ inspect accepts only the created offline container and rejects altered execution identity (4.749341ms)
+✔ inspect rejects privilege, capabilities, other seccomp/AppArmor profiles and namespace changes (11.776574ms)
+✔ inspect rejects host binds, volumes, devices, ports, environment injection and tmpfs drift (13.732766ms)
+✔ compose validates all three service envelopes and rejects mutable or privileged overrides (34.059814ms)
+✔ generated policy matches pins, protected bytes, ABI overlays and runtime denial inventories (146.627134ms)
+✔ complete host-policy shell and protected CLI accept only after exact owned-container removal (3020.778557ms)
+✔ host-policy create-partial cannot emit a receipt or remove a foreign container (1756.179076ms)
+✔ host-policy create-none cannot emit a receipt or remove a foreign container (1278.462532ms)
+✔ host-policy inspect-early-fails cannot emit a receipt or remove a foreign container (2021.998375ms)
+✔ host-policy inspect-always-fails cannot emit a receipt or remove a foreign container (1353.154332ms)
+✔ host-policy foreign-label cannot emit a receipt or remove a foreign container (1808.335344ms)
+✔ host-policy foreign-name cannot emit a receipt or remove a foreign container (1861.278122ms)
+✔ host-policy cleanup-foreign cannot emit a receipt or remove a foreign container (2793.217667ms)
+✔ host-policy cleanup-fails cannot emit a receipt or remove a foreign container (3376.735709ms)
+✔ host-policy secret-env cannot emit a receipt or remove a foreign container (2448.591394ms)
+✔ host-policy id-race cannot emit a receipt or remove a foreign container (3049.085632ms)
+✔ host-policy remote-endpoint cannot emit a receipt or remove a foreign container (124.049804ms)
+✔ host-policy host-seccomp-tamper cannot emit a receipt or remove a foreign container (817.457433ms)
+✔ optional seccomp file transport preserves old inline callers and pins the explicit normalized absolute path (7.623747ms)
+✔ compose file transport checks exactly the same core/bootstrap/app-install envelopes and actual inspect content (5.533285ms)
+✔ protected CLI accepts the explicit file only for plan/compose and preserves omitted-option calls (1142.391148ms)
+✔ smoke uses one project-local policy directory for compose and signed-envelope validation (0.951216ms)
+✔ complete shell passes the exact host seccomp file to the protected compose and probe validators (3207.911566ms)
+✔ complete shell rejects a compose service with another seccomp file before creating a probe (865.637216ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31376.20533

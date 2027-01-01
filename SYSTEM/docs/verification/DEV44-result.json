@@ -1,0 +1,25 @@
+{
+  "schema": "bonni.core-integrity-verification/v1",
+  "date": "2026-12-17",
+  "version": "0.1.22-x-DEV44",
+  "platform": "linux",
+  "arch": "x64",
+  "nodeMajor": 24,
+  "files": 24250,
+  "bytes": 652769500,
+  "tests": {
+    "unit": 103,
+    "mirror": 14,
+    "frontend": 56,
+    "backend": 69
+  },
+  "build": true,
+  "typecheck": true,
+  "inventory": true,
+  "typeAudit": true,
+  "sourceReferenceHashesMatch": true,
+  "gitHistoryChecked": false,
+  "productionSigned": false,
+  "productionKeyUsed": false,
+  "deployed": false
+}

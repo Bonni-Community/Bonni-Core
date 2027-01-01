@@ -1,0 +1,39 @@
+✔ Nextcloud config preserves explicit HTTPS endpoints across modes and rejects credential URLs or other origins (3.837281ms)
+✔ public connection and list normalization reject secret-bearing and incomplete records (1.663832ms)
+✔ Nextcloud credential requests use only fixed sensitive Core routes with no failover and revision checks (1.198793ms)
+✔ invalid identifiers, missing authentication and pre-aborted requests do not reach the API (0.753042ms)
+✔ incomplete results and raw backend messages cannot claim success or expose app passwords (0.721565ms)
+✔ late successful credential replies remain cancelled after abort (0.421414ms)
+✔ the real Core client omits the app password from request error metadata (4.999168ms)
+✔ automatic failure opens manual configuration and preserves the server and app password (161.205155ms)
+✔ explicit same-server WebDAV, folder and read-only choices survive an automatic retry and failure (42.859519ms)
+✔ saving requires a separate successful response, clears the app password and sends one public callback (30.94472ms)
+✔ failed saving preserves credentials and opens manual settings without a connected claim (31.439345ms)
+✔ rapid Save clicks send one credential request (32.977208ms)
+✔ account changes and unmount clear app passwords, abort pending work and suppress stale callbacks (43.235865ms)
+✔ the chooser routes Nextcloud to its own callback while SMB remains available and other providers stay preview-only (119.282047ms)
+✔ manual endpoint autofill follows generated sources but never overwrites an explicit WebDAV address (27.19481ms)
+✔ the default connection tabs open only real passed connections and Bonni shares (44.905933ms)
+✔ SMB config uses safe initial defaults and preserves explicit choices across automatic and manual retries (2.905048ms)
+✔ public connection and list normalization never return secrets or incomplete connection records (1.595739ms)
+✔ test, create, update and delete use fixed sensitive Core routes without failover or ownership overrides (1.077571ms)
+✔ missing auth, invalid ids, stale revisions and already-aborted requests never leave the client (0.648836ms)
+✔ incomplete responses cannot claim success and unexpected backend text never appears in public errors (0.670799ms)
+✔ aborting a credential request cancels it once and ignores a late successful result (0.39868ms)
+✔ the actual Core API client redacts credential bodies from request error metadata (4.688931ms)
+✔ an automatic failure opens manual settings while preserving all fields, and a successful test alone does not save (159.92465ms)
+✔ manual security, port and path choices survive an automatic retry and its failure unchanged (48.962742ms)
+✔ an unavailable NAS policy is reported explicitly without claiming a successful connection (38.74014ms)
+✔ Save reprobes through the actual API, publishes only the public connection and clears the password (37.639624ms)
+✔ a failed Save opens manual settings, preserves inputs and never claims the connection was saved (41.256227ms)
+✔ rapid Save clicks issue only one credential-bearing mutation (32.233551ms)
+✔ owner changes and unmount abort pending credentials, clear passwords and ignore late save callbacks (36.7999ms)
+✔ the connections dialog uses real SMB setup only for network and leaves the other providers as previews (99.491671ms)
+ℹ tests 31
+ℹ suites 0
+ℹ pass 31
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1059.066452

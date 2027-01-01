@@ -1,0 +1,9 @@
+Seed started
+Bootstrap-Administrator admin wurde mit dem konfigurierten Kennwort angelegt.
+Seed finished
+Bootstrap-Administrator admin ist als sichtbares Mitglied im Core-Schema vorhanden, aktiv und besitzt die Administratorrolle.
+Zentrale Anmeldung sieht den aktiven Bootstrap-Administrator im Core-Schema.
+[Ausgabe ausgelassen] { code: 'CORE_ERROR' }
+2026-12-25T17:34:18.006Z ERROR [module-manager] [Ausgabe ausgelassen] {"service":"backend","module":"module-manager","loadAttemptId":"100e88f7-dab2-444f-a6a9-e25ea168b764","selectedVersion":"1.0.0","registryVersion":"1.0.0","durationMs":6,"code":"CORE_ERROR","errorName":"Error","stack":" at [Position ausgelassen]\n at [Position ausgelassen]\n at module-runtime.service.js:263:27\n at module-runtime.service.js:852:24\n at create-system-app.js:194:5\n at [Position ausgelassen]","error":{"name":"Error","message":"[Ausgabe ausgelassen]","stack":" at [Position ausgelassen]\n at [Position ausgelassen]\n at module-runtime.service.js:263:27\n at module-runtime.service.js:852:24\n at create-system-app.js:194:5\n at [Position ausgelassen]","code":"CORE_ERROR"},"errorId":"92fd06dc-5233-47e6-a268-0916812f0b56","runtime":{"schema":"bonni.diagnostic-context/v1","sessionId":"ec930d1b-2815-4aa8-baf8-5fb3618f14a1","startedAt":"2026-12-25T17:34:06.792Z","coreVersion":"0.1.23","publishedFrontendVersion":"0.1.23","node":"v24.24.0","platform":"linux","architecture":"x64","pid":4890,"slotRole":null,"modules":[]}}
+[Ausgabe ausgelassen]
+[Ausgabe ausgelassen]

@@ -1,0 +1,35 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> bonni-core-frontend@0.1.22 test
+> node --test
+
+✔ live search changes the large plus into a clear button and restores the list (75.77415ms)
+✔ the contact view shows filled first and last names below its group, with only edit on the right (10.469342ms)
+✔ field changes stay in the draft until saving and cancel does not change the group template (25.931003ms)
+✔ saving sends contact values and the shared template in one request after the group-wide notice (30.948936ms)
+✔ deleting the last contact explicitly names the group and uses the confirmed revisions (43.279957ms)
+✔ the large plus offers both manual contact creation and CSV import, while search keeps its clear action (8.065699ms)
+✔ CSV import previews a selected file and sends only the explicitly selected, valid rows (24.241423ms)
+✔ QR is created against selected existing identity and shown as downloadable image (176.269833ms)
+✔ rapid duplicate submits create one credential (33.694806ms)
+✔ changing identity never displays an old delayed QR against the new person (33.698284ms)
+✔ failure retains user form without fabricating a QR (27.690468ms)
+✔ revocation targets correct identity and removes its visible QR (36.920943ms)
+✔ personal identity does not require membership or login account (33.381917ms)
+✔ a technical account without a Person has no code issuance (12.8694ms)
+✔ manual or keyboard-scanner code is passed once, without interpreting a role (89.608773ms)
+✔ camera feature detection provides usable fallback without runtime exception (34.552152ms)
+✔ registry new person remains selected after list refresh and has no exclusive category field (171.699453ms)
+✔ existing QR is retrieved rather than replaced when displayed again (35.169067ms)
+✔ token change clears a pending creation and never reloads an old session into the new view (42.508495ms)
+✔ pagination uses the submitted filter even when a new search is still being typed (29.647507ms)
+✔ QR expiry does not silently shift an impossible local clock time at the spring DST transition (25.427202ms)
+✔ a stale camera error cannot close a newer active camera session (140.868879ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1458.918553

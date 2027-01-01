@@ -1,0 +1,43 @@
+[Ausgabe ausgelassen] {
+  name: 'Error',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at jwt-policy.js:17:15\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:105:21\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84\n' +
+    ' at [Position ausgelassen]'
+}
+[Ausgabe ausgelassen] {
+  name: 'Error',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at jwt-policy.js:17:15\n' +
+    ' at core-token.service.js:16:25\n' +
+    ' at current-user.middleware.js:143:46\n' +
+    ' at current-user.middleware.js:78:40\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:131:7\n' +
+    ' at index.ts:122:36\n' +
+    ' at index.ts:125:84\n' +
+    ' at [Position ausgelassen]\n' +
+    ' at request-identity-context.js:42:35'
+}
+[Ausgabe ausgelassen] {
+  name: 'Error',
+  message: '[Ausgabe ausgelassen]',
+  stack: ' at jwt-policy.js:17:15\n' +
+    ' at token.service.js:14:21\n' +
+    ' at auth.service.js:370:12\n' +
+    ' at requireAuth.js:16:19\n' +
+    ' at index.ts:127:96\n' +
+    ' at index.ts:125:84\n' +
+    ' at [Position ausgelassen]\n' +
+    ' at request-identity-context.js:42:35\n' +
+    ' at current-user.middleware.js:85:24\n' +
+    ' at index.ts:127:96'
+}
+[Ausgabe ausgelassen]

@@ -1,0 +1,39 @@
+{
+  "schema": "bonni.core-x-candidate-acceptance/v1",
+  "ok": true,
+  "actualPostgreSQL": true,
+  "postgresMajor": 16,
+  "actualMigrationSetup": true,
+  "actualDockerDaemon": false,
+  "productionDataAccessed": false,
+  "productionKeysUsed": false,
+  "published": false,
+  "sameClusterRejectedBeforeWrites": true,
+  "actualPostgreSQL17Rejected": true,
+  "corruptBackupRejectedBeforeDatabaseAccess": true,
+  "decryptedRuntimeCredentialLogins": 8,
+  "sourceUnchanged": true,
+  "backupFilesUsedInsteadOfLiveSource": true,
+  "partialMigrationBlocked": true,
+  "productionRoutingEvenWithChangedReceiptBlocked": true,
+  "databases": [
+    "bonni_core",
+    "bonni_core_redundant"
+  ],
+  "cleanup": true,
+  "sourceComponents": {
+    "apps/backend/scripts/runtime/core-x-candidate-cohort-lib.mjs": "8dd2efe9e0dba8e641e82153d027af7bde574bf2d3f00eea4914cf260acb2ee2",
+    "apps/backend/scripts/runtime/core-x-candidate-cohort.mjs": "4899f6556a7068cf122fe9b234d1f41b5b267ff76d73968f0d913904be6e3b2b",
+    "tests/core-x-candidate-cohort.integration.ts": "65e5129fa9351e4f7ecb80ab3bcf5630b5c6657f1edd63a23b4e1ea8eb3c360d",
+    "tests/core-x-candidate-cohort.test.ts": "4b71550496670eea6cf5ccf532f4f287153abdf9158844359ebcdd6a06ab326e",
+    "tests/fixtures/pg16-candidate-runtime.mjs": "b6217669adb09946bd3928b25b46286d539b8cefed981b0a6295e7843bc89d57"
+  },
+  "testBoundary": {
+    "libraryBootstrapAndMigrationCoordinator": true,
+    "actualEstablishedSetupChildProcess": true,
+    "runtimeCredentialsConnectedViaFixtureHostAndPort": true,
+    "storedRoutingTransport": "db-candidate:5432",
+    "signedFixedRootCliExecuted": false,
+    "dockerProfileInstallationExecuted": false
+  }
+}

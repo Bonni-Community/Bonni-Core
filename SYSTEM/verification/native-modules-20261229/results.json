@@ -1,0 +1,100 @@
+{
+  "schema": "bonni.native-modules-verification/v1",
+  "recordedAt": "2026-12-29T17:12:27.304503+01:00",
+  "scope": "unpublished Core-x native First-Party startup module capability",
+  "environment": {
+    "node": "v24.24.0",
+    "framework": "actual Nest/Fastify HTTP injection; synthetic test authentication/database adapters"
+  },
+  "checks": [
+    {
+      "command": "node --import tsx --test --test-concurrency=1 tests/native-feature-modules.test.ts tests/native-body-ingress.test.ts tests/native-core.test.ts tests/native-contacts.test.ts tests/native-identities.test.ts tests/native-nfc.test.ts tests/native-presence.test.ts tests/native-runtime-health.test.ts tests/native-runtime-status.test.ts tests/native-client-diagnostics.test.ts tests/native-module-routes.test.ts tests/module-runtime-shutdown.test.ts tests/first-party-frontend-lifecycle.test.ts tests/contracts-sdk.test.ts",
+      "exitCode": 0,
+      "tests": 89,
+      "pass": 89,
+      "fail": 0,
+      "log": "native-regression-final.log"
+    },
+    {
+      "command": "node --import tsx --test tests/native-feature-modules.test.ts",
+      "exitCode": 0,
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "log": "native-feature-final.log",
+      "note": "After full regression: adds retry assertions that original Zod output serialization is still enforced."
+    },
+    {
+      "cwd": "apps/backend",
+      "command": "node --import tsx --test tests/core-loader-review03.test.mjs",
+      "exitCode": 0,
+      "tests": 6,
+      "pass": 6,
+      "fail": 0,
+      "log": "backend-loader.log"
+    },
+    {
+      "command": "npm run build:code -w @bonni/core-backend-x",
+      "exitCode": 0,
+      "log": "backend-build-final.log"
+    },
+    {
+      "command": "npx tsc -p tsconfig.tests.json --pretty false",
+      "exitCode": 0,
+      "log": "test-types-final.log"
+    }
+  ],
+  "successfulPreparatoryCommandsWithoutRetainedIndividualLogs": [
+    "npm ci --ignore-scripts --no-audit --no-fund --fetch-retries=0",
+    "npm run build -w @bonni/core-contracts",
+    "npm run build -w @bonni/sdk",
+    "npm run build:http",
+    "npm run prisma:generate -w @bonni/core-backend-x",
+    "npx tsc -b apps/api"
+  ],
+  "priorRuns": [
+    {
+      "command": "node --import tsx --test tests/native-feature-modules.test.ts tests/native-body-ingress.test.ts tests/native-core.test.ts tests/native-contacts.test.ts tests/native-identities.test.ts tests/native-nfc.test.ts tests/native-presence.test.ts tests/native-runtime-health.test.ts tests/native-runtime-status.test.ts tests/native-client-diagnostics.test.ts tests/native-module-routes.test.ts tests/module-runtime-shutdown.test.ts tests/first-party-frontend-lifecycle.test.ts tests/contracts-sdk.test.ts",
+      "tests": 86,
+      "pass": 85,
+      "fail": 1,
+      "log": "native-regression.log",
+      "failure": "Existing logger import raced concurrent log cleanup and raised CORE_LOG_FILE_CHANGED; no logger code changed."
+    },
+    {
+      "command": "node --import tsx --test --test-concurrency=1 tests/native-feature-modules.test.ts tests/native-body-ingress.test.ts tests/native-core.test.ts tests/native-contacts.test.ts tests/native-identities.test.ts tests/native-nfc.test.ts tests/native-presence.test.ts tests/native-runtime-health.test.ts tests/native-runtime-status.test.ts tests/native-client-diagnostics.test.ts tests/native-module-routes.test.ts tests/module-runtime-shutdown.test.ts tests/first-party-frontend-lifecycle.test.ts tests/contracts-sdk.test.ts",
+      "tests": 88,
+      "pass": 88,
+      "fail": 0,
+      "log": "native-regression-serial.log",
+      "note": "Before the extra retry case."
+    },
+    {
+      "command": "node --import tsx --test --test-name-pattern='cancelled startup' tests/native-feature-modules.test.ts",
+      "tests": 1,
+      "pass": 0,
+      "fail": 1,
+      "log": "retry-before-fix.log",
+      "failure": "Same imported controller retained revoked lifecycle guard metadata; pre-start cleanup now restores original metadata."
+    }
+  ],
+  "notClaimed": [
+    "full Core test/check umbrella",
+    "real account login",
+    "real Hub/database/finance integration",
+    "Linux install",
+    "release/integrity signing",
+    "publication",
+    "current main/x parity"
+  ],
+  "mainComparison": {
+    "status": "open",
+    "reason": "Editable main branch/Git history not supplied; frozen migration reference and sync checkpoint preserved."
+  },
+  "historicalStueberlCoreChecks": {
+    "status": "not reopened",
+    "version15Tests": 520,
+    "coreRpcCases": 17,
+    "independentCoreChecksOpen": 0
+  }
+}

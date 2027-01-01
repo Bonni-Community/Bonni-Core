@@ -1,0 +1,175 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-x@0.1.22-x-DEV28 test
+> node --import tsx --test tests/*.test.ts && node tools/test-mirror-journal.ts && npm test -w @bonni/core-frontend-x
+
+✔ native Nest method routes use Fastify and preserve HTTP 200 on existing POST handlers (134.830123ms)
+✔ nested groups preserve verified asynchronous request context and explicit parameter inheritance (16.955226ms)
+✔ guards on root mounts execute before the bounded parser and stop the handler (12.054018ms)
+✔ dynamically registered middleware arrays preserve order and authorization (8.917363ms)
+✔ original origin guard rejects foreign websites and exposes only approved origins to CORS (10.328124ms)
+✔ bounded JSON rejects chunked excess, malformed JSON, compressed JSON and prototype pollution (15.55756ms)
+✔ raw binary uploads are preserved and do not pass through the JSON parser (7.800208ms)
+✔ original authentication rate limits run on native requests before credential work (19.420615ms)
+✔ native static files reject traversal and escaping symbolic links (13.694796ms)
+✔ protected cookies keep HttpOnly, SameSite Strict and independent paths (7.971569ms)
+✔ existing UUID fields are accepted by the constrained schema contract (1.611375ms)
+✔ UUID support does not allow injected SQL (0.35243ms)
+✔ app schema contracts still cannot target Core data (0.127177ms)
+✔ x has a separate local development port and ignores production Core variables (1.115314ms)
+✔ invalid ports fail before binding (0.608137ms)
+✔ development entry binds to loopback independently of production Core variables (0.191532ms)
+✔ Web bridge signs the exact destination, method, site, nonce and request body (13.851597ms)
+✔ Web bridge rejects forged or replayed response signatures (4.468747ms)
+✔ Web bridge rejects redirects and non-JSON responses without following destinations (0.850374ms)
+✔ Web bridge rejects oversized and malformed signed responses (4.573141ms)
+✔ Web bridge accepts HTTPS configuration and rejects credentials, queries and loopback (0.417946ms)
+✔ Orders are acknowledged after durable storage; duplicates remain idempotent (6.369137ms)
+✔ Orders are never acknowledged on local storage failure (0.656317ms)
+✔ Orders reject acknowledgements for another event (0.496522ms)
+✔ Matrix manager signs requests and verifies signed responses for its installation (2.545633ms)
+✔ Matrix manager rejects forged responses and signed responses for a different installation (2.183218ms)
+✔ Matrix manager keeps status, lifecycle, configuration and update grants separate (0.258401ms)
+✔ enabled feature module routes produce native Nest metadata and disappear on deactivation (1.742588ms)
+✔ retention serialization preserves deterministic hashes and typed database values (3.309278ms)
+✔ retention decisions cannot delete mandatory records, duplicate choices or omit approval reasons (0.648045ms)
+✔ retention anonymization keeps financial values and owned relations while removing personal fields (0.412698ms)
+✔ typed media contracts remain bound to the selected module (0.272572ms)
+✔ uploads require matching receipts and rejected RPC responses never pass as successful uploads (0.314383ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1432.845548
+TAP version 13
+# Subtest: installing and reinstalling technical journals preserves every historical business value
+ok 1 - installing and reinstalling technical journals preserves every historical business value
+  ---
+  duration_ms: 73.603754
+  type: 'test'
+  ...
+# Subtest: a committed transaction mirrors related rows, IDs, exact decimals, binary data and defaults
+ok 2 - a committed transaction mirrors related rows, IDs, exact decimals, binary data and defaults
+  ---
+  duration_ms: 46.950347
+  type: 'test'
+  ...
+# Subtest: rolled-back source transactions never expose partial rows or queue entries
+ok 3 - rolled-back source transactions never expose partial rows or queue entries
+  ---
+  duration_ms: 41.386418
+  type: 'test'
+  ...
+# Subtest: concurrent increments replay in commit order without lost or duplicated values
+ok 4 - concurrent increments replay in commit order without lost or duplicated values
+  ---
+  duration_ms: 170.313539
+  type: 'test'
+  ...
+# Subtest: unavailable target retains the committed queue and recovers without losing existing data
+ok 5 - unavailable target retains the committed queue and recovers without losing existing data
+  ---
+  duration_ms: 43.702205
+  type: 'test'
+  ...
+# Subtest: lost acknowledgement is retried using a durable receipt and never duplicates a booking
+ok 6 - lost acknowledgement is retried using a durable receipt and never duplicates a booking
+  ---
+  duration_ms: 54.373814
+  type: 'test'
+  ...
+# Subtest: divergent target values are preserved and reported instead of overwritten
+ok 7 - divergent target values are preserved and reported instead of overwritten
+  ---
+  duration_ms: 35.639541
+  type: 'test'
+  ...
+# Subtest: a target constraint failure rolls back the complete batch and its receipt
+ok 8 - a target constraint failure rolls back the complete batch and its receipt
+  ---
+  duration_ms: 38.934137
+  type: 'test'
+  ...
+# Subtest: a fresh worker process resumes the durable journal
+ok 9 - a fresh worker process resumes the durable journal
+  ---
+  duration_ms: 803.112649
+  type: 'test'
+  ...
+# Subtest: timestamps compare by normalized UTC row images across different database session time zones
+ok 10 - timestamps compare by normalized UTC row images across different database session time zones
+  ---
+  duration_ms: 99.215189
+  type: 'test'
+  ...
+# Subtest: new unprepared business tables are detected before routed writes can silently escape replication
+ok 11 - new unprepared business tables are detected before routed writes can silently escape replication
+  ---
+  duration_ms: 63.873687
+  type: 'test'
+  ...
+# Subtest: ambiguous nullable unique keys are rejected without changing historical rows
+ok 12 - ambiguous nullable unique keys are rejected without changing historical rows
+  ---
+  duration_ms: 50.700565
+  type: 'test'
+  ...
+# Subtest: bulk changes and cascading deletes preserve complete related state
+ok 13 - bulk changes and cascading deletes preserve complete related state
+  ---
+  duration_ms: 82.006079
+  type: 'test'
+  ...
+# Subtest: local app migration ledgers do not block or overwrite mirrored business data
+ok 14 - local app migration ledgers do not block or overwrite mirrored business data
+  ---
+  duration_ms: 70.738736
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1868.679572
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @bonni/core-frontend-x@0.1.22-x-DEV28 test
+> node --test
+
+✔ live search changes the large plus into a clear button and restores the list (71.488656ms)
+✔ the contact view shows filled first and last names below its group, with only edit on the right (16.105288ms)
+✔ field changes stay in the draft until saving and cancel does not change the group template (29.997445ms)
+✔ saving sends contact values and the shared template in one request after the group-wide notice (22.121686ms)
+✔ deleting the last contact explicitly names the group and uses the confirmed revisions (11.369668ms)
+✔ the large plus offers both manual contact creation and CSV import, while search keeps its clear action (5.31908ms)
+✔ CSV import previews a selected file and sends only the explicitly selected, valid rows (18.129112ms)
+✔ QR is created against selected existing identity and shown as downloadable image (103.508455ms)
+✔ rapid duplicate submits create one credential (27.331916ms)
+✔ changing identity never displays an old delayed QR against the new person (30.237013ms)
+✔ failure retains user form without fabricating a QR (27.113734ms)
+✔ revocation targets correct identity and removes its visible QR (35.026057ms)
+✔ personal identity does not require membership or login account (28.798889ms)
+✔ a technical account without a Person has no code issuance (11.538757ms)
+✔ manual or keyboard-scanner code is passed once, without interpreting a role (25.314712ms)
+✔ camera feature detection provides usable fallback without runtime exception (18.502822ms)
+✔ registry new person remains selected after list refresh and has no exclusive category field (37.250045ms)
+✔ existing QR is retrieved rather than replaced when displayed again (35.060487ms)
+✔ token change clears a pending creation and never reloads an old session into the new view (43.560486ms)
+✔ pagination uses the submitted filter even when a new search is still being typed (29.447054ms)
+✔ QR expiry does not silently shift an impossible local clock time at the spring DST transition (26.580298ms)
+✔ a stale camera error cannot close a newer active camera session (143.517938ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1099.890085

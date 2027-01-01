@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import { test, afterEach } from 'node:test';
+import { createLocalFolderApi, clearLocalFolderConnections, listLocalFolderConnections, synchronizeLocalFolderSession, localEntryPath, localRelativePath, MAX_LOCAL_FILE_BYTES } from '../src/system/desktop/api/localFolderApi.js';
+const missing=()=>new DOMException('Missing','NotFoundError'),mismatch=()=>new DOMException('Other kind','TypeMismatchError');
+function directory(name,children={},permission='granted'){
+ const map=new Map(Object.entries(children)),trace=[];
+ const handle={kind:'directory',name,trace,map,queryPermission:async()=>permission,async*entries(){yield*map;},async getDirectoryHandle(name,options={}){if(map.has(name)){const child=map.get(name);if(child.kind!=='directory')throw mismatch();return child;}if(!options.create)throw missing();const child=directory(name);map.set(name,child);trace.push(['mkdir',name]);return child;},async getFileHandle(name,options={}){if(map.has(name)){const child=map.get(name);if(child.kind!=='file')throw mismatch();return child;}if(!options.create)throw missing();const child=file(name,'');map.set(name,child);trace.push(['file',name]);return child;},async removeEntry(name,options){const child=map.get(name);if(!child)throw missing();if(child.kind==='directory'&&child.map.size)throw new DOMException('Not empty','InvalidModificationError');assert.equal(options.recursive,false);trace.push(['remove',name]);map.delete(name);}};return handle;
+}
+function file(name,text){let data=new Blob([text]);return{kind:'file',name,async getFile(){return Object.assign(data,{name,lastModified:Date.parse('2026-12-19T10:00:00Z')});},async createWritable(){let staged;return{async write(value){staged=value;},async close(){data=staged;},async abort(){}};}};}
+const select=async(handle,extra={})=>{const api=createLocalFolderApi({ownerKey:'owner-A',sessionKey:'session-A'},{picker:async()=>handle,writeSupported:true});const connection=await api.select(extra);return{api,connection};};
+afterEach(()=>clearLocalFolderConnections());
+test('device selection exposes only a session projection and operates real synthetic directory/file handles',async()=>{
+ const root=directory('Synced files',{'read.txt':file('read.txt','hello'),Folder:directory('Folder')});const{api,connection}=await select(root,{kind:'icloud'});
+ assert.equal(connection.kind,'icloud');assert.equal(connection.storage,'device');assert.equal(connection.sessionOnly,true);assert.equal(JSON.stringify(connection).includes('handle'),false);
+ assert.deepEqual((await api.entries(connection.id)).entries.map(x=>[x.name,x.type]),[['read.txt','file'],['Folder','directory']]);assert.equal(await(await api.download(connection.id,'read.txt')).text(),'hello');
+ await api.upload(connection.id,'new.txt',new Blob(['new']));assert.equal(await(await api.download(connection.id,'new.txt')).text(),'new');await api.mkdir(connection.id,'New');await api.remove(connection.id,'New','directory');await api.remove(connection.id,'new.txt','file');
+ assert.equal(root.map.has('new.txt'),false);assert.equal((await api.entries(connection.id)).capabilities.rename,false);assert.throws(()=>api.rename(connection.id,'read.txt','different.txt'),{code:'LOCAL_FOLDER_RENAME_UNSUPPORTED'});
+});
+test('guarded device paths, read-only permission, known targets and nonempty folders fail without destructive changes',async()=>{
+ for(const path of['../escape','/absolute','Folder//child','Folder/../child','Folder\\child','bad\nname'])assert.throws(()=>localRelativePath(path));assert.throws(()=>localEntryPath('Folder','../escape'));
+ const root=directory('Device',{'exists.txt':file('exists.txt','keep'),Full:directory('Full',{child:file('child','keep')})});const{api,connection}=await select(root);
+ await assert.rejects(api.upload(connection.id,'exists.txt',new Blob(['replace'])),{code:'LOCAL_FOLDER_TARGET_EXISTS'});await assert.rejects(api.mkdir(connection.id,'Full'),{code:'LOCAL_FOLDER_TARGET_EXISTS'});await assert.rejects(api.remove(connection.id,'Full','directory'),{name:'InvalidModificationError'});assert.equal(await(await api.download(connection.id,'exists.txt')).text(),'keep');assert.throws(()=>api.upload(connection.id,'big',{arrayBuffer(){},size:MAX_LOCAL_FILE_BYTES+1}),{code:'LOCAL_FOLDER_LIMIT'});
+ const ro=await api.select({readOnly:true});await assert.rejects(api.upload(ro.id,'new',new Blob(['no'])),{code:'LOCAL_FOLDER_READ_ONLY'});assert.equal((await api.entries(ro.id)).capabilities.upload,false);
+});
+test('logout and owner/session changes invalidate pending selections and stale device operations',async()=>{
+ let resolve;const pending=new Promise(done=>{resolve=done;});const api=createLocalFolderApi({ownerKey:'owner-A',sessionKey:'session-A'},{picker:()=>pending,writeSupported:true});const selection=api.select();clearLocalFolderConnections();resolve(directory('Old'));await assert.rejects(selection,{code:'LOCAL_FOLDER_SESSION_CHANGED'});assert.equal(listLocalFolderConnections('owner-A').length,0);
+ const current=await select(directory('Device'));synchronizeLocalFolderSession('owner-B','session-B');await assert.rejects(current.api.entries(current.connection.id),{code:'LOCAL_FOLDER_SESSION_CHANGED'});assert.deepEqual(listLocalFolderConnections('owner-A'),[]);
+});
+test('aborted selection never retains a directory handle and unsupported pickers never fabricate a connection',async()=>{
+ let resolve;const pending=new Promise(done=>{resolve=done;});const api=createLocalFolderApi({ownerKey:'owner-A',sessionKey:'session-A'},{picker:()=>pending});const controller=new AbortController();const selection=api.select({signal:controller.signal});controller.abort();resolve(directory('Cancelled'));await assert.rejects(selection,{name:'AbortError'});assert.deepEqual(api.list(),[]);
+ await assert.rejects(api.select({kind:'icloud',storage:'browser'}),{code:'LOCAL_FOLDER_KIND_INVALID'});const unsupported=createLocalFolderApi({ownerKey:'owner-A',sessionKey:'session-A'});await assert.rejects(unsupported.select(),{code:'LOCAL_FOLDER_UNSUPPORTED'});assert.deepEqual(api.list(),[]);
+});
+test('OPFS App Folder uses a real per-owner namespace and never labels itself as an OS or iCloud folder',async()=>{
+ const root=directory('OPFS');const api=createLocalFolderApi({ownerKey:'owner-A',sessionKey:'session-A'},{browserRoot:async()=>root,writeSupported:true});const connection=await api.select({storage:'browser'});assert.equal(connection.name,'App-Ordner in diesem Browser');assert.equal(connection.storage,'browser');assert.equal(connection.kind,'app');const name=[...root.map.keys()][0];assert.match(name,/^bonni-app-[0-9a-f]{64}$/);assert.equal(name.includes('owner-A'),false);await api.upload(connection.id,'data.txt',new Blob(['browser-only']));clearLocalFolderConnections();const ownerB=createLocalFolderApi({ownerKey:'owner-B',sessionKey:'session-B'},{browserRoot:async()=>root,writeSupported:true});const other=await ownerB.select({storage:'browser'});assert.equal((await ownerB.entries(other.id)).entries.length,0);assert.equal(root.map.size,2);
+ const again=createLocalFolderApi({ownerKey:'owner-A',sessionKey:'new-session'},{browserRoot:async()=>root,writeSupported:true});const reopened=await again.select({storage:'browser'});assert.equal(await(await again.download(reopened.id,'data.txt')).text(),'browser-only');
+});
+test('read-only picker downgrade and lack of native file-write capability are surfaced honestly',async()=>{
+ const root=directory('Device');root.queryPermission=async({mode})=>mode==='read'?'granted':'denied';const{api,connection}=await select(root);assert.equal(connection.readOnly,true);assert.equal((await api.entries(connection.id)).capabilities.upload,false);
+ const limited=createLocalFolderApi({ownerKey:'owner-A',sessionKey:'session-A'},{picker:async()=>directory('Limited'),writeSupported:false});const row=await limited.select();assert.equal((await limited.entries(row.id)).capabilities.upload,false);await assert.rejects(limited.upload(row.id,'file',new Blob(['no'])),{code:'LOCAL_FOLDER_UNSUPPORTED'});
+});

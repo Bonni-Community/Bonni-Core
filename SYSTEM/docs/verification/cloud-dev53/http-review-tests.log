@@ -1,0 +1,17 @@
+✔ real local HTTPS pins the configured host, validates TLS and transmits only explicit request data (77.766126ms)
+✔ redirect responses are returned without following their Location or forwarding Bearer credentials (107.9137ms)
+✔ signed download requests reject OAuth/cookie headers and carry no credentials when explicitly requested (70.665842ms)
+✔ fixed-host and public-DNS checks reject private, mapped and malformed destinations before any socket (13.773888ms)
+✔ HTTP response bounds reject announced/chunked overflow, compression and truncated content (126.103978ms)
+✔ the shared operation deadline aborts a live TLS request and does not poison later independent calls (376.850952ms)
+✔ late asynchronous work and late DNS cannot start an HTTP socket after an operation has ended (324.821384ms)
+✔ the shared operation budget enforces concurrency admission and releases completed slots (1.440097ms)
+✔ opaque cloud paths distinguish IDs from duplicate display names and reject ambiguous encodings (2.463977ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1430.54173

@@ -1,0 +1,8 @@
+{
+  "schema": "bonni.archive-reference-verification/v1",
+  "release": "0.1.22-x-DEV44",
+  "baselineReferenceFiles": 1727,
+  "referenceFileHashesAndSizesMatch": true,
+  "gitHistoryChecked": false,
+  "reason": "Source ZIP contains no Git repository; sync:check and Git ancestry/tracked-file portions unavailable."
+}

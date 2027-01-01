@@ -1,0 +1,196 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+v22.24.0
+(node:20) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> bonni-core-frontend@0.1.22 build
+> vite build
+
+(node:33) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 260 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                      0.40 kB │ gzip:   0.26 kB
+dist/assets/gourmet-logo-Dm8oWyJ8.jpg               53.94 kB
+dist/assets/stueberlapp-logo-CGfUNAlk.jpg           56.60 kB
+dist/assets/gourmet-rezept-Bg6guLBC.jpg             87.38 kB
+dist/assets/gourmet-vorraete-XCiS0-p8.jpg          114.66 kB
+dist/assets/kassenbuch-BGUyWM8c.jpg                115.98 kB
+dist/assets/lager-BOuVl087.jpg                     122.38 kB
+dist/assets/gourmet-speisekalender-DDUcO83r.jpg    123.95 kB
+dist/assets/meetapp-logo-DSB4AFNq.png              127.41 kB
+dist/assets/barkeeper-DW36THA2.jpg                 167.95 kB
+dist/assets/index-BTVO9bnn.css                     343.81 kB │ gzip:  59.04 kB
+dist/assets/index-BbLLnMuZ.js                    1,117.88 kB │ gzip: 323.68 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.64s
+(node:57) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> bonni-core-frontend@0.1.22 typecheck
+> tsc --project tsconfig.json
+
+(node:78) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> bonni-core-frontend@0.1.22 test
+> node --test
+
+(node:91) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:98) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: live search changes the large plus into a clear button and restores the list
+ok 1 - live search changes the large plus into a clear button and restores the list
+  ---
+  duration_ms: 68.626173
+  type: 'test'
+  ...
+# Subtest: the contact view shows filled first and last names below its group, with only edit on the right
+ok 2 - the contact view shows filled first and last names below its group, with only edit on the right
+  ---
+  duration_ms: 8.85382
+  type: 'test'
+  ...
+# Subtest: field changes stay in the draft until saving and cancel does not change the group template
+ok 3 - field changes stay in the draft until saving and cancel does not change the group template
+  ---
+  duration_ms: 25.078275
+  type: 'test'
+  ...
+# Subtest: saving sends contact values and the shared template in one request after the group-wide notice
+ok 4 - saving sends contact values and the shared template in one request after the group-wide notice
+  ---
+  duration_ms: 19.976605
+  type: 'test'
+  ...
+# Subtest: deleting the last contact explicitly names the group and uses the confirmed revisions
+ok 5 - deleting the last contact explicitly names the group and uses the confirmed revisions
+  ---
+  duration_ms: 13.031228
+  type: 'test'
+  ...
+# Subtest: the large plus offers both manual contact creation and CSV import, while search keeps its clear action
+ok 6 - the large plus offers both manual contact creation and CSV import, while search keeps its clear action
+  ---
+  duration_ms: 6.436758
+  type: 'test'
+  ...
+# Subtest: CSV import previews a selected file and sends only the explicitly selected, valid rows
+ok 7 - CSV import previews a selected file and sends only the explicitly selected, valid rows
+  ---
+  duration_ms: 22.21911
+  type: 'test'
+  ...
+# (node:99) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: QR is created against selected existing identity and shown as downloadable image
+ok 8 - QR is created against selected existing identity and shown as downloadable image
+  ---
+  duration_ms: 94.653593
+  type: 'test'
+  ...
+# Subtest: rapid duplicate submits create one credential
+ok 9 - rapid duplicate submits create one credential
+  ---
+  duration_ms: 29.839693
+  type: 'test'
+  ...
+# Subtest: changing identity never displays an old delayed QR against the new person
+ok 10 - changing identity never displays an old delayed QR against the new person
+  ---
+  duration_ms: 32.200984
+  type: 'test'
+  ...
+# Subtest: failure retains user form without fabricating a QR
+ok 11 - failure retains user form without fabricating a QR
+  ---
+  duration_ms: 27.487626
+  type: 'test'
+  ...
+# Subtest: revocation targets correct identity and removes its visible QR
+ok 12 - revocation targets correct identity and removes its visible QR
+  ---
+  duration_ms: 34.818907
+  type: 'test'
+  ...
+# Subtest: personal identity does not require membership or login account
+ok 13 - personal identity does not require membership or login account
+  ---
+  duration_ms: 31.40815
+  type: 'test'
+  ...
+# Subtest: a technical account without a Person has no code issuance
+ok 14 - a technical account without a Person has no code issuance
+  ---
+  duration_ms: 11.529924
+  type: 'test'
+  ...
+# Subtest: manual or keyboard-scanner code is passed once, without interpreting a role
+ok 15 - manual or keyboard-scanner code is passed once, without interpreting a role
+  ---
+  duration_ms: 23.948059
+  type: 'test'
+  ...
+# Subtest: camera feature detection provides usable fallback without runtime exception
+ok 16 - camera feature detection provides usable fallback without runtime exception
+  ---
+  duration_ms: 19.881285
+  type: 'test'
+  ...
+# Subtest: registry new person remains selected after list refresh and has no exclusive category field
+ok 17 - registry new person remains selected after list refresh and has no exclusive category field
+  ---
+  duration_ms: 42.251818
+  type: 'test'
+  ...
+# Subtest: existing QR is retrieved rather than replaced when displayed again
+ok 18 - existing QR is retrieved rather than replaced when displayed again
+  ---
+  duration_ms: 34.994952
+  type: 'test'
+  ...
+# Subtest: token change clears a pending creation and never reloads an old session into the new view
+ok 19 - token change clears a pending creation and never reloads an old session into the new view
+  ---
+  duration_ms: 40.93661
+  type: 'test'
+  ...
+# Subtest: pagination uses the submitted filter even when a new search is still being typed
+ok 20 - pagination uses the submitted filter even when a new search is still being typed
+  ---
+  duration_ms: 33.049754
+  type: 'test'
+  ...
+# Subtest: QR expiry does not silently shift an impossible local clock time at the spring DST transition
+ok 21 - QR expiry does not silently shift an impossible local clock time at the spring DST transition
+  ---
+  duration_ms: 25.573114
+  type: 'test'
+  ...
+# Subtest: a stale camera error cannot close a newer active camera session
+ok 22 - a stale camera error cannot close a newer active camera session
+  ---
+  duration_ms: 141.8237
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1077.154135

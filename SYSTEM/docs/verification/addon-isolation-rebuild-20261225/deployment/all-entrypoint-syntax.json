@@ -1,0 +1,57 @@
+[
+  {
+    "file": "deploy/core-x/install.sh",
+    "exitCode": 0,
+    "diagnostics": ""
+  },
+  {
+    "file": "deploy/core-x/install-app.sh",
+    "exitCode": 0,
+    "diagnostics": ""
+  },
+  {
+    "file": "deploy/core-x/smoke.sh",
+    "exitCode": 0,
+    "diagnostics": ""
+  },
+  {
+    "file": "deploy/core-x/addon-isolation/host-policy.sh",
+    "exitCode": 0,
+    "diagnostics": ""
+  },
+  {
+    "file": "deploy/core-x/addon-isolation/local-daemon.sh",
+    "exitCode": 0,
+    "diagnostics": ""
+  },
+  {
+    "file": ".github/scripts/setup-addon-isolation-host.sh",
+    "exitCode": 0,
+    "diagnostics": ""
+  },
+  {
+    "file": "apps/backend/scripts/deployment/core-x-container/addon-probe.mjs",
+    "exitCode": 0,
+    "diagnostics": ""
+  },
+  {
+    "file": "apps/backend/scripts/deployment/core-x-container/entrypoint.mjs",
+    "exitCode": 0,
+    "diagnostics": ""
+  },
+  {
+    "file": "apps/backend/scripts/deployment/core-x-container/host-policy.mjs",
+    "exitCode": 0,
+    "diagnostics": ""
+  },
+  {
+    "file": "apps/backend/scripts/deployment/core-x-container/host-policy-contract.mjs",
+    "exitCode": 0,
+    "diagnostics": ""
+  },
+  {
+    "file": "apps/backend/scripts/deployment/core-x-container/health.mjs",
+    "exitCode": 0,
+    "diagnostics": ""
+  }
+]

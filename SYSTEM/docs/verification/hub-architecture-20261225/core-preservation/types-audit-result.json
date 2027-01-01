@@ -1,0 +1,12 @@
+{
+  "command": [
+    "npm",
+    "run",
+    "types:audit"
+  ],
+  "cwd": "bonni-core",
+  "exitCode": 0,
+  "log": "types-audit.log",
+  "generatedEvidence": "types-audit.json",
+  "repositoryReportRestored": true
+}

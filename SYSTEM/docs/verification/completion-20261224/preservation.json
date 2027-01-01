@@ -1,0 +1,18 @@
+[
+  {
+    "directory": "apps/frontend",
+    "baseline": "d8d5128fa9ee1dd987661d87d76cf2985f6e7d53",
+    "trackedFiles": 414,
+    "byteIdentical": true,
+    "namedFileSha256": "d94967ddf963ecd62f4fbb64cba141b8f9f628c70baa9bac19826e1b6e1aa088",
+    "aggregateMethod": "SHA256(compact UTF-8 JSON array of {path,sha256}, baseline Git path order)"
+  },
+  {
+    "directory": "migration/typescript",
+    "baseline": "d8d5128fa9ee1dd987661d87d76cf2985f6e7d53",
+    "trackedFiles": 1727,
+    "byteIdentical": true,
+    "namedFileSha256": "8818b7ace0a17d07fd7e7fcb6170c4c62ad8e4c7894e21ce3688b27826cbbae0",
+    "aggregateMethod": "SHA256(compact UTF-8 JSON array of {path,sha256}, baseline Git path order)"
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.tests.json",
+  "include": [
+    "tests/verein-dev43-transition.test.ts",
+    "tests/verein-dev43-stage.test.ts",
+    "tests/verein-clone-observation.test.ts",
+    "tests/verein-operational-delta.test.ts"
+  ],
+  "exclude": []
+}

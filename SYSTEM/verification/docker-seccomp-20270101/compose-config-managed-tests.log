@@ -1,0 +1,36 @@
+✔ Operational role commands remain behind source admission; candidate has no public ingress (74.147778ms)
+▶ Existing five-service/Core43 resources, PostgreSQL18 and custom paths cannot be adopted
+  ✔ PG17 (1.965823ms)
+  ✔ PG major from untyped input (0.530229ms)
+  ✔ Core43 bundle (0.423498ms)
+  ✔ old volume (0.937378ms)
+  ✔ custom ten-bind deployment (2.65313ms)
+  ✔ legacy profile (0.518697ms)
+  ✔ unknown bypass flag (0.711646ms)
+✔ Existing five-service/Core43 resources, PostgreSQL18 and custom paths cannot be adopted (9.252606ms)
+▶ Privilege, network, gate and fixed-mount changes fail the exact draft contract
+  ✔ Docker socket on Active (2.649244ms)
+  ✔ candidate production network (16.497494ms)
+  ✔ candidate public HTTP (12.197849ms)
+  ✔ mutable host root (2.399666ms)
+  ✔ unfenced migration (6.818749ms)
+  ✔ unfenced emergency (10.544667ms)
+  ✔ missing runtime service (5.55936ms)
+  ✔ automatic restart (2.257236ms)
+  ✔ disabled app policy (3.245234ms)
+✔ Privilege, network, gate and fixed-mount changes fail the exact draft contract (64.317283ms)
+✔ Passive candidate is isolated; production mounts and socket ownership remain bounded (0.589546ms)
+✔ Core app policy exactly retains the existing isolation options (26.984198ms)
+✔ Installer blocks before Docker, secrets or host mutations and has no override (14.280769ms)
+✔ Explicit PG16/18 profiles accept only pinned, non-executable release data (8.881375ms)
+✔ Fresh managed initialization creates real private modes and refuses rebind/adoption (73.075445ms)
+✔ Present managed deployment bytes are protected, including deletion and added files (89.194614ms)
+✔ Managed deployment symlink ancestors never enter a signed profile (49.486756ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1043.900228

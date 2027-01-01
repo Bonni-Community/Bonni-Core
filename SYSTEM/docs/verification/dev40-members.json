@@ -1,0 +1,29 @@
+{
+  "release": "Bonni-Core-0.1.22-x-DEV40",
+  "date": "2026-12-13",
+  "changes": {
+    "explicitMemberApplicationPresentation": true,
+    "defaultMemberSidebarPreserved": true
+  },
+  "validation": {
+    "build": true,
+    "typecheck": true,
+    "rootTests": true,
+    "mirrorJournal": true,
+    "frontendTests": true,
+    "disposablePostgresIntegration": true,
+    "baseline": true,
+    "port": true,
+    "sync": true,
+    "typesAudit": true
+  },
+  "regular": {
+    "contractTests": 2,
+    "frontendBuild": true,
+    "frontendFrameTest": true,
+    "frontendAssetIntegrity": true,
+    "fullRuntime": false
+  },
+  "productionDataAccessed": false,
+  "productionDeployed": false
+}

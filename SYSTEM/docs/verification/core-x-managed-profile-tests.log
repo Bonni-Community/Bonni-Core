@@ -1,0 +1,54 @@
+✔ Acceptance plan binds only two isolated fixed test namespaces and pinned images (6.812151ms)
+✔ Production roots, arbitrary commands and image tags cannot enter the test plan (2.686591ms)
+✔ Cleanup requires both exact project and nonce ownership (0.720812ms)
+✔ Boot and installer scripts reject all execution before Docker in shipped source (60.856724ms)
+✔ Acceptance HTTP client is byte-identical to the actual login/identity test driver (4.111108ms)
+✔ Operational role commands remain behind source admission; candidate has no public ingress (77.568003ms)
+▶ Existing five-service/Core43 resources, PostgreSQL18 and custom paths cannot be adopted
+  ✔ PG17 (3.474026ms)
+  ✔ PG major from untyped input (0.587942ms)
+  ✔ Core43 bundle (0.536721ms)
+  ✔ old volume (0.634048ms)
+  ✔ custom ten-bind deployment (0.425671ms)
+  ✔ legacy profile (0.372974ms)
+  ✔ unknown bypass flag (0.601997ms)
+✔ Existing five-service/Core43 resources, PostgreSQL18 and custom paths cannot be adopted (9.596635ms)
+▶ Privilege, network, gate and fixed-mount changes fail the exact draft contract
+  ✔ Docker socket on Active (3.975407ms)
+  ✔ candidate production network (18.871535ms)
+  ✔ candidate public HTTP (18.680628ms)
+  ✔ mutable host root (5.377654ms)
+  ✔ unfenced migration (19.503504ms)
+  ✔ unfenced emergency (13.234904ms)
+  ✔ missing runtime service (9.636522ms)
+  ✔ automatic restart (3.678374ms)
+  ✔ disabled app policy (2.224732ms)
+✔ Privilege, network, gate and fixed-mount changes fail the exact draft contract (99.028805ms)
+✔ Passive candidate is isolated; production mounts and socket ownership remain bounded (1.474887ms)
+✔ Core app policy exactly retains the existing isolation options (10.461416ms)
+✔ Installer blocks before Docker, secrets or host mutations and has no override (18.395301ms)
+✔ Explicit PG16/18 profiles accept only pinned, non-executable release data (12.257166ms)
+✔ Fresh managed initialization creates real private modes and refuses rebind/adoption (79.841864ms)
+✔ Present managed deployment bytes are protected, including deletion and added files (144.076158ms)
+✔ Managed deployment symlink ancestors never enter a signed profile (41.153112ms)
+✔ frozen USTAR keeps actual nested file bytes and executable boundary (21.738703ms)
+✔ USTAR rejects escaping or ambiguous path "../escape.txt" (3.422649ms)
+✔ USTAR rejects escaping or ambiguous path "/absolute.txt" (2.157531ms)
+✔ USTAR rejects escaping or ambiguous path "nested/../escape.txt" (1.897412ms)
+✔ USTAR rejects escaping or ambiguous path "nested//file.txt" (2.103308ms)
+✔ USTAR rejects escaping or ambiguous path "nested\\file.txt" (2.617808ms)
+✔ USTAR rejects non-file record 1 (3.262726ms)
+✔ USTAR rejects non-file record 2 (1.750911ms)
+✔ USTAR rejects non-file record x (2.424884ms)
+✔ USTAR rejects non-file record g (2.820102ms)
+✔ USTAR rejects non-file record 5 (5.205239ms)
+✔ USTAR rejects tampering before extracting a payload (1.755231ms)
+✔ prepare only accepts hash-bound inputs under the fixed private root (1.444782ms)
+ℹ tests 44
+ℹ suites 0
+ℹ pass 44
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1339.472988

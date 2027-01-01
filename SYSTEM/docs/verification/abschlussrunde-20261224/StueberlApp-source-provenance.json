@@ -1,0 +1,11 @@
+{
+  "schema": "bonni.verified-source-import/v1",
+  "repository": "Bonni-Community/StueberlApp",
+  "originalRef": "implementation/x-bar-realtime",
+  "originalCommit": "8853b0021e320a3c69acc876f116ab844e3c34fc",
+  "originalTree": "a8a76ee486efdf616642781f380291e3be8429d9",
+  "localSyntheticImportCommit": "39814f7aefcb4ce6b2fd5a3f1b3024bac08a79bb",
+  "blobCount": 1259,
+  "treeMatchesOriginal": true,
+  "originalGitHistoryPresent": false
+}
