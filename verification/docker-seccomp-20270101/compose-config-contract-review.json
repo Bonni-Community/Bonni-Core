@@ -1,0 +1,36 @@
+{
+  "schema": "bonni.actual-compose-config-contract-review/v1",
+  "ok": true,
+  "passed": 40,
+  "failed": 0,
+  "actualComposeVersions": [
+    {
+      "command": "/workspace/scratch/2fb1fff9cc7a/compose-config-tools/docker-compose-v2.38.2",
+      "version": "2.38.2",
+      "sha256": "486b3ffc0f806ca2efbc430cef89955386011662f0c76bad17c103d059cfa9cf",
+      "bytes": 75108694
+    },
+    {
+      "command": "/workspace/scratch/2fb1fff9cc7a/compose-config-tools/docker-compose-v5.8.1",
+      "version": "5.8.1",
+      "sha256": "cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359",
+      "bytes": 33692701
+    }
+  ],
+  "daemonExecuted": false,
+  "containersStarted": 0,
+  "registryOperations": 0,
+  "privateCliReceiptImportStubbed": true,
+  "protectedValidatorModified": false,
+  "validatorSha256": "cce1217ffce6de7cf2793b017d62f3e26d49a55a80381570944a1e0e55c0d69f",
+  "policySha256": "78250581f71624656ff0ec3444f4308e153230bdb65e3af502cd1f64b7dd4d2f",
+  "test": {
+    "path": ".github/scripts/compose-config-contract.test.mjs",
+    "sha256": "ff011add7829f41f0c91fd0f280719efe2dd9686b6ae9a63c29b4363d6e74a0e"
+  },
+  "log": {
+    "path": "verification/docker-seccomp-20270101/compose-config-contract-tests.log",
+    "sha256": "5506876b1aa73f04fc93ec4ee8a3e98ba3dc29302061fa60498817b0f51ce6f3"
+  },
+  "scope": "Actual official Compose configuration processing for ABI3/4 from repository/unrelated/symlink cwd, actual pure validateCompose and private-copy actual seccomp-check CLI. No daemon/kernel/signature approval test."
+}

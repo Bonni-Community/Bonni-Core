@@ -48,6 +48,7 @@ jobs:
         run: |
           node --test .github/scripts/core-x-container.test.mjs
           bash .github/scripts/smoke-buildkit.test.sh
+          node .github/scripts/compose-config-contract.test.mjs
       - id: plan
         env:
           REQUESTED_PHASE: ${{ inputs.phase || 'auto' }}

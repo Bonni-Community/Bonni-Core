@@ -85,6 +85,10 @@ elif a[:1]==['run']:
   else:rc=1;out='INTEGRITY_MISMATCH';s['mutationRejected']=True
  else:die('unexpected image verified '+image)
 elif a[:1]==['compose']:
+ if s['scenario']!='baseline':
+  project=Path(a[a.index('--project-directory')+1]);policy=str((project/'addon-isolation/seccomp-amd64.json').resolve())
+  if os.environ.get('BONNI_ADDON_SECCOMP_FILE')!=policy:die('caller policy override was not replaced by physical included project policy')
+  s['callerPolicyOverrideIgnored']=True
  if 'config' in a:out='{}'
  elif 'port' in a:out='127.0.0.1:8080'
 else:die('unexpected Docker command '+repr(a))
@@ -110,10 +114,11 @@ with tempfile.TemporaryDirectory(prefix='bonni-smoke-buildkit-control-flow-') as
   state=t/(scenario+'.json');images={expected:expected}
   if scenario!='bare-id-input':images['signed:fixture']=expected
   state.write_text(json.dumps({'scenario':scenario,'images':images,'calls':[]}))
-  env=os.environ.copy();env.update({'PATH':str(bins)+os.pathsep+env['PATH'],'SMOKE_FIX_STATE':str(state),'BONNI_ADDON_ISOLATION_ABI':'4','TMPDIR':str(t)})
+  env=os.environ.copy();env.update({'PATH':str(bins)+os.pathsep+env['PATH'],'SMOKE_FIX_STATE':str(state),'BONNI_ADDON_ISOLATION_ABI':'4','BONNI_ADDON_SECCOMP_FILE':'/foreign/caller/seccomp-amd64.json','TMPDIR':str(t)})
   signed=expected if scenario=='bare-id-input' else 'signed:fixture'
   p=subprocess.run(['bash',str(script),signed,'database:fixture','proxy:fixture','unsigned:fixture'],env=env,capture_output=True,text=True)
   s=json.loads(state.read_text());assert 'mockAssertion' not in s,(scenario,s.get('mockAssertion'),p.stderr)
+  assert s.get('callerPolicyOverrideIgnored'),(scenario,'actual exported policy path not observed')
   calls=s['calls'];tags=[c for c in calls if c[:1]==['tag']];builds=[c for c in calls if c[:1]==['build']]
   assert all(c[:1] not in (['push'],['pull'],['login']) for c in calls),(scenario,'registry command')
   assert s['images'].get(expected)==expected,(scenario,'original image removed')
@@ -146,7 +151,7 @@ with tempfile.TemporaryDirectory(prefix='bonni-smoke-buildkit-control-flow-') as
  # Run the explicit negative baseline with the same mock dependencies.
  baseline=script.parent/'baseline-smoke.sh';baseline.write_bytes(baseline_bytes)
  state=t/'baseline.json';state.write_text(json.dumps({'scenario':'baseline','images':{expected:expected,'signed:fixture':expected},'calls':[]}))
- env=os.environ.copy();env.update({'PATH':str(bins)+os.pathsep+env['PATH'],'SMOKE_FIX_STATE':str(state),'BONNI_ADDON_ISOLATION_ABI':'4','TMPDIR':str(t)})
+ env=os.environ.copy();env.update({'PATH':str(bins)+os.pathsep+env['PATH'],'SMOKE_FIX_STATE':str(state),'BONNI_ADDON_ISOLATION_ABI':'4','BONNI_ADDON_SECCOMP_FILE':'/foreign/caller/seccomp-amd64.json','TMPDIR':str(t)})
  p=subprocess.run(['bash',str(baseline),'signed:fixture','database:fixture','proxy:fixture','unsigned:fixture'],env=env,capture_output=True,text=True)
  s=json.loads(state.read_text());assert p.returncode!=0 and s.get('bareIdFrom') and not s.get('mockAssertion')
  checks.append('baseline-bare-ID-FROM-observed' if baseline_kind=='local-git-head' else 'counterfactual-bare-ID-FROM-observed')

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+# Bind interpolation to the bundled policy, ignoring inherited overrides.
+export BONNI_ADDON_SECCOMP_FILE="$(cd -- addon-isolation && pwd -P)/seccomp-amd64.json"
 [[ $# == 1 ]] || { printf 'Aufruf: bash install-app.sh /Pfad/App-vVERSION.zip\n' >&2; exit 2; }
 source addon-isolation/local-daemon.sh
 docker compose version >/dev/null
@@ -26,7 +28,7 @@ abi=${BONNI_ADDON_ISOLATION_ABI:-$(sed -n 's/^BONNI_ADDON_ISOLATION_ABI=//p' .en
 compose+=(-f compose.yaml -f "addon-isolation/compose-abi$abi.yaml")
 identity=$(sed -n 's/^BONNI_CORE_IMAGE=//p' .resolved-images.env)
 [[ "$identity" =~ ^sha256:[a-f0-9]{64}$ ]] || exit 1
-"${compose[@]}" config --format json > .module-input/compose.json
+"${compose[@]}" --profile maintenance config --format json > .module-input/compose.json
 env -u DOCKER_CONTEXT DOCKER_HOST="$BONNI_DOCKER_ENDPOINT" bash addon-isolation/host-policy.sh check "$identity" "$abi" .module-input/compose.json > .addon-host-policy.json
 rm -f -- .module-input/compose.json
 stopped=false

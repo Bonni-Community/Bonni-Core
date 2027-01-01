@@ -109,23 +109,24 @@ test('Core app policy exactly retains the existing isolation options', async () 
     return options.map(option=>{
       if(!option.startsWith('seccomp='))return option;
       const value=option.slice('seccomp='.length);
-      const policy=value==='./addon-isolation/seccomp-amd64.json'?pinnedSeccomp:JSON.parse(value);
+      const policy=value==='${BONNI_ADDON_SECCOMP_FILE:?Verified policy path missing}'?pinnedSeccomp:JSON.parse(value);
       assert.deepEqual(policy,pinnedSeccomp);
       return {seccomp:policy};
     });
   };
-  const expected=normalizeSeccompTransport(original.security_opt);
+  const effective=['no-new-privileges:true',...original.security_opt];
+  const expected=normalizeSeccompTransport(effective);
   for (const name of ['backend-active','backend-emergency','backend-candidate','database-bootstrap','app-install']) {
     const s=compose.services[name];assert.deepEqual(normalizeSeccompTransport(s.security_opt),expected);
     assert.equal(s.user,'1000:1000');assert.deepEqual(s.cap_drop,['ALL']);assert.equal(s.cap_add,undefined);assert.equal(s.read_only,true);
   }
   for(const changed of ['seccomp=unconfined','seccomp=/foreign/seccomp-amd64.json',
     'seccomp='+JSON.stringify({...pinnedSeccomp,defaultAction:'SCMP_ACT_ALLOW'})]){
-    assert.throws(()=>normalizeSeccompTransport(original.security_opt.map((option:string)=>option.startsWith('seccomp=')?changed:option)));
+    assert.throws(()=>normalizeSeccompTransport(effective.map((option:string)=>option.startsWith('seccomp=')?changed:option)));
   }
-  assert.throws(()=>assert.deepEqual(normalizeSeccompTransport(original.security_opt.map((option:string)=>option==='apparmor=bonni-core-addons-v1'?'apparmor=unconfined':option)),expected));
-  assert.throws(()=>normalizeSeccompTransport(original.security_opt.filter((option:string)=>!option.startsWith('seccomp='))));
-  assert.throws(()=>normalizeSeccompTransport([...original.security_opt,'seccomp=./addon-isolation/seccomp-amd64.json']));
+  assert.throws(()=>assert.deepEqual(normalizeSeccompTransport(effective.map((option:string)=>option==='apparmor=bonni-core-addons-v1'?'apparmor=unconfined':option)),expected));
+  assert.throws(()=>normalizeSeccompTransport(effective.filter((option:string)=>!option.startsWith('seccomp='))));
+  assert.throws(()=>normalizeSeccompTransport([...effective,'seccomp=./addon-isolation/seccomp-amd64.json']));
 });
 
 test('Installer blocks before Docker, secrets or host mutations and has no override', async t => {

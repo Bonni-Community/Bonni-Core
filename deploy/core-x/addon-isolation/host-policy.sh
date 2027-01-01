@@ -2,7 +2,7 @@
 # No host Node/Python/jq needed. Every daemon call uses this verified endpoint.
 set -euo pipefail
 umask 077
-here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 action=${1:-}
 image=${2:-}
 abi=${3:-}

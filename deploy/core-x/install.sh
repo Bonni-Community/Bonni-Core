@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+# Bind interpolation to the bundled policy, ignoring inherited overrides.
+export BONNI_ADDON_SECCOMP_FILE="$(cd -- addon-isolation && pwd -P)/seccomp-amd64.json"
 
 mode=${1:-install}
 if [[ "$mode" != install && "$mode" != update && "$mode" != offline ]]; then
@@ -80,7 +82,7 @@ fi
 compose=(docker compose --env-file .env --env-file release.env --env-file .resolved-images.env \
   -f compose.yaml -f "addon-isolation/compose-abi$abi.yaml")
 if [[ "$mode" != offline ]]; then "${compose[@]}" pull --policy always database proxy; fi
-"${compose[@]}" config --format json > .addon-compose.json
+"${compose[@]}" --profile maintenance config --format json > .addon-compose.json
 env -u DOCKER_CONTEXT DOCKER_HOST="$BONNI_DOCKER_ENDPOINT" bash addon-isolation/host-policy.sh check "$identity" "$abi" .addon-compose.json > .addon-host-policy.json
 rm -f -- .addon-compose.json
 # Only after the protected probe/cleanup can secrets and DB enter the runtime.
@@ -89,5 +91,5 @@ rm -f -- .addon-compose.json
 "${compose[@]}" run --rm bootstrap
 "${compose[@]}" up -d --wait core proxy
 printf 'Bonni Core v0.1.24 ist gestartet. Benutzer: admin.\n'
-printf 'Für Compose-Befehle die Datei .resolved-images.env und das gewählte ABI-Overlay mitverwenden.\n'
+printf 'Für App-Wartung und Updates die mitgelieferten Hostskripte install-app.sh und install.sh verwenden.\n'
 printf 'Die Ordner .secrets und die Docker-Volumes bei Sicherung und Updates erhalten.\n'

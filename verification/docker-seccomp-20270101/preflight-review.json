@@ -14,7 +14,7 @@
   "nodeSyntaxPassed": true,
   "gitDiffCheckPassed": true,
   "actualDockerExecutedLocally": false,
-  "actualDockerExecution": "GitHub run53070142173/8457b567: synthetic container integrity and actual host-policy passed, following smoke failed with coarse COMMAND_FAILED receipt. Current local follow-up not yet run on GitHub.",
+  "actualDockerExecution": "GitHub run53072349461/94d6: actual host-policy and mutation rejection passed, smoke stopped at compose-config; duplicate merge reproduced on exact Compose2.38.2. Current local follow-up not yet tested on Docker.",
   "checks": [
     "exact unsigned prepare tag and image ID; local Unix daemon only",
     "existing disposable addon-probe helper creates separate test identity",
@@ -39,20 +39,81 @@
       "bytes": 14621
     },
     {
-      "path": ".github/workflows/core-x-container.yml",
-      "sha256": "20219d1bec3a92b6c16955bb8c493fc5c9c076fc565c4d8236360aa78fa16e87",
-      "bytes": 11988
+      "path": ".github/scripts/compose-config-contract.test.mjs",
+      "sha256": "ff011add7829f41f0c91fd0f280719efe2dd9686b6ae9a63c29b4363d6e74a0e",
+      "bytes": 10707
     },
     {
-      "path": "deploy/core-x/smoke.sh",
-      "sha256": "9195e471997c4f8d7aec3561f41881ea7420cbe8e11be60dc7b276d8e0cf0664",
-      "bytes": 6159
+      "path": ".github/scripts/addon-deployment.test.mjs",
+      "sha256": "15b2a930e6cea45440d1631f392029c42c1a119f21b999d5a3b337dc5a4d06a5",
+      "bytes": 36405
     },
     {
       "path": ".github/scripts/smoke-buildkit.test.sh",
-      "sha256": "27d8c0764e984e6c90c35f04ffc82edce3a5ee28854a6a39272682635b51fbad",
-      "bytes": 10816
+      "sha256": "7ec41947ddf4f1954a8dffed4c2d40a4e5458fd0886ea86bbc69ac6482857bcc",
+      "bytes": 11375
+    },
+    {
+      "path": ".github/workflows/core-x-container.yml",
+      "sha256": "03c25dcb544609d017c68cb11e2289e23f34769bbf17c05d5cc7fbc8291004b1",
+      "bytes": 12052
+    },
+    {
+      "path": "deploy/core-x/addon-isolation/compose-abi3.yaml",
+      "sha256": "a841431defb65eda9cce1f1bdbea3798e0a359b49cf783acd99b9a657d47ef74",
+      "bytes": 1007
+    },
+    {
+      "path": "deploy/core-x/addon-isolation/compose-abi4.yaml",
+      "sha256": "a841431defb65eda9cce1f1bdbea3798e0a359b49cf783acd99b9a657d47ef74",
+      "bytes": 1007
+    },
+    {
+      "path": "deploy/core-x/addon-isolation/generate.mjs",
+      "sha256": "f57f944aa4835e193ab416e4699c45d83d32b4bb0023e42d474dc7ed4abadff2",
+      "bytes": 6621
+    },
+    {
+      "path": "deploy/core-x/addon-isolation/host-policy.sh",
+      "sha256": "9857cbd2c3095a08986c6a82fd80ffec770dd28c59fde4424817fda388a31732",
+      "bytes": 6548
+    },
+    {
+      "path": "deploy/core-x/install-app.sh",
+      "sha256": "a5586cf15a322a1e0acd54969cdf0a08a9f6dd7b1166de38fbfb6d86f7bd5ccd",
+      "bytes": 2643
+    },
+    {
+      "path": "deploy/core-x/install.sh",
+      "sha256": "fd8708e2277febc74057823e96c342d24733893ef066faea1a78b56b20f990c3",
+      "bytes": 5218
+    },
+    {
+      "path": "deploy/core-x/smoke.sh",
+      "sha256": "1d0ff724d94e2cf56d3ab66843ec35fae621d8e012c84ab10b5e3f5491f9f1f7",
+      "bytes": 6348
+    },
+    {
+      "path": "docs/RELEASE-0.1.24.md",
+      "sha256": "8e1a8f87fcef282d9694970794d0fa30d4da5668981b4fd5d2bca3cdd7b6f9cf",
+      "bytes": 6834
+    },
+    {
+      "path": "tests/core-x-managed-updates.test.ts",
+      "sha256": "e70c9f07cb94467d984058ab99364f420c52e9ba0a5c333c27096a9b5a7a4449",
+      "bytes": 14544
     }
   ],
-  "sourceArchivePrivateContentTest": "synthetic PEM headers assembled at runtime; latest full source archive must be accepted by unchanged Windows scanner before push"
+  "sourceArchivePrivateContentTest": "synthetic PEM headers assembled at runtime; latest full source archive must be accepted by unchanged Windows scanner before push",
+  "actualComposeConfigExecutedLocally": {
+    "passed": 40,
+    "failed": 0,
+    "versions": [
+      "2.38.2",
+      "5.8.1"
+    ],
+    "daemonUsed": false,
+    "review": "compose-config-contract-review.json"
+  },
+  "followup": "compose-config-followup.json"
 }

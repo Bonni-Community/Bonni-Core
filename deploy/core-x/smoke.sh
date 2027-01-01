@@ -55,6 +55,8 @@ cleanup() {
 trap cleanup EXIT
 cp "$source_directory/compose.yaml" "$source_directory/nginx.conf" "$workspace/"
 cp -R "$source_directory/addon-isolation" "$workspace/addon-isolation"
+# Bind interpolation to this exact verified project-local policy.
+export BONNI_ADDON_SECCOMP_FILE="$(cd -- "$workspace/addon-isolation" && pwd -P)/seccomp-amd64.json"
 mkdir -m 0700 "$workspace/.secrets"
 for name in database-password master-key; do
   od -An -N32 -tx1 /dev/urandom | tr -d ' \n' > "$workspace/.secrets/$name"
@@ -98,7 +100,7 @@ smoke_phase mutation-rejection
 expect_integrity_rejection "$mutated_image" INTEGRITY_MISMATCH
 
 smoke_phase compose-config
-"${compose[@]}" config --format json > "$workspace/compose.json"
+"${compose[@]}" --profile maintenance config --format json > "$workspace/compose.json"
 smoke_phase compose-host-policy
 env -u DOCKER_CONTEXT DOCKER_HOST="$BONNI_DOCKER_ENDPOINT" bash "$workspace/addon-isolation/host-policy.sh" check "$signed_image" "$abi" "$workspace/compose.json" >/dev/null
 smoke_phase database

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFile, mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { readFile, mkdtemp, writeFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -138,7 +138,7 @@ test('generated policy matches pins, protected bytes, ABI overlays and runtime d
   for (const file of ['apparmor-abi3.profile', 'apparmor-abi4.profile', 'seccomp-amd64.json']) assert.deepEqual(await readFile(path.join(policyRoot, file)), await readFile(path.join(protectedRoot, 'addon-isolation-policy', file)), file);
   for (const abi of [3, 4]) {
     const overlay = JSON.parse(await readFile(path.join(policyRoot, `compose-abi${abi}.yaml`), 'utf8'));
-    for (const service of Object.values(overlay.services)) { assert.equal(service.user, '1000:1000'); assert.equal(service.environment.BONNI_ADDON_DOCKER_PROFILE, PROFILE); assert.deepEqual(service.security_opt, ['no-new-privileges:true', 'apparmor=' + PROFILE, 'seccomp=./addon-isolation/seccomp-amd64.json', 'systempaths=unconfined']); }
+    for (const service of Object.values(overlay.services)) { assert.equal(service.user, '1000:1000'); assert.equal(service.environment.BONNI_ADDON_DOCKER_PROFILE, PROFILE); assert.deepEqual(service.security_opt, ['apparmor=' + PROFILE, 'seccomp=${BONNI_ADDON_SECCOMP_FILE:?Verified policy path missing}', 'systempaths=unconfined']); }
   }
   const parent = await readFile(path.join(root, 'apps/backend/src/platform/module-manager/external-runtime/parent-policy.ts'), 'utf8');
   assert.deepEqual(declaredStrings(parent, 'REQUIRED_CORE_READ_DENIALS'), REQUIRED_CORE_READ_DENIALS);
@@ -248,7 +248,12 @@ async function shellProbe(scenario) {
       const configPath = path.join(directory, 'compose.json');
       await writeFile(configPath, JSON.stringify(config)); extra.push(configPath);
     }
-    const result = spawnSync('bash', ['--noprofile', '--norc', path.join(directory, 'host-policy.sh'), 'check', imageId, '4', ...extra], {
+    let launchedScript=path.join(directory,'host-policy.sh');
+    if(scenario==='symlink-project'){
+      const alias=path.join(directory,'linked-project');await symlink(directory,alias);
+      launchedScript=path.join(alias,'host-policy.sh');
+    }
+    const result = spawnSync('bash', ['--noprofile', '--norc', launchedScript, 'check', imageId, '4', ...extra], {
       encoding: 'utf8', timeout: 20_000,
       env: { ...process.env, PATH: path.join(directory, 'bin') + path.delimiter + process.env.PATH,
         TMPDIR: directory, DOCKER_CONTEXT: 'selected-local', DOCKER_HOST: 'tcp://unselected.invalid:2375',
@@ -373,6 +378,8 @@ test('smoke uses one project-local policy directory for compose and signed-envel
   assert.ok(source.includes('cp -R "$source_directory/addon-isolation" "$workspace/addon-isolation"'));
   assert.ok(source.includes('-f "$workspace/addon-isolation/compose-abi$abi.yaml"'));
   assert.ok(source.includes('bash "$workspace/addon-isolation/host-policy.sh" check "$signed_image" "$abi" "$workspace/compose.json"'));
+  assert.ok(source.includes('export BONNI_ADDON_SECCOMP_FILE="$(cd -- "$workspace/addon-isolation" && pwd -P)/seccomp-amd64.json"'));
+  assert.ok(source.includes('"${compose[@]}" --profile maintenance config --format json'));
 });
 
 
@@ -392,4 +399,23 @@ test('complete shell rejects a compose service with another seccomp file before 
   assert.equal(state.started, false); assert.equal(state.removeAttempts, 0); assert.equal(state.exists, false);
   assert.equal(calls.some(call => call.args[2] === 'compose'), false);
   assert.equal(calls.some(call => call.args.at(-1) === 'host-proof'), false);
+});
+
+
+test('installer inspections bind the bundled absolute seccomp path and include maintenance only for config', async () => {
+  for(const name of ['install.sh','install-app.sh']){
+    const source=await readFile(path.join(root,'deploy/core-x',name),'utf8');
+    const binding='export BONNI_ADDON_SECCOMP_FILE="$(cd -- addon-isolation && pwd -P)/seccomp-amd64.json"';
+    assert.ok(source.includes(binding));assert.ok(!source.includes('BONNI_ADDON_SECCOMP_FILE:-'));
+    assert.ok(source.indexOf(binding)<source.indexOf('"${compose[@]}" --profile maintenance config --format json'));
+    assert.equal(source.split('--profile maintenance').length-1,1);
+  }
+});
+
+
+test('complete host-policy uses the physical policy path when launched through a project symlink', { skip: !shellAvailable }, async () => {
+  const {result,state,seccompFile}=await shellProbe('symlink-project');
+  assert.equal(result.status,0,result.stderr);hostProof(JSON.parse(result.stdout),imageId);
+  assert.equal(state.plan.services['addon-probe'].security_opt[2],'seccomp='+seccompFile);
+  assert.equal(state.started,true);assert.equal(state.removed,1);assert.equal(state.exists,false);
 });

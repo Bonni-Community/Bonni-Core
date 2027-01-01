@@ -7,10 +7,10 @@
   "buildkitExecuted": false,
   "registryOperations": 0,
   "repositoryPatchApplied": false,
-  "sourceSha256": "9195e471997c4f8d7aec3561f41881ea7420cbe8e11be60dc7b276d8e0cf0664",
-  "testScriptSha256": "27d8c0764e984e6c90c35f04ffc82edce3a5ee28854a6a39272682635b51fbad",
+  "sourceSha256": "1d0ff724d94e2cf56d3ab66843ec35fae621d8e012c84ab10b5e3f5491f9f1f7",
+  "testScriptSha256": "7ec41947ddf4f1954a8dffed4c2d40a4e5458fd0886ea86bbc69ac6482857bcc",
   "baselineKind": "counterfactual-current-build-argument",
-  "baselineSourceSha256": "765978a7afd8f1de42a29197a742fad150d42997704c55049726e969d6b7dadd",
+  "baselineSourceSha256": "59366272fb27eb655683ac72297c36c7d703f931fa9101e6b30743adbd4c1fe0",
   "scope": "Actual current Bash flow and explicit negative control in temporary tree, mocked local Docker/compose/host-policy/probe dependencies; shell argument, identity and cleanup checks only",
   "checks": [
     "normal",

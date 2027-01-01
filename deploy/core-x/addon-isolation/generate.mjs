@@ -85,8 +85,10 @@ for (const [file, content] of Object.entries(outputs)) for (const root of [direc
 console.log('Pinned add-on container policies ' + (process.argv.includes('--check') ? 'verified.' : 'generated.'));
 for (const abi of [3, 4]) {
   const service = { user: '1000:1000', environment: { BONNI_ADDON_DOCKER_PROFILE: PROFILE },
-    security_opt: ['no-new-privileges:true', 'apparmor=' + PROFILE,
-      'seccomp=./addon-isolation/seccomp-amd64.json', 'systempaths=unconfined'] };
+    // The base already supplies no-new-privileges. Older Compose merges the
+    // sequence before uniqueness checks, so add only the other three options.
+    security_opt: ['apparmor=' + PROFILE,
+      'seccomp=${BONNI_ADDON_SECCOMP_FILE:?Verified policy path missing}', 'systempaths=unconfined'] };
   const overlay = JSON.stringify({ services: Object.fromEntries(['core', 'bootstrap', 'app-install'].map(name => [name, service])) }, null, 2) + '\n';
   const target = resolve(directory, `compose-abi${abi}.yaml`);
   if (process.argv.includes('--check')) assert.equal(await readFile(target, 'utf8'), overlay);

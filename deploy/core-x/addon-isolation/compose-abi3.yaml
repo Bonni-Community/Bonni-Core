@@ -6,9 +6,8 @@
         "BONNI_ADDON_DOCKER_PROFILE": "bonni-core-addons-v1"
       },
       "security_opt": [
-        "no-new-privileges:true",
         "apparmor=bonni-core-addons-v1",
-        "seccomp=./addon-isolation/seccomp-amd64.json",
+        "seccomp=${BONNI_ADDON_SECCOMP_FILE:?Verified policy path missing}",
         "systempaths=unconfined"
       ]
     },
@@ -18,9 +17,8 @@
         "BONNI_ADDON_DOCKER_PROFILE": "bonni-core-addons-v1"
       },
       "security_opt": [
-        "no-new-privileges:true",
         "apparmor=bonni-core-addons-v1",
-        "seccomp=./addon-isolation/seccomp-amd64.json",
+        "seccomp=${BONNI_ADDON_SECCOMP_FILE:?Verified policy path missing}",
         "systempaths=unconfined"
       ]
     },
@@ -30,9 +28,8 @@
         "BONNI_ADDON_DOCKER_PROFILE": "bonni-core-addons-v1"
       },
       "security_opt": [
-        "no-new-privileges:true",
         "apparmor=bonni-core-addons-v1",
-        "seccomp=./addon-isolation/seccomp-amd64.json",
+        "seccomp=${BONNI_ADDON_SECCOMP_FILE:?Verified policy path missing}",
         "systempaths=unconfined"
       ]
     }
