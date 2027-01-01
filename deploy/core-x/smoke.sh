@@ -11,6 +11,7 @@ smoke_phase() {
 source_directory=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 smoke_phase daemon
 source "$source_directory/addon-isolation/local-daemon.sh"
+source "$source_directory/addon-isolation/platform.sh"
 signed_image=${1:?Signed Core image required}
 database_image=${2:?PostgreSQL image required}
 proxy_image=${3:?nginx image required}
@@ -19,6 +20,7 @@ abi=${BONNI_ADDON_ISOLATION_ABI:?Explicit AppArmor ABI3/4 opt-in required}
 [[ "$abi" == 3 || "$abi" == 4 ]] || exit 1
 smoke_phase host-policy
 signed_image=$(docker image inspect --format '{{.Id}}' "$signed_image")
+bonni_bind_platform "$signed_image"
 env -u DOCKER_CONTEXT DOCKER_HOST="$BONNI_DOCKER_ENDPOINT" bash "$source_directory/addon-isolation/host-policy.sh" check "$signed_image" "$abi" >/dev/null
 smoke_phase workspace
 workspace=$(mktemp -d)
@@ -56,7 +58,7 @@ trap cleanup EXIT
 cp "$source_directory/compose.yaml" "$source_directory/nginx.conf" "$workspace/"
 cp -R "$source_directory/addon-isolation" "$workspace/addon-isolation"
 # Bind interpolation to this exact verified project-local policy.
-export BONNI_ADDON_SECCOMP_FILE="$(cd -- "$workspace/addon-isolation" && pwd -P)/seccomp-amd64.json"
+export BONNI_ADDON_SECCOMP_FILE="$(cd -- "$workspace/addon-isolation" && pwd -P)/$BONNI_SECCOMP_BASENAME"
 mkdir -m 0700 "$workspace/.secrets"
 for name in database-password master-key; do
   od -An -N32 -tx1 /dev/urandom | tr -d ' \n' > "$workspace/.secrets/$name"

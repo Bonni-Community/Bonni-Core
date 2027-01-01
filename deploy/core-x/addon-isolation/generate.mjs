@@ -17,15 +17,16 @@ for (const [file, pin] of Object.entries(pins)) {
   assert.equal(hash(sources[file]), pin, 'Pinned Moby input changed.');
 }
 const upstream = JSON.parse(sources['moby-seccomp.json']);
-function applicable(rule) {
+function applicable(rule, architecture) {
   if (rule.includes?.caps?.length) return false;
-  if (rule.includes?.arches && !rule.includes.arches.includes('amd64')) return false;
-  if (rule.excludes?.arches?.includes('amd64')) return false;
+  if (rule.includes?.arches && !rule.includes.arches.includes(architecture)) return false;
+  if (rule.excludes?.arches?.includes(architecture)) return false;
   return true; // Linux>=5.15 includes Moby minKernel4.8 ptrace rule.
 }
 const forbidden = new Set(['clone', 'clone3', 'unshare', 'mount', 'umount', 'umount2', 'pivot_root',
   'setns', 'mount_setattr', 'open_tree', 'move_mount', 'fsopen', 'fsconfig', 'fsmount', 'fspick']);
-const syscalls = upstream.syscalls.filter(applicable).map(rule => {
+function seccompFor(architecture, scmp) {
+const syscalls = upstream.syscalls.filter(rule => applicable(rule, architecture)).map(rule => {
   const { includes, excludes, comment, ...copy } = rule;
   return { ...copy, names: copy.names.filter(name => !forbidden.has(name)) };
 }).filter(rule => rule.names.length);
@@ -38,8 +39,9 @@ syscalls.push(equal('unshare', 0, 0x50000000), equal('unshare', 0, 0x10000000));
 syscalls.push(equal('clone', 0, (17 | 0x00020000 | 0x10000000 | 0x20000000 | 0x08000000 | 0x04000000 | 0x02000000) >>> 0));
 for (const flags of mountFlags()) syscalls.push(equal('mount', 3, flags));
 syscalls.push(equal('umount2', 1, 2), { names: ['pivot_root'], action: 'SCMP_ACT_ALLOW' });
-const seccomp = JSON.stringify({ defaultAction: upstream.defaultAction, defaultErrnoRet: upstream.defaultErrnoRet,
-  architectures: ['SCMP_ARCH_X86_64'], syscalls }, null, 2) + '\n';
+return JSON.stringify({ defaultAction: upstream.defaultAction, defaultErrnoRet: upstream.defaultErrnoRet,
+  architectures: [scmp], syscalls }, null, 2) + '\n';
+}
 function complement(prefix, exception, { directory = false } = {}) {
   const rules = [];
   for (let i = 0; i < exception.length; i++) {
@@ -75,7 +77,8 @@ function apparmor(abi) {
     + (abi === 4 ? '  userns,\n  unix,\n' : '') + body + '\n' + reads + '\n' + readonly + '\n'
     + '  deny /sys/devices/system/cpu/cpu*/thermal_throttle{,/**} rwklx,\n' + [...mountRules].join('\n') + '\n  pivot_root,\n}\n';
 }
-const outputs = { 'seccomp-amd64.json': seccomp,
+const outputs = { 'seccomp-amd64.json': seccompFor('amd64', 'SCMP_ARCH_X86_64'),
+  'seccomp-arm64.json': seccompFor('arm64', 'SCMP_ARCH_AARCH64'),
   'apparmor-abi3.profile': apparmor(3), 'apparmor-abi4.profile': apparmor(4) };
 for (const [file, content] of Object.entries(outputs)) for (const root of [directory, protectedDirectory]) {
   const target = resolve(root, file);

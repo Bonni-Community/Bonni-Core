@@ -360,7 +360,7 @@ export function signDelegatedCoreIntegrity(payload: CoreIntegrityPayload, keyId:
   validateKeyId(keyId);
   const canonical = canonicalPayload(payload), durable = canonicalDelegation(delegation);
   const target = { trustedKeys: options.trustedKeys ?? CORE_INTEGRITY_TRUSTED_KEYS, version: canonical.version,
-    keyId, sourceSha256: durable.sourceInventorySha256, now: options.now };
+    keyId, sourceSha256: durable.sourceInventorySha256, ...(options.now === undefined ? {} : { now: options.now }) };
   let key: KeyObject;
   try {
     key = privateKey instanceof KeyObject ? privateKey : createPrivateKey(privateKey);

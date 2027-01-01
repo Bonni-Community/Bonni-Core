@@ -53,6 +53,7 @@ RUN set -eu; \
     for binary in unshare prlimit ldd; do command -v "$binary"; done
 
 FROM runtime-base AS build
+ARG BONNI_CORE_VERSION=0.1.24
 ARG BONNI_BUILD_NODE_OPTIONS=--max-old-space-size=2048
 ENV NODE_OPTIONS=${BONNI_BUILD_NODE_OPTIONS} \
     SCARF_ANALYTICS=false DO_NOT_TRACK=1 CHECKPOINT_DISABLE=1 PRISMA_HIDE_UPDATE_MESSAGE=1
@@ -69,7 +70,8 @@ COPY apps/frontend/package.json ./apps/frontend/package.json
 COPY packages/contracts/package.json ./packages/contracts/package.json
 COPY packages/http/package.json ./packages/http/package.json
 COPY packages/sdk/package.json ./packages/sdk/package.json
-RUN npm ci --ignore-scripts --no-audit --no-fund
+RUN node -e 'const p=require("./package.json"); if(p.version!==process.argv[1])throw Error("BONNI_CONTAINER_VERSION_MISMATCH")' "$BONNI_CORE_VERSION" \
+    && npm ci --ignore-scripts --no-audit --no-fund
 COPY apps ./apps
 COPY packages ./packages
 COPY tools ./tools
@@ -81,19 +83,20 @@ RUN npm run build
 # Existing legal tooling accepts that inventory for each shipped component.
 RUN node apps/backend/scripts/licenses/build-core-license-component.mjs \
       --package-root /opt/bonni/core \
-      --output-root /opt/bonni/licenses/platform/bonni-core/0.1.24/backend \
-      --component backend --version 0.1.24 \
+      --output-root /opt/bonni/licenses/platform/bonni-core/${BONNI_CORE_VERSION}/backend \
+      --component backend --version "$BONNI_CORE_VERSION" \
     && node apps/backend/scripts/licenses/build-core-license-component.mjs \
       --package-root /opt/bonni/core \
-      --output-root /opt/bonni/licenses/platform/bonni-core/0.1.24/frontend \
-      --component frontend --version 0.1.24 \
+      --output-root /opt/bonni/licenses/platform/bonni-core/${BONNI_CORE_VERSION}/frontend \
+      --component frontend --version "$BONNI_CORE_VERSION" \
     && node apps/backend/scripts/licenses/finalize-core-license-payload.mjs \
-      --license-root /opt/bonni/licenses --version 0.1.24 \
+      --license-root /opt/bonni/licenses --version "$BONNI_CORE_VERSION" \
       --notice /opt/bonni/core/apps/backend/legal/BONNI_CORE_LICENSE_NOTICE.md
 
 FROM runtime-base AS unsigned
+ARG BONNI_CORE_VERSION=0.1.24
 LABEL org.opencontainers.image.title="Bonni Core" \
-      org.opencontainers.image.version="0.1.24" \
+      org.opencontainers.image.version="${BONNI_CORE_VERSION}" \
       org.opencontainers.image.description="Core x runtime; startup requires its existing release-key signature"
 WORKDIR /opt/bonni/core
 COPY --from=build /opt/bonni/core /opt/bonni/core
@@ -106,7 +109,7 @@ ENV NODE_ENV=production \
     BONNI_X_PORT=3110 \
     PORT=3110 \
     SYSTEM_SERVER_BIND=127.0.0.1 \
-    SYSTEM_VERSION=0.1.24 \
+    SYSTEM_VERSION=${BONNI_CORE_VERSION} \
     LOCAL_AUTH_BIND=127.0.0.1 \
     LOCAL_AUTH_PORT=3111 \
     BONNI_PROGRAM_ROOT=/opt/bonni/core \
@@ -120,7 +123,7 @@ ENV NODE_ENV=production \
     BONNI_RUN_INSTALL_ROOT=/var/lib/bonni/install \
     BONNI_LICENSE_ROOT=/var/lib/bonni/licenses \
     BONNI_CORE_LICENSE_SEED_ROOT=/opt/bonni/licenses \
-    BONNI_CORE_IMAGE_VERSION=0.1.24 \
+    BONNI_CORE_IMAGE_VERSION=${BONNI_CORE_VERSION} \
     HOME=/tmp/bonni-home \
     XDG_CACHE_HOME=/tmp/bonni-cache
 USER 1000:1000

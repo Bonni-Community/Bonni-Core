@@ -3,7 +3,8 @@ import { realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { ModuleManifestSummary } from "../types.js";
-import { reviewedCoreProfile } from "../compatibility/core-module-api.js";
+import { reviewedCurrentBuildCoreProfile } from "../compatibility/core-module-api.js";
+import { CORE_X_VERSION, CORE_X_REVIEWED_PROFILE_BASE } from "@bonni/core-contracts";
 import { resolveBonniProjectRoot } from "../project-root.js";
 
 // An installed SYSTEM may sit outside both Core slots. Supply only the host
@@ -29,7 +30,8 @@ export async function bindRuntimeDependencies(
   const profile = profiles.get(key);
   // The reviewed x dependencies also serve this exact stable release. Do not
   // infer future stable compatibility from the development-version format.
-  const production124 = version === "0.1.24";
+  const production124 = version === "0.1.24"
+    || (version === CORE_X_VERSION && CORE_X_REVIEWED_PROFILE_BASE === "0.1.24");
   if (!profile || !manifest || manifest.key !== key || manifest.kind !== key.split(".")[0]
       || (!xVersion.test(version) && !production124)) return;
   const { minimumCoreVersion = null, maximumCoreVersion = null } = manifest.compatibility ?? {};
@@ -40,7 +42,7 @@ export async function bindRuntimeDependencies(
       resolved.installPath !== manifest.sourcePath ||
       !prefixes.some(prefix => resolved.installPath === prefix + "/" + key.split(".")[1])) return;
   if (key === "app.worksapp" || key === "app.ressortapp") {
-    if (!reviewedCoreProfile(manifest,version,minimumCoreVersion,maximumCoreVersion)) return;
+    if (!reviewedCurrentBuildCoreProfile(manifest,version,minimumCoreVersion,maximumCoreVersion)) return;
   } else if (!xVersion.test(minimumCoreVersion ?? "") && !(production124 && minimumCoreVersion === "0.1.24")) return;
 
   const root = path.join(await realpath(resolveBonniProjectRoot()), resolved.installPath);

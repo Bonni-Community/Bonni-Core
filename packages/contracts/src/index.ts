@@ -1,4 +1,6 @@
 export const CORE_X_VERSION = '0.1.24' as const;
+// Metadata stamping changes the build version, never this reviewed profile base.
+export const CORE_X_REVIEWED_PROFILE_BASE = '0.1.24' as const;
 export const CORE_X_BRANCH = 'x' as const;
 export const CAPABILITY_STATES = ['native', 'pending'] as const;
 export type CapabilityState = typeof CAPABILITY_STATES[number];

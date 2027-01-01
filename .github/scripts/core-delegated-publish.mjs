@@ -1,7 +1,7 @@
 // Autonomous certified-device publication. No long-term private key enters CI.
 import assert from 'node:assert/strict';
 import { hostProof } from '../../apps/backend/scripts/deployment/core-x-container/host-policy-contract.mjs';
-import { createHash, randomBytes, createPublicKey, createPrivateKey } from 'node:crypto';
+import { createHash, randomBytes, createPublicKey, createPrivateKey, verify as verifySignature } from 'node:crypto';
 import { createReadStream, createWriteStream, openAsBlob } from 'node:fs';
 import { readFile, writeFile, mkdir, copyFile, readdir, mkdtemp, rm, stat, cp, lstat } from 'node:fs/promises';
 import { spawn, execFileSync } from 'node:child_process';
@@ -9,9 +9,16 @@ import { pipeline } from 'node:stream/promises';
 import { createGzip } from 'node:zlib';
 import { resolve, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VERSION, REPOSITORY, OUT, SIGNER_FINGERPRINT, TRUST_SOURCE, TRUST_SHA256, fileDigest } from './core-x-container.mjs';
+import { REPOSITORY, OUT, SIGNER_FINGERPRINT, TRUST_SOURCE, TRUST_SHA256, fileDigest } from './core-x-container.mjs';
 import { canonicalAuthorization, verifyBuildAuthorization, verifyRuntimeAuthorization } from '../../apps/backend/src/system/integrity/core-build-authorization.ts';
 import { CORE_INTEGRITY_TRUSTED_KEYS } from '../../apps/backend/src/system/integrity/core-integrity-trust.ts';
+import {readCorePublicationPlan,PUBLICATION_VERSION,publicationImageVersion} from './core-publication-plan.mjs';
+import {platformDescriptor,canonicalPlatforms} from '../../apps/backend/scripts/deployment/core-x-container/platform-contract.mjs';
+const PLAN=await readCorePublicationPlan(fileURLToPath(new URL('../../',import.meta.url)));
+export const VERSION=PLAN.version;
+const TARGET=platformDescriptor(process.env.BONNI_CONTAINER_PLATFORM??'linux/amd64');
+const IMAGE_VERSION=publicationImageVersion(VERSION);
+const SIGNED_TAG=`bonni-core:${IMAGE_VERSION}-${TARGET.architecture}`;
 
 const IMAGE_REPOSITORY = 'ghcr.io/bonni-community/bonni-core';
 export const MARKER = '<!-- bonni-core-delegated-publication/v1 -->';
@@ -20,14 +27,17 @@ const SIGNATURE_FILE = join(OUT, 'signed-context/CORE-INTEGRITY.json');
 const AUTHORIZATION_FILE = join(OUT, 'delegated/PUBLIC-AUTHORIZATION.json');
 const PUBLICATION_FILE = join(OUT, 'delegated/PUBLICATION.json');
 const SOURCE_MARKER = '<!-- bonni-core-x-verified-source-draft/v1 -->';
-const BUNDLE = `64-Bit-Bonni-Core-v${VERSION}-AMD64`;
+const BUNDLE = `64-Bit-Bonni-Core-v${VERSION}-${TARGET.suffix}`;
 const ZIP = BUNDLE + '.zip';
-const RECEIPT = `Bonni-Core-v${VERSION}-AMD64-Installation.json`;
+const RECEIPT = `Bonni-Core-v${VERSION}-${TARGET.suffix}-Installation.json`;
+const MANIFEST_NAME=`Bonni-Core-v${VERSION}-${TARGET.suffix}-Manifest.json`;
+const PUBLICATION_NAME=`Bonni-Core-v${VERSION}-${TARGET.suffix}-Runtime.json`;
+const AGGREGATE_NAME=`Bonni-Core-v${VERSION}-Installationen.json`;
 const RELEASE_DIRECTORY = join(OUT, 'release');
 const SHA = /^[a-f0-9]{40}$/u;
 const HASH = /^[a-f0-9]{64}$/u;
 const IMAGE_ID = /^sha256:[a-f0-9]{64}$/u;
-const json = async file => JSON.parse(await readFile(file, 'utf8'));
+const json = async file => {const before=await lstat(file);assert.ok(before.isFile()&&!before.isSymbolicLink()&&before.nlink===1&&before.size<=32*1024*1024);const bytes=await readFile(file),after=await lstat(file);for(const field of ['dev','ino','size','mode','mtimeMs','ctimeMs'])assert.equal(before[field],after[field]);return strictJson(bytes.toString('utf8'),32*1024*1024);};
 let capturedSigningInput;
 export function captureSigningInput(environment = process.env) {
   const value = environment.BUILD_SIGNING_BUNDLE;
@@ -37,6 +47,23 @@ export function captureSigningInput(environment = process.env) {
 const stableJson = value => JSON.stringify(value, null, 2) + '\n';
 const run = (command, args, options = {}) => execFileSync(command, args, { encoding: 'utf8', ...options }).trim();
 const digest = value => createHash('sha256').update(value).digest('hex');
+async function publicationPlan(){
+ const c=context();await verifyCheckoutSource(c);
+ const matrix={include:PLAN.platforms.map(platform=>{const t=platformDescriptor(platform);return {platform:t.platform,runner:t.runner,suffix:t.suffix,architecture:t.architecture};})};
+ if(process.env.GITHUB_OUTPUT)await writeFile(process.env.GITHUB_OUTPUT,'matrix='+JSON.stringify(matrix)+'\nimage_version='+IMAGE_VERSION+'\n',{flag:'a'});
+ console.info(JSON.stringify({version:VERSION,platforms:PLAN.platforms,matrix}));
+}
+function nativeImageId(name){const value=JSON.parse(run('docker',['image','inspect','--format','{{json .}}',name]));assert.equal(value.Os,'linux');assert.equal(value.Architecture,TARGET.architecture);assert.match(value.Id,IMAGE_ID);return value.Id;}
+async function resolveTargetImages(){
+ const c=context();assertNativeTarget();await verifyCheckoutSource(c);const images={};
+ for(const [name,tag,repository]of [['node','node:24.24.0-bookworm-slim','node'],['database','postgres:16.14-bookworm','postgres'],['proxy','nginx:stable-bookworm','nginx']]){
+  execFileSync('docker',['pull','--platform='+TARGET.dockerPlatform,tag],{stdio:'inherit'});nativeImageId(tag);
+  const refs=JSON.parse(run('docker',['image','inspect','--format','{{json .RepoDigests}}',tag]));
+  const ref=refs.find(value=>new RegExp('^(?:docker\\.io/library/)?'+repository+'@sha256:[a-f0-9]{64}$','u').test(value));assert.ok(ref);images[name]=ref;
+ }
+ await mkdir(OUT,{recursive:true});await writeFile(join(OUT,'base-images.json'),stableJson(images));
+ if(process.env.GITHUB_OUTPUT)await writeFile(process.env.GITHUB_OUTPUT,Object.entries(images).map(([name,value])=>name+'_image='+value+'\n').join(''),{flag:'a'});
+}
 export function context(e = process.env) {
   assert.equal(e.GITHUB_ACTIONS, 'true'); assert.equal(e.GITHUB_REPOSITORY, REPOSITORY);
   assert.equal(e.GITHUB_EVENT_NAME, 'workflow_dispatch'); assert.equal(e.GITHUB_REF, 'refs/heads/x');
@@ -78,14 +105,16 @@ export function assertReleaseOwner(release) {
     && (release.body.includes(MARKER) || release.body.includes(SOURCE_MARKER)),
   'Existing release does not belong to this Core publication.');
 }
-export function validateInstallationReceipt(receipt, c, requireOffline = true) {
-  assert.equal(receipt.schema, 'bonni.core-delegated-installable-release/v1'); assert.equal(receipt.version, VERSION);
+export function validateInstallationReceipt(receipt,c,requireOffline=true,options={}) {
+  const target=platformDescriptor(receipt.schema==='bonni.core-delegated-installable-release/v1'?'linux/amd64':receipt.platform);
+  assert.equal(receipt.schema,target.platform==='linux/amd64'?'bonni.core-delegated-installable-release/v1':'bonni.core-delegated-installable-release/v2');assert.equal(receipt.version,VERSION);
+  assert.ok((options.plan??PLAN).platforms.includes(target.platform));
   assert.equal(receipt.repository, REPOSITORY); assert.equal(receipt.sourceCommit, c.commit);
   assert.equal(receipt.sourceInventorySha256, c.sourceInventorySha256); assert.equal(receipt.requestId, c.requestId);
   assert.equal(receipt.runId, c.runId); assert.equal(receipt.runAttempt, c.attempt);
   assert.match(receipt.sourceCommit, SHA); assert.match(receipt.keyId, /^bonni-build-[a-f0-9]{48}$/u);
   assert.equal(receipt.rootFingerprintSha256, SIGNER_FINGERPRINT); assert.match(receipt.signerFingerprintSha256, HASH);
-  validatePublicAuthorization(receipt.authorization, c);
+  validatePublicAuthorization(receipt.authorization,c,options);
   assert.equal(receipt.runtimeIntegrityVerified, true); assert.equal(receipt.containerComposeSmokePassed, true);
   assert.equal(typeof receipt.offlineInstallerSmokePassed, 'boolean');
   if (requireOffline) assert.equal(receipt.offlineInstallerSmokePassed, true);
@@ -93,7 +122,7 @@ export function validateInstallationReceipt(receipt, c, requireOffline = true) {
   assert.equal(receipt.addonDockerIsolationSmokePassed, true);
   assert.match(receipt.protectedProbeSha256, HASH);
   hostProof(receipt.addonDockerIsolation, receipt.images.core.id);
-  assert.equal(receipt.archive.name, ZIP); assert.match(receipt.archive.sha256, HASH);
+  assert.equal(receipt.archive.name,`64-Bit-Bonni-Core-v${VERSION}-${target.suffix}.zip`); assert.match(receipt.archive.sha256, HASH);
   assert.ok(Number.isSafeInteger(receipt.archive.size) && receipt.archive.size > 0);
   for (const component of ['core', 'database', 'proxy']) {
     assert.match(receipt.images[component].id, IMAGE_ID);
@@ -103,21 +132,21 @@ export function validateInstallationReceipt(receipt, c, requireOffline = true) {
   }
 }
 async function packageInstallation() {
-  const c = context();
+  const c = context();assertNativeTarget();
   const prepared = await validatePublication(c);
-  const unsignedName = `bonni-core-unsigned:${VERSION}-${c.commit}`;
+  const unsignedName = `bonni-core-unsigned:${IMAGE_VERSION}-${c.commit}`;
   assert.equal(imageId(unsignedName), prepared.unsignedImageId);
   // Repeat the actual final-image verification at the last packaging boundary.
   execFileSync('docker', ['run', '--rm', '--network', 'none', '--read-only', '--entrypoint', 'node',
-    `bonni-core:${VERSION}-amd64`, 'tools/core-integrity.ts', 'verify'], { stdio: 'inherit' });
-  const finalId = imageId(`bonni-core:${VERSION}-amd64`);
+    SIGNED_TAG, 'tools/core-integrity.ts', 'verify'], { stdio: 'inherit' });
+  const finalId = nativeImageId(SIGNED_TAG);
   const isolation = hostProof(JSON.parse(run('sudo', ['--preserve-env=DOCKER_CONTEXT,DOCKER_HOST', 'bash',
     'deploy/core-x/addon-isolation/host-policy.sh', 'check', finalId, '4'])), finalId);
   const protectedProbeSha256 = run('docker', ['run', '--rm', '--pull', 'never', '--network', 'none',
     '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges:true', '--entrypoint', 'sha256sum',
     finalId, '/opt/bonni/core/apps/backend/scripts/deployment/core-x-container/addon-probe.mjs']).split(/\s+/u)[0];
   assert.match(protectedProbeSha256, HASH);
-  const tag = `${IMAGE_REPOSITORY}:${VERSION}-${c.commit.slice(0, 12)}-${c.runId}-${c.attempt}`;
+  const tag = `${IMAGE_REPOSITORY}:${IMAGE_VERSION}-${TARGET.architecture}-${c.commit.slice(0, 12)}-${c.runId}-${c.attempt}`;
   run('docker', ['tag', finalId, tag]);
   assert.ok(process.env.GH_TOKEN && process.env.GITHUB_ACTOR);
   run('docker', ['login', 'ghcr.io', '--username', process.env.GITHUB_ACTOR, '--password-stdin'],
@@ -131,8 +160,8 @@ async function packageInstallation() {
   } finally { run('docker', ['logout', 'ghcr.io']); }
   const images = {
     core: { reference: coreReference, id: finalId },
-    database: { reference: prepared.images.database, id: imageId(prepared.images.database) },
-    proxy: { reference: prepared.images.proxy, id: imageId(prepared.images.proxy) },
+    database: { reference: prepared.images.database, id: nativeImageId(prepared.images.database) },
+    proxy: { reference: prepared.images.proxy, id: nativeImageId(prepared.images.proxy) },
   };
   const directory = resolve(OUT, 'bundle', BUNDLE);
   await mkdir(join(directory, 'images'), { recursive: true }); await mkdir(RELEASE_DIRECTORY, { recursive: true });
@@ -141,7 +170,7 @@ async function packageInstallation() {
   }
   await cp('deploy/core-x/addon-isolation', join(directory, 'addon-isolation'), { recursive: true, force: false, errorOnExist: true });
   await copyFile(SIGNATURE_FILE, join(directory, 'CORE-INTEGRITY.json'));
-  const receiptBase = { schema: 'bonni.core-delegated-installable-release/v1', version: VERSION, repository: REPOSITORY,
+  const receiptBase = { schema: TARGET.platform==='linux/amd64'?'bonni.core-delegated-installable-release/v1':'bonni.core-delegated-installable-release/v2',...(TARGET.platform==='linux/amd64'?{}:{platform:TARGET.platform}), version: VERSION, repository: REPOSITORY,
     sourceCommit: c.commit, sourceInventorySha256: c.sourceInventorySha256, requestId: c.requestId,
     runId: c.runId, runAttempt: c.attempt, runUrl: c.runUrl,
     keyId: prepared.keyId, signerFingerprintSha256: prepared.signerFingerprintSha256, rootFingerprintSha256: SIGNER_FINGERPRINT,
@@ -166,12 +195,14 @@ async function packageInstallation() {
   const receipt = { ...receiptBase, archive, offlineInstallerSmokePassed: false };
   validateInstallationReceipt(receipt, c, false);
   await writeFile(join(RELEASE_DIRECTORY, RECEIPT), stableJson(receipt));
+  await copyFile(SIGNATURE_FILE,join(RELEASE_DIRECTORY,MANIFEST_NAME));
+  await copyFile(PUBLICATION_FILE,join(RELEASE_DIRECTORY,PUBLICATION_NAME));
   await writeFile(join(RELEASE_DIRECTORY, ZIP + '.sha256'), `${archive.sha256}  ${ZIP}\n`);
   console.info(JSON.stringify({ package: ZIP, sha256: archive.sha256, image: coreReference,
     sourceCommit: c.commit, publicKeyId: prepared.keyId, productionDeployed: false }));
 }
 async function smokeOffline() {
-  const c = context();
+  const c = context();assertNativeTarget();
   const receipt = await json(join(RELEASE_DIRECTORY, RECEIPT)); validateInstallationReceipt(receipt, c, false);
   assert.deepEqual(await fileDigest(join(RELEASE_DIRECTORY, ZIP)), { size: receipt.archive.size, sha256: receipt.archive.sha256 });
   const temporary = await mkdtemp(resolve(OUT, 'offline-smoke-'));
@@ -214,69 +245,95 @@ async function github(path, method = 'GET', body, optional = false) {
   if (!response.ok) throw new Error('GitHub release request returned HTTP ' + response.status);
   return response.status === 204 ? null : response.json();
 }
-async function releaseInstallation() {
-  const c = context(); await verifyCheckoutSource(c); await validatePublication(c);
-  const receipt = await json(join(RELEASE_DIRECTORY, RECEIPT)); validateInstallationReceipt(receipt, c);
-  assert.deepEqual(await fileDigest(join(RELEASE_DIRECTORY, ZIP)), { size: receipt.archive.size, sha256: receipt.archive.sha256 });
-  const matches = [];
-  for (let page = 1; page <= 100; page++) {
-    const list = await github('/releases?per_page=100&page=' + page); assert.ok(Array.isArray(list));
-    matches.push(...list.filter(item => item.tag_name === 'v' + VERSION)); assert.ok(matches.length <= 1);
-    if (list.length < 100) break; assert.ok(page < 100);
-  }
-  let release = matches[0];
-  if (release) { assertReleaseOwner(release); assert.equal(release.draft, true, 'An already published version will not be overwritten.'); }
-  if (!release) release = await github('/releases', 'POST', { tag_name: 'v' + VERSION, target_commitish: c.commit,
-    name: 'Bonni Core v' + VERSION, body: MARKER + '\n' + releaseProof(c) + '\n', draft: true, prerelease: false });
-  assertReleaseOwner(release); assert.equal(release.draft, true);
-  const sourceNames = [`Bonni-Core-v${VERSION}-Quellcode.zip`, `Bonni-Core-v${VERSION}-CI-Pruefung.json`];
-  const sourceReceipt = await json(join('ci-output/release', sourceNames[1]));
-  assert.equal(sourceReceipt.commit, c.commit); assert.equal(sourceReceipt.runId, c.runId); assert.equal(sourceReceipt.runAttempt, c.attempt);
-  assert.equal(sourceReceipt.runtimeSigned, false); assert.equal(sourceReceipt.productionDeployed, false);
-  assert.equal(sourceReceipt.archiveSha256, (await fileDigest(join('ci-output/release', sourceNames[0]))).sha256);
-  for (const [directory, name] of [[RELEASE_DIRECTORY, ZIP], [RELEASE_DIRECTORY, ZIP + '.sha256'], [RELEASE_DIRECTORY, RECEIPT],
-    ...sourceNames.map(name => ['ci-output/release', name])]) {
-    await validatePublication(c); // Recheck LIVE expiry before each public mutation.
-    const file = join(directory, name), expected = await fileDigest(file), hash = 'sha256:' + expected.sha256;
-    release = await currentOwnedDraft(release.id);
-    const prior = release.assets.find(asset => asset.name === name); if (prior?.digest === hash) continue;
-    if (prior) await github('/releases/assets/' + prior.id, 'DELETE');
-    const upload = await fetch(`https://uploads.github.com/repos/${REPOSITORY}/releases/${release.id}/assets?name=${encodeURIComponent(name)}`, {
-      method: 'POST', headers: { authorization: 'Bearer ' + process.env.GH_TOKEN,
-        'content-type': name.endsWith('.zip') ? 'application/zip' : 'application/octet-stream' },
-      body: await openAsBlob(file), redirect: 'error', signal: AbortSignal.timeout(300000) });
-    assert.ok(upload.ok); const asset = await upload.json(); assert.equal(asset.size, expected.size); assert.equal(asset.digest, hash);
-  }
-  await verifyCheckoutSource(c); await validatePublication(c); await bindUnpublishedTag(c, release.id);
-  const notes = `${MARKER}\n${releaseProof(c)}\n\nBonni Core v${VERSION}: installierbarer, signierter Linux-AMD64-Container mit Node.js 24.\n\n`
-    + `- Installation: [${ZIP}](https://github.com/${REPOSITORY}/releases/download/v${VERSION}/${ZIP}) entpacken und \`bash install.sh\` ausführen; \`bash install.sh offline\` verwendet die enthaltenen Images.\n`
-    + '- Freigabe: vorhandene Master-Vertrauensbasis → zertifiziertes Entwicklergerät → quell- und versionsgebundene CI-Baufreigabe.\n'
-    + `- Container: \`${receipt.images.core.reference}\`.\n`
-    + '- Abnahme: vollständige Vorprüfung, signierter Containerstart, PostgreSQL-Bootstrap, Anmeldung, API-Version, persistenter Neustart, Manipulationssperre, Add-on-Isolation und tatsächliche Offline-ZIP-Installation.\n\n'
-    + `Quellstand: [${c.commit}](https://github.com/${REPOSITORY}/tree/${c.commit}). [GitHub-Abnahme](${c.runUrl}).\n\n`
-    + 'Die CI-Baufreigabe wurde bei Signierung und Veröffentlichung aktuell geprüft. Die getrennte dauerhafte Laufzeitberechtigung ist keine vertrauenswürdige Zeitstempelbestätigung; ihr Schutzumfang ist in der Veröffentlichungskette dokumentiert. Bestehende Datenbanken und Produktionssysteme wurden nicht verändert.\n';
-  await validatePublication(c); await currentOwnedDraft(release.id);
-  release = await github('/releases/' + release.id, 'PATCH', { name: 'Bonni Core v' + VERSION,
-    body: notes, target_commitish: c.commit, draft: false, prerelease: false, make_latest: 'true' });
-  assertReleaseOwner(release); assert.equal(release.draft, false); assert.equal(release.prerelease, false);
-  const confirmed = await github('/releases/' + release.id); assertReleaseOwner(confirmed);
-  assert.ok(confirmed.body.includes(releaseProof(c)));
-  for (const name of [ZIP, ZIP + '.sha256', RECEIPT]) {
-    const asset = confirmed.assets.find(item => item.name === name); assert.ok(asset);
-    const expected = await fileDigest(join(RELEASE_DIRECTORY, name)); assert.equal(asset.state, 'uploaded');
-    assert.equal(asset.size, expected.size); assert.equal(asset.digest, 'sha256:' + expected.sha256);
-  }
-  console.info(JSON.stringify({ version: VERSION, url: confirmed.html_url, installer: ZIP,
-    sourceCommit: c.commit, sourceInventorySha256: c.sourceInventorySha256, requestId: c.requestId,
-    signed: true, installedInDisposableTests: true, productionDeployed: false }));
+export function installerFiles(platform,version=VERSION){
+  const t=platformDescriptor(platform),base=`Bonni-Core-v${version}-${t.suffix}`;
+  return {platform:t.platform,name:`64-Bit-${base}.zip`,receiptName:base+'-Installation.json',manifestName:base+'-Manifest.json',publicationName:base+'-Runtime.json'};
 }
+let sourceIntegrityEngine;
+export async function verifyTargetProof(receipt,c,target,manifest,metadata,signatureBytes,options={}){
+  validateInstallationReceipt(receipt,c,true,options);validatePublicAuthorization(metadata.authorization,c,options);
+  exact(metadata,['schema','version','repository','sourceCommit','sourceInventorySha256','requestId','runId','runAttempt','keyId','signerFingerprintSha256','rootFingerprintSha256','unsignedImageId','images','protectedFiles','pendingManifestSha256','signedManifestSha256','authorization']);
+  assert.equal(metadata.repository,REPOSITORY);assert.match(metadata.unsignedImageId,IMAGE_ID);assert.match(metadata.pendingManifestSha256,HASH);
+  assert.equal(metadata.schema,'bonni.core-delegated-runtime-publication/v1');assert.equal(metadata.version,VERSION);
+  for(const key of ['sourceCommit','sourceInventorySha256','requestId','runId','runAttempt'])assert.equal(metadata[key],receipt[key]);
+  assert.equal(metadata.rootFingerprintSha256,SIGNER_FINGERPRINT);assert.equal(metadata.keyId,receipt.keyId);
+  assert.equal(metadata.signedManifestSha256,digest(signatureBytes));assert.equal(receipt.signedManifestSha256,digest(signatureBytes));
+  assert.equal(canonicalAuthorization(metadata.authorization),canonicalAuthorization(receipt.authorization));
+  assert.equal(metadata.images.database,receipt.images.database.reference);assert.equal(metadata.images.proxy,receipt.images.proxy.reference);
+  exact(manifest,['payload','keyId','signature','delegation']);assert.equal(manifest.keyId,receipt.keyId);
+  assert.equal(manifest.payload.version,VERSION);assert.equal(manifest.payload.platform,'linux');assert.equal(manifest.payload.arch,target.nodeArch);assert.equal(manifest.payload.nodeMajor,24);
+  assert.equal(manifest.payload.files.length,metadata.protectedFiles);assert.ok(metadata.protectedFiles>0);
+  const delegation=manifest.delegation;assert.equal(delegation.repository,REPOSITORY);assert.equal(delegation.workflow,WORKFLOW);
+  for(const key of ['sourceCommit','sourceInventorySha256','requestId','runId','runAttempt'])assert.equal(delegation[key],c[key==='sourceCommit'?'commit':key==='runAttempt'?'attempt':key]);
+  assert.equal(canonicalAuthorization(delegation.authorization),canonicalAuthorization(receipt.authorization.runtimeAuthorization));
+  const key=validatePublicAuthorization(receipt.authorization,c,options);assert.equal(receipt.signerFingerprintSha256,digest(key.export({type:'spki',format:'der'})));
+  sourceIntegrityEngine??=await import(new URL('../../apps/backend/src/system/integrity/core-integrity.ts',import.meta.url));
+  assert.equal(typeof manifest.signature,'string');const signature=Buffer.from(manifest.signature,'base64');assert.equal(signature.length,64);assert.equal(signature.toString('base64'),manifest.signature);
+  assert.ok(verifySignature(null,sourceIntegrityEngine.coreDelegatedIntegritySignatureBytes(manifest.payload,delegation),key,signature));
+}
+export function aggregateInstallationRecord(c,installers,plan=PLAN){
+  assert.equal(plan.version,VERSION);assert.deepEqual(plan.platforms,canonicalPlatforms(plan.platforms));
+  assert.deepEqual(installers.map(i=>i.platform),plan.platforms);
+  for(const entry of installers){const names=installerFiles(entry.platform);exact(entry,['platform','name','sha256','sizeBytes','receiptName']);assert.equal(entry.name,names.name);assert.equal(entry.receiptName,names.receiptName);assert.match(entry.sha256,HASH);assert.ok(Number.isSafeInteger(entry.sizeBytes)&&entry.sizeBytes>0);}
+  return {schema:'bonni.core-delegated-installable-release/v2',version:VERSION,repository:REPOSITORY,sourceCommit:c.commit,sourceInventorySha256:c.sourceInventorySha256,requestId:c.requestId,runId:c.runId,runAttempt:c.attempt,platforms:[...plan.platforms],installers};
+}
+async function validateReleaseSet(c){
+  const installers=[],receipts=[],assets=[];
+  for(const platform of PLAN.platforms){
+    const names=installerFiles(platform),receipt=await json(join(RELEASE_DIRECTORY,names.receiptName));
+    validateInstallationReceipt(receipt,c);const archive=await fileDigest(join(RELEASE_DIRECTORY,names.name));assert.deepEqual(archive,{size:receipt.archive.size,sha256:receipt.archive.sha256});
+    const signature=await readFile(join(RELEASE_DIRECTORY,names.manifestName));
+    await verifyTargetProof(receipt,c,platformDescriptor(platform),strictJson(signature.toString('utf8'),32*1024*1024),await json(join(RELEASE_DIRECTORY,names.publicationName)),signature);
+    assert.equal(await readFile(join(RELEASE_DIRECTORY,names.name+'.sha256'),'utf8'),archive.sha256+'  '+names.name+'\n');
+    installers.push({platform,name:names.name,sha256:archive.sha256,sizeBytes:archive.size,receiptName:names.receiptName});receipts.push(receipt);
+    assets.push(names.name,names.name+'.sha256',names.receiptName,names.manifestName,names.publicationName);
+  }
+  return {record:aggregateInstallationRecord(c,installers),receipts,assets};
+}
+async function aggregateInstallations(){const c=context();await verifyCheckoutSource(c);const set=await validateReleaseSet(c);await writeFile(join(RELEASE_DIRECTORY,AGGREGATE_NAME),stableJson(set.record));console.info(JSON.stringify(set.record));}
+async function releaseInstallation() {
+  const c=context();await verifyCheckoutSource(c);const set=await validateReleaseSet(c);
+  await mkdir(join(OUT,'delegated'),{recursive:true});await writeFile(AUTHORIZATION_FILE,stableJson(set.receipts[0].authorization),{mode:0o600,flag:'wx'});
+  assert.equal(canonicalAuthorization(await json(join(RELEASE_DIRECTORY,AGGREGATE_NAME))),canonicalAuthorization(set.record));
+  const matches=[];
+  for(let page=1;page<=100;page++){const list=await github('/releases?per_page=100&page='+page);assert.ok(Array.isArray(list));matches.push(...list.filter(item=>item.tag_name==='v'+VERSION));assert.ok(matches.length<=1);if(list.length<100)break;assert.ok(page<100);}
+  let release=matches[0];if(release){assertReleaseOwner(release);assert.equal(release.draft,true,'An already published version will not be overwritten.');}
+  if(!release)release=await github('/releases','POST',{tag_name:'v'+VERSION,target_commitish:c.commit,name:'Bonni Core v'+VERSION,body:MARKER+'\n'+releaseProof(c)+'\n',draft:true,prerelease:false});
+  assertReleaseOwner(release);assert.equal(release.draft,true);
+  const sourceNames=[`Bonni-Core-v${VERSION}-Quellcode.zip`,`Bonni-Core-v${VERSION}-CI-Pruefung.json`],sourceReceipt=await json(join('ci-output/release',sourceNames[1]));
+  assert.equal(sourceReceipt.version,VERSION);assert.equal(sourceReceipt.commit,c.commit);assert.equal(sourceReceipt.runId,c.runId);assert.equal(sourceReceipt.runAttempt,c.attempt);assert.equal(sourceReceipt.runtimeSigned,false);assert.equal(sourceReceipt.productionDeployed,false);assert.equal(sourceReceipt.archiveSha256,(await fileDigest(join('ci-output/release',sourceNames[0]))).sha256);
+  const releaseAssets=[...set.assets,AGGREGATE_NAME],files=[...releaseAssets.map(name=>[RELEASE_DIRECTORY,name]),...sourceNames.map(name=>['ci-output/release',name])];
+  for(const [directory,name]of files){
+    for(const receipt of set.receipts)validatePublicAuthorization(receipt.authorization,c);
+    const file=join(directory,name),expected=await fileDigest(file),hash='sha256:'+expected.sha256;
+    release=await currentOwnedDraft(release.id);const prior=release.assets.find(asset=>asset.name===name);if(prior?.digest===hash)continue;if(prior)await github('/releases/assets/'+prior.id,'DELETE');
+    const upload=await fetch(`https://uploads.github.com/repos/${REPOSITORY}/releases/${release.id}/assets?name=${encodeURIComponent(name)}`,{method:'POST',headers:{authorization:'Bearer '+process.env.GH_TOKEN,'content-type':name.endsWith('.zip')?'application/zip':'application/octet-stream'},body:await openAsBlob(file),redirect:'error',signal:AbortSignal.timeout(300000)});
+    assert.ok(upload.ok);const asset=await upload.json();assert.equal(asset.size,expected.size);assert.equal(asset.digest,hash);
+  }
+  await verifyCheckoutSource(c);await validateReleaseSet(c);await bindUnpublishedTag(c,release.id);
+  const downloads=set.record.installers.map(i=>`- ${i.platform}: [${i.name}](https://github.com/${REPOSITORY}/releases/download/v${VERSION}/${i.name})`).join('\n');
+  const notes=`${MARKER}\n${releaseProof(c)}\n\n${PLAN.releaseNotes}\n\n`
+    +`Bonni Core v${VERSION}: installierbare, signierte Linux-Container mit Node.js 24.\n\n${downloads}\n\n`
+    +'Das vorhandene Installationspaket enthält Installer, Web-Einrichtung, Datenbank-Bootstrap, Lizenzdateien und die gebündelten Images. Nach Entpacken `bash install.sh` beziehungsweise `bash install.sh offline` verwenden.\n\n'
+    +'- Freigabe: vorhandene Master-Vertrauensbasis → zertifiziertes Entwicklergerät → quell- und versionsgebundene CI-Baufreigabe.\n'
+    +'- Abnahme je Ziel: vollständige Vorprüfung, signierter Containerstart, PostgreSQL-Bootstrap, Anmeldung, API-Version, persistenter Neustart, Manipulationssperre, Add-on-Isolation und tatsächliche Offline-ZIP-Installation.\n\n'
+    +`Quellstand: [${c.commit}](https://github.com/${REPOSITORY}/tree/${c.commit}). [GitHub-Abnahme](${c.runUrl}).\n\n`
+    +'Die getrennte dauerhafte Laufzeitberechtigung ist keine vertrauenswürdige Zeitstempelbestätigung. Bestehende Datenbanken und Produktionssysteme wurden nicht verändert.\n';
+  for(const receipt of set.receipts)validatePublicAuthorization(receipt.authorization,c);await currentOwnedDraft(release.id);
+  release=await github('/releases/'+release.id,'PATCH',{name:'Bonni Core v'+VERSION,body:notes,target_commitish:c.commit,draft:false,prerelease:false,make_latest:'true'});
+  assertReleaseOwner(release);assert.equal(release.draft,false);assert.equal(release.prerelease,false);const confirmed=await github('/releases/'+release.id);assertReleaseOwner(confirmed);assert.ok(confirmed.body.includes(releaseProof(c)));
+  for(const name of releaseAssets){const asset=confirmed.assets.find(item=>item.name===name);assert.ok(asset);const expected=await fileDigest(join(RELEASE_DIRECTORY,name));assert.equal(asset.state,'uploaded');assert.equal(asset.size,expected.size);assert.equal(asset.digest,'sha256:'+expected.sha256);}
+  console.info(JSON.stringify({version:VERSION,url:confirmed.html_url,installers:set.record.installers,sourceCommit:c.commit,sourceInventorySha256:c.sourceInventorySha256,requestId:c.requestId,signed:true,installedInDisposableTests:true,productionDeployed:false}));
+}
+
+function assertNativeTarget(){assert.ok(PLAN.platforms.includes(TARGET.platform));assert.equal(process.platform,'linux');assert.equal(process.arch,TARGET.nodeArch);assert.equal(Number(process.versions.node.split('.')[0]),24);}
 
 function exact(value, fields) {
   assert.ok(value && Object.getPrototypeOf(value) === Object.prototype);
   assert.deepEqual(Object.keys(value).sort(), fields.slice().sort());
 }
-function strictJson(raw) {
-  assert.equal(typeof raw, 'string'); assert.ok(Buffer.byteLength(raw) <= 128 * 1024);
+function strictJson(raw,maxBytes=128*1024) {
+  assert.equal(typeof raw, 'string'); assert.ok(Buffer.byteLength(raw)<=maxBytes);
   const parsed = JSON.parse(raw), stack = [];
   for (const match of raw.matchAll(/"(?:\\[\s\S]|[^"\\])*"|[{}\[\],:]/gu)) {
     const token = match[0], parent = stack.at(-1);
@@ -365,7 +422,7 @@ async function withSecretBundle(c, callback) {
   finally { raw = ''; bundle = undefined; }
 }
 async function authorizeBuild() {
-  const c = context(); await verifyCheckoutSource(c);
+  const c = context();assertNativeTarget();await verifyCheckoutSource(c);
   await withSecretBundle(c, async ({ publicRecord }) => {
     await mkdir(join(OUT, 'delegated'), { recursive: true });
     await writeFile(AUTHORIZATION_FILE, stableJson(publicRecord), { mode: 0o600, flag: 'wx' });
@@ -395,14 +452,14 @@ function compareRuntimeSource(payload, source, engine) {
   }
 }
 async function signRuntime() {
-  const c = context(), source = await verifyCheckoutSource(c);
+  const c = context();assertNativeTarget();const source = await verifyCheckoutSource(c);
   const publicRecord = await json(AUTHORIZATION_FILE); validatePublicAuthorization(publicRecord, c);
   const { directory, engine } = await runtimeEngine();
   const pending = await readFile(join(directory, 'CORE-INTEGRITY.pending.json'));
   const payload = engine.buildCoreIntegrityPayload(directory); assert.equal(pending.toString('utf8'), stableJson(payload));
-  assert.equal(payload.version, VERSION); assert.equal(payload.platform, 'linux'); assert.equal(payload.arch, 'x64'); assert.equal(payload.nodeMajor, 24);
+  assert.equal(payload.version, VERSION); assert.equal(payload.platform, 'linux'); assert.equal(payload.arch,TARGET.nodeArch); assert.equal(payload.nodeMajor, 24);
   assert.equal(digest(await readFile(join(directory, TRUST_SOURCE))), TRUST_SHA256); compareRuntimeSource(payload, source, engine);
-  const unsigned = `bonni-core-unsigned:${VERSION}-${c.commit}`, unsignedImageId = (await readFile(join(OUT, 'unsigned-image-id'), 'utf8')).trim();
+  const unsigned = `bonni-core-unsigned:${IMAGE_VERSION}-${c.commit}`, unsignedImageId = (await readFile(join(OUT, 'unsigned-image-id'), 'utf8')).trim();
   assert.match(unsignedImageId, IMAGE_ID); assert.equal(imageId(unsigned), unsignedImageId);
   const images = await json(join(OUT, 'base-images.json'));
   for (const [component, repository] of [['node', 'node'], ['database', 'postgres'], ['proxy', 'nginx']]) assert.match(images[component], new RegExp('^(?:docker\\.io/library/)?' + repository + '@sha256:[a-f0-9]{64}$', 'u'));
@@ -429,6 +486,7 @@ async function signRuntime() {
   console.info('Unveränderte finale Runtime mit der zertifizierten kurzlebigen CI-Bauberechtigung signiert.');
 }
 async function validatePublication(c) {
+  assertNativeTarget();
   const value = await json(PUBLICATION_FILE);
   exact(value, ['schema', 'version', 'repository', 'sourceCommit', 'sourceInventorySha256', 'requestId', 'runId', 'runAttempt',
     'keyId', 'signerFingerprintSha256', 'rootFingerprintSha256', 'unsignedImageId', 'images', 'protectedFiles',
@@ -477,11 +535,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     assert.equal(process.argv.length, 3);
     const command = process.argv[2];
-    if (command === 'source-check') await verifyCheckoutSource(context());
+    if (command === 'plan') await publicationPlan();
+    else if (command === 'resolve-images') await resolveTargetImages();
+    else if (command === 'source-check') await verifyCheckoutSource(context());
     else if (command === 'authorize') await authorizeBuild();
     else if (command === 'sign') await signRuntime();
     else if (command === 'package') await packageInstallation();
     else if (command === 'smoke-offline') await smokeOffline();
+    else if (command === 'aggregate') await aggregateInstallations();
     else if (command === 'release') await releaseInstallation();
     else throw new Error('COMMAND_INVALID');
   } catch {

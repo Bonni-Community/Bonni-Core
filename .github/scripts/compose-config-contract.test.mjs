@@ -61,7 +61,8 @@ try {
   assert.equal(cliSource.split(receiptImport).length, 2);
   // Private fixture only: retain actual policy comparison and contract code;
   // signature acceptance is independently enforced by the real container run.
-  await writeFile(cliFile, cliSource.replace(receiptImport, "const CORE_INTEGRITY_RECEIPT = { version: '0.1.24' };"));
+  await writeFile(path.join(fixture, 'package.json'), JSON.stringify({ version: '0.1.24' }));
+  await writeFile(cliFile, cliSource.replace(receiptImport, 'const CORE_INTEGRITY_RECEIPT = ' + JSON.stringify({ version: '0.1.24', root: fixture }) + ';').replace('[process.arch]', "['x64']"));
   const checked = async config => {
     const policyCheck = spawnSync(process.execPath, [cliFile, 'seccomp-check'],
       { input: await readFile(policyFile), encoding: 'utf8', timeout: 30000 });

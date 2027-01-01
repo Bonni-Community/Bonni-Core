@@ -1,6 +1,6 @@
-# Bonni Core v0.1.24 installieren
+# Bonni Core installieren
 
-Dieses Paket ist für Docker Engine mit Docker Compose v2 auf Linux gedacht. Es verwendet den Core mit NestJS/Fastify, Node.js 24 und der Version 0.1.24. Programme und Daten bleiben getrennt. Es stellt keinen Umzug einer vorhandenen Express-Installation oder einer älteren Vereinsdatenbank dar.
+Dieses Paket ist für Docker Engine mit Docker Compose v2 auf Linux gedacht. Es verwendet den Core mit NestJS/Fastify, Node.js 24 und der im geprüften Release angegebenen Version. Programme und Daten bleiben getrennt. Es stellt keinen Umzug einer vorhandenen Express-Installation oder einer älteren Vereinsdatenbank dar.
 
 Eine endgültige Auslieferung muss `release.env`, `SHA256SUMS`, das signierte Core-Image und die hier beschriebenen Installationsdateien enthalten. Der reine Quellcode oder das Zwischenimage `unsigned` reicht nicht aus. Der Core startet ausschließlich mit einer gültigen Bestandsreferenz aus der vorhandenen Vertrauensbasis `bonni-release-set-01`: entweder mit der bisherigen direkten Root-Signatur oder mit der getrennten dauerhaften Berechtigungskette Master → zertifiziertes Gerät → quell- und versionsgebundener Bauschlüssel. Die Einrichtung erstellt keinen neuen Produktionssignierschlüssel.
 
@@ -79,7 +79,7 @@ Vor Änderungen Datenbank, alle drei Volumes und `.secrets` sichern. Die neuen g
 bash install.sh update
 ```
 
-Ein Update einer anderen Produktlinie, eine automatische Rückkehr zu älteren Datenbankschemas und ein Downgrade werden hiermit nicht zugesichert. Die bereits veröffentlichten Dateien von0.1.23 bleiben unverändert. Dieser0.1.24-Kandidat benötigt seinen eigenen frischen Bau und seine reguläre Freigabe.
+Ein Update einer anderen Produktlinie, eine automatische Rückkehr zu älteren Datenbankschemas und ein Downgrade werden hiermit nicht zugesichert. Bereits veröffentlichte Pakete bleiben unverändert. Der gewählte Quellstand benötigt seinen eigenen frischen Bau und seine reguläre Freigabe.
 
 ## Bau und Abnahme
 

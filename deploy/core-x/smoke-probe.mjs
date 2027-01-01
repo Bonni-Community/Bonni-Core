@@ -16,7 +16,8 @@ async function request(path, status, token, body, extraHeaders = {}) {
   return response;
 }
 const metadata = await (await request('/api/core', 200)).json();
-assert.equal(metadata.version, '0.1.24');
+const expectedVersion = JSON.parse(await fs.readFile(new URL('../../package.json', import.meta.url), 'utf8')).version;
+assert.equal(metadata.version, expectedVersion);
 assert.equal(metadata.branch, 'x'); assert.equal(metadata.framework, 'NestJS'); assert.equal(metadata.httpAdapter, 'Fastify');
 const health = await (await request('/api/health/ready', 200)).json();
 assert.equal(health.state, 'ready'); assert.equal(health.database.ready, true);

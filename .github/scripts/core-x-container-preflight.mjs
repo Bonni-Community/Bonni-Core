@@ -7,6 +7,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createDelegatedPreflightFixture, VERIFICATION_REF } from './core-delegated-preflight.mjs';
+import { publicationImageVersion, readCorePublicationVersion } from './core-publication-plan.mjs';
+const VERSION = await readCorePublicationVersion(fileURLToPath(new URL('../../', import.meta.url)));
+const IMAGE_VERSION = publicationImageVersion(VERSION);
+import { verifyExistingOfflineInstaller } from './core-installer-preflight.mjs';
+import { platformDescriptor } from '../../apps/backend/scripts/deployment/core-x-container/platform-contract.mjs';
 
 export const SOURCE_TRUST = 'apps/backend/src/system/integrity/core-integrity-trust.ts';
 export const BUILT_TRUST = 'apps/backend/dist/system/integrity/core-integrity-trust.js';
@@ -18,7 +23,7 @@ const ID = /^sha256:[a-f0-9]{64}$/u;
 const NONCE = /^[a-f0-9]{32}$/u;
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const CONTEXT_FILES = ['CORE-INTEGRITY.json', 'Dockerfile', 'trust-built.js', 'trust-source.ts'];
-const PHASES = ['context', 'daemon', 'source', 'fixture', 'build', 'integrity', 'host-policy', 'smoke', 'unchanged', 'cleanup'];
+const PHASES = ['context', 'daemon', 'source', 'fixture', 'build', 'integrity', 'host-policy', 'smoke', 'installer', 'unchanged', 'cleanup'];
 export const SMOKE_PHASES = Object.freeze(['daemon', 'host-policy', 'workspace', 'integrity', 'unsigned-rejection', 'mutation-build', 'mutation-rejection', 'compose-config', 'compose-host-policy', 'database', 'bootstrap', 'start', 'probe', 'restart', 'resume', 'cleanup']);
 const ENV_KEYS = new Set(['PATH', 'HOME', 'TMPDIR', 'TMP', 'TEMP', 'LANG', 'LC_ALL', 'TZ', 'LD_LIBRARY_PATH']);
 const PRIVATE_PEM = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/u;
@@ -26,7 +31,8 @@ const digest = value => createHash('sha256').update(value).digest('hex');
 const reject = code => { const error = new Error(code); error.code = code; throw error; };
 
 export function validatePreflightContext(env, platform = process.platform, arch = process.arch, nodeMajor = Number(process.versions.node.split('.')[0]), approvedRef = 'refs/heads/x') {
-  assert.equal(platform, 'linux'); assert.equal(arch, 'x64'); assert.equal(nodeMajor, 24);
+  const target = platformDescriptor(env.BONNI_CONTAINER_PLATFORM ?? 'linux/amd64');
+  assert.equal(platform, 'linux'); assert.equal(arch, target.nodeArch); assert.equal(nodeMajor, 24);
   assert.equal(env.GITHUB_ACTIONS, 'true'); assert.equal(env.GITHUB_REPOSITORY, 'Bonni-Community/Bonni-Core');
   assert.ok(['refs/heads/x', VERIFICATION_REF].includes(approvedRef));
   assert.equal(env.GITHUB_REF, approvedRef); assert.match(env.GITHUB_SHA ?? '', /^[a-f0-9]{40}$/u);
@@ -34,17 +40,18 @@ export function validatePreflightContext(env, platform = process.platform, arch 
   for (const [field, repository] of [['DATABASE_IMAGE', 'postgres'], ['PROXY_IMAGE', 'nginx']]) {
     assert.match(env[field] ?? '', new RegExp('^(?:docker\\.io/library/)?' + repository + '@sha256:[a-f0-9]{64}$', 'u'));
   }
-  return { unsigned: 'bonni-core-unsigned:0.1.24-' + env.GITHUB_SHA, database: env.DATABASE_IMAGE, proxy: env.PROXY_IMAGE };
+  return { unsigned: 'bonni-core-unsigned:' + IMAGE_VERSION + '-' + env.GITHUB_SHA, database: env.DATABASE_IMAGE, proxy: env.PROXY_IMAGE };
 }
 
-export function assertRuntimePayloadIsolation(original, synthetic) {
+export function assertRuntimePayloadIsolation(original, synthetic, platform = 'linux/amd64') {
+  const target = platformDescriptor(platform);
   const keys = ['arch', 'files', 'line', 'nodeMajor', 'platform', 'product', 'schema', 'version'];
   for (const payload of [original, synthetic]) {
     assert.ok(payload && typeof payload === 'object' && !Array.isArray(payload));
     assert.deepEqual(Object.keys(payload).sort(), keys);
     assert.equal(payload.schema, 'bonni.core-integrity/v1'); assert.equal(payload.product, 'bonni-core');
-    assert.equal(payload.line, 'x'); assert.equal(payload.version, '0.1.24');
-    assert.equal(payload.platform, 'linux'); assert.equal(payload.arch, 'x64'); assert.equal(payload.nodeMajor, 24);
+    assert.equal(payload.line, 'x'); assert.equal(payload.version, VERSION);
+    assert.equal(payload.platform, 'linux'); assert.equal(payload.arch, target.nodeArch); assert.equal(payload.nodeMajor, 24);
     assert.ok(Array.isArray(payload.files) && payload.files.length > 2);
     assert.equal(new Set(payload.files.map(file => file.path)).size, payload.files.length);
   }
@@ -79,7 +86,8 @@ export async function publicFile(file, maximum = 32 * 1024 * 1024) {
 }
 
 export function syntheticDockerfile(unsigned) {
-  assert.match(unsigned, /^bonni-core-unsigned:0\.1\.24-[a-f0-9]{40}$/u);
+  assert.ok(unsigned.startsWith('bonni-core-unsigned:' + IMAGE_VERSION + '-'));
+  assert.match(unsigned.slice(('bonni-core-unsigned:' + IMAGE_VERSION + '-').length), /^[a-f0-9]{40}$/u);
   return `FROM ${unsigned}\nCOPY trust-source.ts /opt/bonni/core/${SOURCE_TRUST}\nCOPY trust-built.js /opt/bonni/core/${BUILT_TRUST}\nCOPY CORE-INTEGRITY.json /opt/bonni/core/${MANIFEST}\n`;
 }
 
@@ -111,9 +119,10 @@ export function assertOwnedExport(value, image, name, nonce) {
   return value.Id;
 }
 
-export function assertOwnedSyntheticImage(value, tag, nonce) {
+export function assertOwnedSyntheticImage(value, tag, nonce, platform = 'linux/amd64') {
+  const target = platformDescriptor(platform);
   assert.match(nonce, NONCE); assert.equal(tag, 'bonni-core-synthetic-ci-test:' + nonce);
-  assert.match(value?.Id ?? '', ID); assert.equal(value.Os, 'linux'); assert.equal(value.Architecture, 'amd64');
+  assert.match(value?.Id ?? '', ID); assert.equal(value.Os, 'linux'); assert.equal(value.Architecture, target.architecture);
   assert.equal(value.Config?.Labels?.[LABEL], nonce); assert.ok(value.RepoTags?.includes(tag));
   return value.Id;
 }
@@ -166,18 +175,24 @@ async function localDocker(env) {
 }
 
 export async function preflight(options = {}) {
-  let phase = 'context', failure, temporary, fixture, originalId, exportName, nonce, syntheticTag, docker, env;
+  let phase = 'context', failure, temporary, fixture, originalId, exportName, nonce, syntheticTag, docker, env, target;
   let exportPending = false, imagePending = false;
-  let success;
+  let success, offlineInstallerProof;
   try {
+    target = platformDescriptor(process.env.BONNI_CONTAINER_PLATFORM ?? 'linux/amd64');
     const references = validatePreflightContext(process.env, process.platform, process.arch, Number(process.versions.node.split('.')[0]), options.verification === true ? VERIFICATION_REF : 'refs/heads/x');
     assert.ok(options.delegated === undefined || typeof options.delegated === 'boolean');
+    if(options.verification === true && process.env.BONNI_VERIFICATION_BASE_COMMIT){
+      const base=process.env.BONNI_VERIFICATION_BASE_COMMIT;assert.match(base,/^[a-f0-9]{40}$/u);
+      if(base!==process.env.GITHUB_SHA)assert.equal(command('git',['rev-parse','HEAD^'],Object.fromEntries(Object.entries(process.env).filter(([key])=>ENV_KEYS.has(key)))),base);
+    }
     env = Object.fromEntries(Object.entries(process.env).filter(([key]) => ENV_KEYS.has(key)));
+    env.BONNI_CONTAINER_PLATFORM = target.platform;
     phase = 'daemon'; env.DOCKER_HOST = await localDocker(env);
     docker = (args, timeout) => command('docker', ['--host', env.DOCKER_HOST, ...args], env, timeout);
     const inspect = reference => JSON.parse(docker(['image', 'inspect', reference]))[0];
     const original = inspect(references.unsigned);
-    assert.match(original.Id, ID); assert.equal(original.Os, 'linux'); assert.equal(original.Architecture, 'amd64');
+    assert.match(original.Id, ID); assert.equal(original.Os, 'linux'); assert.equal(original.Architecture, target.architecture);
     originalId = original.Id;
     nonce = randomBytes(16).toString('hex');
     exportName = 'bonni-synthetic-export-' + nonce; syntheticTag = 'bonni-core-synthetic-ci-test:' + nonce;
@@ -212,13 +227,13 @@ export async function preflight(options = {}) {
     const signed = JSON.parse((await publicFile(join(fixture.root, MANIFEST))).toString('utf8'));
     assert.match(signed.keyId ?? '', options.delegated === true ? /^bonni-build-[a-f0-9]{48}$/u : /^synthetic-suite-[a-f0-9]{24}$/u);
     if (options.delegated === true) assert.equal(signed.delegation.authorization.schema, 'bonni.core-runtime-authorization/v1');
-    const protectedFiles = assertRuntimePayloadIsolation(pending, signed.payload);
+    const protectedFiles = assertRuntimePayloadIsolation(pending, signed.payload, target.platform);
     const context = join(temporary, 'context'), expected = await writeSyntheticContext(fixture.root, context, references.unsigned);
     phase = 'build'; assert.equal(inspect(references.unsigned).Id, originalId);
     await validateSyntheticContext(context, expected); imagePending = true;
-    docker(['build', '--platform=linux/amd64', '--pull=false', '--network=none', '--label', LABEL + '=' + nonce,
+    docker(['build', '--platform=' + target.platform, '--pull=false', '--network=none', '--label', LABEL + '=' + nonce,
       '--tag', syntheticTag, context], 15 * 60000);
-    const syntheticId = assertOwnedSyntheticImage(inspect(syntheticTag), syntheticTag, nonce);
+    const syntheticId = assertOwnedSyntheticImage(inspect(syntheticTag), syntheticTag, nonce, target.platform);
     assert.notEqual(syntheticId, originalId);
     phase = 'integrity';
     docker(['run', '--rm', '--pull=never', '--network=none', '--read-only', '--cap-drop=ALL',
@@ -227,18 +242,23 @@ export async function preflight(options = {}) {
     const receipt = JSON.parse(command('sudo', ['--preserve-env=DOCKER_HOST', 'bash', join(ROOT, 'deploy/core-x/addon-isolation/host-policy.sh'), 'check', syntheticId, '4'], env, 10 * 60000));
     assert.equal(receipt.ready, true); assert.equal(receipt.imageId, syntheticId); assert.equal(receipt.abi, 4);
     phase = 'smoke';
-    for (const image of [references.database, references.proxy]) docker(['pull', '--platform=linux/amd64', image], 10 * 60000);
+    for (const image of [references.database, references.proxy]) docker(['pull', '--platform=' + target.platform, image], 10 * 60000);
     command('sudo', ['--preserve-env=DOCKER_HOST', 'env', 'BONNI_ADDON_ISOLATION_ABI=4', 'bash',
       join(ROOT, 'deploy/core-x/smoke.sh'), syntheticId, references.database, references.proxy, originalId], env, 30 * 60000, true);
+    if(options.verification === true && options.delegated === true){
+      phase='installer';
+      offlineInstallerProof=await verifyExistingOfflineInstaller({verification:true,platform:target.platform,version:VERSION,signedImage:syntheticId,databaseImage:references.database,proxyImage:references.proxy,signedManifest:join(fixture.root,MANIFEST),env});
+    }
     phase = 'unchanged';
     assert.equal(inspect(references.unsigned).Id, originalId);
     assert.deepEqual(await publicFile(join(originalRoot, PENDING)), pendingBytes);
     assert.deepEqual(await publicFile(join(originalRoot, SOURCE_TRUST)), originalSource);
     assert.deepEqual(await publicFile(join(originalRoot, BUILT_TRUST)), originalBuilt);
     assert.deepEqual(engine.buildCoreIntegrityPayload(originalRoot), pending);
-    success = { schema: 'bonni.core-container-preflight/v1', passed: true, protectedFiles,
+    success = { schema: 'bonni.core-container-preflight/v1', passed: true, protectedFiles, containerPlatform: target.platform,
       originalUnsignedImageUnchanged: true, syntheticPublicTrustEntries: options.delegated === true ? 1 : 2, productionKeyUsed: false,
       productionPublished: false, dockerIsolationPassed: true, containerSmokePassed: true,
+      ...(offlineInstallerProof?{offlineInstallerSmokePassed:true,offlineInstallerProof}:{}),
       ...(options.delegated === true ? { authorizationProfile: 'synthetic-Master-device-build-durable/v1', productionSigned: false } : {}) };
   } catch (error) { failure = publicFailure(phase, error); }
   finally {
@@ -259,7 +279,7 @@ export async function preflight(options = {}) {
         const found = docker(['image', 'ls', '-q', '--no-trunc', '--filter', 'reference=' + syntheticTag]);
         if (found) {
           const value = JSON.parse(docker(['image', 'inspect', syntheticTag]))[0];
-          const id = assertOwnedSyntheticImage(value, syntheticTag, nonce);
+          const id = assertOwnedSyntheticImage(value, syntheticTag, nonce, target.platform);
           assert.equal(found, id); docker(['image', 'rm', syntheticTag]);
         }
         assert.equal(docker(['image', 'ls', '-q', '--filter', 'reference=' + syntheticTag]), '');

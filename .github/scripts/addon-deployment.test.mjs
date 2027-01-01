@@ -224,22 +224,25 @@ async function shellProbe(scenario) {
       source = source.replaceAll(file, target); await writeFile(target, value + '\n');
     }
     await writeFile(path.join(directory, 'host-policy.sh'), source);
+    await writeFile(path.join(directory, 'platform.sh'), await readFile(path.join(policyRoot, 'platform.sh')));
+    await writeFile(path.join(directory, 'package.json'), JSON.stringify({ version: '0.1.24' }));
     for (const file of ['apparmor-abi3.profile', 'apparmor-abi4.profile', 'seccomp-amd64.json']) {
       const bytes = await readFile(path.join(policyRoot, file)); await writeFile(path.join(directory, file), bytes);
       await writeFile(path.join(directory, 'protected/addon-isolation-policy', file), bytes);
     }
-    // Only the signature receipt is synthetic. The complete production CLI,
+    // The signature receipt and AMD64 platform observation are synthetic. The production CLI,
     // parser, protected policy bytes and contract execute without replacement.
     const cli = await readFile(path.join(protectedRoot, 'host-policy.mjs'), 'utf8');
     const importLine = "import { CORE_INTEGRITY_RECEIPT } from '../../../dist/system/integrity/core-integrity-bootstrap.js';";
     assert.ok(cli.includes(importLine));
-    await writeFile(path.join(directory, 'protected/host-policy.mjs'), cli.replace(importLine, "const CORE_INTEGRITY_RECEIPT = { version: '0.1.24' };"));
+    await writeFile(path.join(directory, 'protected/host-policy.mjs'), cli.replace(importLine, 'const CORE_INTEGRITY_RECEIPT = ' + JSON.stringify({ version: '0.1.24', root: directory }) + ';').replace('[process.arch]', "['x64']"));
     await writeFile(path.join(directory, 'protected/host-policy-contract.mjs'), await readFile(path.join(protectedRoot, 'host-policy-contract.mjs')));
     if (scenario === 'host-seccomp-tamper') await writeFile(path.join(directory, 'seccomp-amd64.json'), JSON.stringify({ ...seccomp, defaultAction: 'SCMP_ACT_ALLOW' }));
     await writeFile(path.join(directory, 'fixture.json'), JSON.stringify({ endpoint: scenario === 'remote-endpoint' ? 'tcp://unselected.invalid:2375' : 'unix://' + socket, imageId, containerId,
       imageConfig, seccomp, label: PROBE_LABEL, inspect: inspected(), receipt: receipt() }));
     await writeFile(path.join(directory, 'state.json'), JSON.stringify({ exists: false, inspections: 0, removed: 0, removeAttempts: 0, started: false }));
     await writeFile(path.join(directory, 'bin/docker'), fakeDockerSource, { mode: 0o700 });
+    await writeFile(path.join(directory, 'bin/uname'), "#!/usr/bin/env bash\nprintf '%s\\n' x86_64\n", { mode: 0o700 });
     const extra = [];
     if (scenario.startsWith('compose-')) {
       const config = composeConfig();
@@ -345,12 +348,13 @@ async function isolatedCli(callback) {
   const directory = await mkdtemp(path.join(tmpdir(), 'bonni-policy-argv-'));
   try {
     await mkdir(path.join(directory, 'addon-isolation-policy'));
+    await writeFile(path.join(directory, 'package.json'), JSON.stringify({ version: '0.1.24' }));
     await writeFile(path.join(directory, 'addon-isolation-policy/seccomp-amd64.json'), JSON.stringify(seccomp));
     await writeFile(path.join(directory, 'host-policy-contract.mjs'), await readFile(path.join(protectedRoot, 'host-policy-contract.mjs')));
     const source = await readFile(path.join(protectedRoot, 'host-policy.mjs'), 'utf8');
     const original = "import { CORE_INTEGRITY_RECEIPT } from '../../../dist/system/integrity/core-integrity-bootstrap.js';";
     assert.ok(source.includes(original));
-    await writeFile(path.join(directory, 'host-policy.mjs'), source.replace(original, "const CORE_INTEGRITY_RECEIPT = { version: '0.1.24' };"));
+    await writeFile(path.join(directory, 'host-policy.mjs'), source.replace(original, 'const CORE_INTEGRITY_RECEIPT = ' + JSON.stringify({ version: '0.1.24', root: directory }) + ';').replace('[process.arch]', "['x64']"));
     const run = (args, value) => spawnSync(process.execPath, [path.join(directory, 'host-policy.mjs'), ...args], { input: JSON.stringify(value), encoding: 'utf8' });
     await callback(run);
   } finally { await rm(directory, { recursive: true, force: true }); }
@@ -378,7 +382,7 @@ test('smoke uses one project-local policy directory for compose and signed-envel
   assert.ok(source.includes('cp -R "$source_directory/addon-isolation" "$workspace/addon-isolation"'));
   assert.ok(source.includes('-f "$workspace/addon-isolation/compose-abi$abi.yaml"'));
   assert.ok(source.includes('bash "$workspace/addon-isolation/host-policy.sh" check "$signed_image" "$abi" "$workspace/compose.json"'));
-  assert.ok(source.includes('export BONNI_ADDON_SECCOMP_FILE="$(cd -- "$workspace/addon-isolation" && pwd -P)/seccomp-amd64.json"'));
+  assert.ok(source.includes('export BONNI_ADDON_SECCOMP_FILE="$(cd -- "$workspace/addon-isolation" && pwd -P)/$BONNI_SECCOMP_BASENAME"'));
   assert.ok(source.includes('"${compose[@]}" --profile maintenance config --format json'));
 });
 
@@ -405,7 +409,7 @@ test('complete shell rejects a compose service with another seccomp file before 
 test('installer inspections bind the bundled absolute seccomp path and include maintenance only for config', async () => {
   for(const name of ['install.sh','install-app.sh']){
     const source=await readFile(path.join(root,'deploy/core-x',name),'utf8');
-    const binding='export BONNI_ADDON_SECCOMP_FILE="$(cd -- addon-isolation && pwd -P)/seccomp-amd64.json"';
+    const binding='export BONNI_ADDON_SECCOMP_FILE="$(cd -- addon-isolation && pwd -P)/$BONNI_SECCOMP_BASENAME"';
     assert.ok(source.includes(binding));assert.ok(!source.includes('BONNI_ADDON_SECCOMP_FILE:-'));
     assert.ok(source.indexOf(binding)<source.indexOf('"${compose[@]}" --profile maintenance config --format json'));
     assert.equal(source.split('--profile maintenance').length-1,1);

@@ -5,6 +5,7 @@ import { cp, writeFile, rm, mkdir, lstat, realpath, readdir } from 'node:fs/prom
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { platformDescriptor } from '../../apps/backend/scripts/deployment/core-x-container/platform-contract.mjs';
 import { signCoreCertificate } from '../../apps/backend/src/system/integrity/core-build-authorization.ts';
 
 export const VERIFICATION_REF = 'refs/heads/verification/core-publication-20270101';
@@ -61,9 +62,11 @@ export async function resolveVerificationImages(e = process.env, deps = {}) {
   const local=async()=>{const env={...clean};delete env.DOCKER_CONTEXT;delete env.DOCKER_HOST;const command=args=>execFileSync('docker',args,{env,encoding:'utf8',timeout:60000,maxBuffer:524288}).trim();let endpoint;if(e.DOCKER_CONTEXT)endpoint=command(['context','inspect',e.DOCKER_CONTEXT,'--format','{{.Endpoints.docker.Host}}']);else if(e.DOCKER_HOST)endpoint=e.DOCKER_HOST;else{const name=command(['context','show']);endpoint=command(['context','inspect',name,'--format','{{.Endpoints.docker.Host}}']);}assert.match(endpoint,/^unix:\/\/\/[^\r\n\0]+$/u);assert.ok((await lstat(endpoint.slice(7))).isSocket());return endpoint;};
   clean.DOCKER_HOST=await(deps.resolveLocalDocker??local)();delete clean.DOCKER_CONTEXT;
   const run = deps.run??(args => execFileSync('docker', args, { env: clean, encoding: 'utf8' }).trim());
+  const target=platformDescriptor(e.BONNI_CONTAINER_PLATFORM??'linux/amd64');
   const images = {};
   for (const [component, tag, repository] of [['node', 'node:24.24.0-bookworm-slim', 'node'], ['database', 'postgres:16.14-bookworm', 'postgres'], ['proxy', 'nginx:stable-bookworm', 'nginx']]) {
-    run(['pull', '--platform=linux/amd64', tag]);
+    run(['pull', '--platform='+target.platform, tag]);
+    assert.equal(run(['image','inspect','--format','{{.Os}}/{{.Architecture}}',tag]),'linux/'+target.architecture);
     const refs = JSON.parse(run(['image', 'inspect', '--format', '{{json .RepoDigests}}', tag]));
     const actual = refs.find(ref => new RegExp('^(?:docker\\.io/library/)?' + repository + '@sha256:[a-f0-9]{64}$', 'u').test(ref)); assert.ok(actual); images[component] = actual;
   }

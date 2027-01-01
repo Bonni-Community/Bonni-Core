@@ -4,13 +4,16 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { probePlan, probeResult, hostProof, ownedContainer, validateInspect, validateCompose, seccompFileOption, PROFILE } from './host-policy-contract.mjs';
 try {
-  assert.equal(CORE_INTEGRITY_RECEIPT.version, '0.1.24');
+  const packageInfo = JSON.parse(await readFile(CORE_INTEGRITY_RECEIPT.root + '/package.json', 'utf8'));
+  assert.equal(CORE_INTEGRITY_RECEIPT.version, packageInfo.version);
+  const platform = { x64: 'linux/amd64', arm64: 'linux/arm64' }[process.arch]; assert.ok(platform);
+  const policyFile = platform === 'linux/arm64' ? 'seccomp-arm64.json' : 'seccomp-amd64.json';
   const mode = process.argv[2];
   let seccompFile;
   if (process.argv.length !== 3) {
     assert.ok(mode === 'plan' || mode === 'compose');
     assert.equal(process.argv.length, 5); assert.equal(process.argv[3], '--seccomp-file');
-    seccompFile = process.argv[4]; seccompFileOption(seccompFile);
+    seccompFile = process.argv[4]; seccompFileOption(seccompFile, platform);
   }
   assert.ok(['profile', 'profile-check', 'seccomp-check', 'compose', 'plan', 'inspect', 'owned', 'probe-result', 'host-proof', 'profile-3', 'profile-4'].includes(mode));
   let input = Buffer.alloc(0);
@@ -23,7 +26,7 @@ try {
     process.stdout.write(await readFile(new URL(`./addon-isolation-policy/apparmor-abi${abi}.profile`, import.meta.url), 'utf8'));
   } else {
   const value = JSON.parse(input.toString('utf8'));
-  const seccomp = JSON.parse(await readFile(new URL('./addon-isolation-policy/seccomp-amd64.json', import.meta.url), 'utf8'));
+  const seccomp = JSON.parse(await readFile(new URL('./addon-isolation-policy/' + policyFile, import.meta.url), 'utf8'));
   let result;
   if (mode === 'profile' || mode === 'profile-check') {
     assert.ok(value.abi === 3 || value.abi === 4);
