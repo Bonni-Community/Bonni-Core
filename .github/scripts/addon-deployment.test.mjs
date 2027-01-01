@@ -258,7 +258,7 @@ async function shellProbe(scenario) {
     }
     const result = spawnSync('bash', ['--noprofile', '--norc', launchedScript, 'check', imageId, '4', ...extra], {
       encoding: 'utf8', timeout: 20_000,
-      env: { ...process.env, PATH: path.join(directory, 'bin') + path.delimiter + process.env.PATH,
+      env: { ...process.env, BONNI_CONTAINER_PLATFORM: 'linux/amd64', PATH: path.join(directory, 'bin') + path.delimiter + process.env.PATH,
         TMPDIR: directory, DOCKER_CONTEXT: 'selected-local', DOCKER_HOST: 'tcp://unselected.invalid:2375',
         BONNI_TEST_POLICY_ROOT: directory, BONNI_TEST_SCENARIO: scenario },
     });
